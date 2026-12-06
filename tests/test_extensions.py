@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from liuxin_alpha_plugins.registry import PluginRegistry, RegistrySnapshot
-from liuxin_alpha_plugins.registry.extensions import (
+from LiuXin_alpha_plugins.registry import PluginRegistry, RegistrySnapshot
+from LiuXin_alpha_plugins.registry.extensions import (
     GROUP,
     ExtensionPoint,
     bind_extensions,
@@ -219,7 +219,7 @@ def test_depth_limit_is_independent_of_discovery_and_identity_order(
 
 
 def test_provider_and_extensions_share_distribution_row(tmp_path, monkeypatch):
-    from liuxin_alpha_plugins.registry.packages import discover_packages
+    from LiuXin_alpha_plugins.registry.packages import discover_packages
 
     entry = install_manifest(tmp_path, monkeypatch, [declaration()])
     provider = SimpleNamespace(

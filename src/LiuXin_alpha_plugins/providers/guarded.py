@@ -26,7 +26,7 @@ identity validation, sanitized adapter failures and length-checked reads.
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 
-from liuxin_alpha_plugins.providers.api import (
+from LiuXin_alpha_plugins.providers.api import (
     ExternalAssetDescriptor,
     ExternalIdentifier,
     ProviderAPI,
@@ -38,7 +38,7 @@ from liuxin_alpha_plugins.providers.api import (
     ProviderRecordRef,
     SourceRecord,
 )
-from liuxin_alpha_plugins.providers.registry import ProviderRegistry
+from LiuXin_alpha_plugins.providers.registry import ProviderRegistry
 
 
 class GuardedProvider:

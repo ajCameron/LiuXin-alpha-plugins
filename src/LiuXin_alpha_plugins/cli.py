@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 if TYPE_CHECKING:
     from logging import Logger
 
-    from liuxin_alpha_plugins.preferences import PluginPreferencesClient
+    from LiuXin_alpha_plugins.preferences import PluginPreferencesClient
 
 CONTEXT_API = "liuxin.cli.context.v1"
 

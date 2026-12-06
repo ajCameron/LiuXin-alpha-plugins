@@ -5,7 +5,7 @@ Records and asset descriptors are stored as JSON without their provider ID, and
 bound to the configured instance that reads them back.
 
 Example:
-    >>> from liuxin_alpha_plugins.providers.api import ProviderRecordRef, SourceRecord
+    >>> from LiuXin_alpha_plugins.providers.api import ProviderRecordRef, SourceRecord
     >>> record = SourceRecord(ProviderRecordRef("old-name", "book", "1"))
     >>> read_record(record_data(record), "new-name").ref.provider_id
     'new-name'
@@ -14,7 +14,7 @@ Example:
 from dataclasses import asdict
 from typing import Any, cast
 
-from liuxin_alpha_plugins.providers.api import (
+from LiuXin_alpha_plugins.providers.api import (
     ExternalAssetDescriptor,
     ExternalDigest,
     ExternalIdentifier,
@@ -36,7 +36,7 @@ def record_data(record: SourceRecord) -> dict[str, Any]:
     can tell it from text.
 
     Example:
-        >>> from liuxin_alpha_plugins.providers.api import MetadataClaim, PartialDate, ProviderRecordRef
+        >>> from LiuXin_alpha_plugins.providers.api import MetadataClaim, PartialDate, ProviderRecordRef
         >>> record = SourceRecord(ProviderRecordRef("x", "book", "1"), claims=[MetadataClaim("published", PartialDate(1813))])
         >>> record_data(record)["claims"][0]["value"]
         {'partial_date': {'year': 1813, 'month': None, 'day': None}}

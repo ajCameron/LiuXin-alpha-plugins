@@ -4,8 +4,8 @@ Synchronous source operations with bounded pages and explicit capabilities.
 
 from typing import Protocol, runtime_checkable
 
-from liuxin_alpha_plugins.providers.api.errors import ProviderUnsupported
-from liuxin_alpha_plugins.providers.api.models import (
+from LiuXin_alpha_plugins.providers.api.errors import ProviderUnsupported
+from LiuXin_alpha_plugins.providers.api.models import (
     ExternalAssetDescriptor,
     ExternalIdentifier,
     ProviderCursor,
@@ -198,7 +198,7 @@ class BaseProvider:
         ...     description = ProviderDescription("fixed", "example", "Fixed")
         >>> Fixed().search("Austen")
         Traceback (most recent call last):
-        liuxin_alpha_plugins.providers.api.errors.ProviderUnsupported: Search is not supported.
+        LiuXin_alpha_plugins.providers.api.errors.ProviderUnsupported: Search is not supported.
     """
 
     @property
@@ -246,7 +246,7 @@ class BaseProvider:
         Example:
             >>> BaseProvider().lookup(ExternalIdentifier("isbn", "9780141439518"))
             Traceback (most recent call last):
-            liuxin_alpha_plugins.providers.api.errors.ProviderUnsupported: Identifier lookup is not supported.
+            LiuXin_alpha_plugins.providers.api.errors.ProviderUnsupported: Identifier lookup is not supported.
 
 
         :param identifier: Identifier to match.
@@ -266,7 +266,7 @@ class BaseProvider:
         Example:
             >>> BaseProvider().search("Austen")
             Traceback (most recent call last):
-            liuxin_alpha_plugins.providers.api.errors.ProviderUnsupported: Search is not supported.
+            LiuXin_alpha_plugins.providers.api.errors.ProviderUnsupported: Search is not supported.
 
 
         :param query: Search text.
@@ -286,7 +286,7 @@ class BaseProvider:
         Example:
             >>> BaseProvider().enumerate_records()
             Traceback (most recent call last):
-            liuxin_alpha_plugins.providers.api.errors.ProviderUnsupported: Enumeration is not supported.
+            LiuXin_alpha_plugins.providers.api.errors.ProviderUnsupported: Enumeration is not supported.
 
 
         :param cursor: Continuation, ignored here.
@@ -309,7 +309,7 @@ class BaseProvider:
         Example:
             >>> BaseProvider().assets(ProviderRecordRef("fixed", "work", "1"))
             Traceback (most recent call last):
-            liuxin_alpha_plugins.providers.api.errors.ProviderUnsupported: Asset advertisements are not supported.
+            LiuXin_alpha_plugins.providers.api.errors.ProviderUnsupported: Asset advertisements are not supported.
 
 
         :param ref: Record whose assets were requested.

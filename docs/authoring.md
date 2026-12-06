@@ -11,23 +11,24 @@
 
 | Module | Responsibility |
 | --- | --- |
-| `liuxin_alpha_plugins.cli` | `CliCommandContext`, `CommandCoreClient`, and the context contract identifier |
-| `liuxin_alpha_plugins.preferences` | Captured settings, live preference clients, scopes, snapshots, declarations, and errors |
-| `liuxin_alpha_plugins.preferences.extensions` | Preference declarations from passive CLI contributions |
-| `liuxin_alpha_plugins.registry` | Immutable registrations, explicit discovery, snapshots, and attachments |
-| `liuxin_alpha_plugins.registry.extensions` | Declarative extension points and binding |
-| `liuxin_alpha_plugins.registry.resources` | Resources owned by installed distributions |
-| `liuxin_alpha_plugins.providers.api` | Provider protocols, models, errors, and byte streams |
-| `liuxin_alpha_plugins.providers.plugin` | Passive `ProviderPlugin` and `ProviderFactory` specifications |
-| `liuxin_alpha_plugins.providers` | HTTP, paging, JSON, remote-provider, index, snapshot, serialization, registry, and guarded-access helpers |
-| `liuxin_alpha_plugins.availability` | Bounded process-local lifecycle observations |
-| `liuxin_alpha_plugins.secret_references` | Literal credential-reference validation without secret resolution |
+| `LiuXin_alpha_plugins.cli` | `CliCommandContext`, `CommandCoreClient`, and the context contract identifier |
+| `LiuXin_alpha_plugins.preferences` | Captured settings, live preference clients, scopes, snapshots, declarations, and errors |
+| `LiuXin_alpha_plugins.preferences.extensions` | Preference declarations from passive CLI contributions |
+| `LiuXin_alpha_plugins.registry` | Immutable registrations, explicit discovery, snapshots, and attachments |
+| `LiuXin_alpha_plugins.registry.extensions` | Declarative extension points and binding |
+| `LiuXin_alpha_plugins.registry.resources` | Resources owned by installed distributions |
+| `LiuXin_alpha_plugins.providers.api` | Provider protocols, models, errors, and byte streams |
+| `LiuXin_alpha_plugins.providers.plugin` | Passive `ProviderPlugin` and `ProviderFactory` specifications |
+| `LiuXin_alpha_plugins.providers` | HTTP, paging, JSON, remote-provider, index, snapshot, serialization, registry, and guarded-access helpers |
+| `LiuXin_alpha_plugins.availability` | Bounded process-local lifecycle observations |
+| `LiuXin_alpha_plugins.secret_references` | Literal credential-reference validation without secret resolution |
 
-Declare `liuxin-alpha-plugins>=0.1.0,<0.2` in plugin runtime dependencies. Imports
+Declare `liuxin-alpha-plugins>=0.2.0,<0.3` in plugin runtime dependencies. Imports
 perform no plugin discovery or application assembly. Discovery reads metadata
 and manifests; loading implementations and opening Providers remain explicit.
-Production PyPI publication is deferred. Use the local SDK wheel for coordinated
-development or the isolated TestPyPI evaluation in the [installation guide](../README.md#installation).
+Version 0.2.0 is unreleased and production PyPI publication remains deferred.
+Use the local SDK wheel for these imports. The older TestPyPI 0.1.0 requires the
+lowercase namespace; see the [installation guide](../README.md#installation).
 
 ## Host contracts
 
@@ -50,16 +51,18 @@ assembly, rendering, and the built-in manual remain application responsibilities
 
 ## Compatibility
 
-`0.1.0` is a distribution version, not a production-readiness claim. Supported
-public imports and documented contracts remain compatible throughout `0.1.x`.
-Breaking public changes require `0.2.0` and migration notes in the
+`0.2.0` changes the public import namespace from `liuxin_alpha_plugins` to
+`LiuXin_alpha_plugins`. Update static and dynamic imports and the SDK dependency
+range together; there is no lowercase alias. Supported public imports and
+documented contracts remain compatible throughout `0.2.x`. Later breaking public
+changes require `0.3.0` and migration notes in the
 [changelog](../CHANGELOG.md). Private internals are outside this guarantee.
 The [release guide](releases.md) describes validation and publication.
 
-SDK 0.1.0 preserves existing Provider API versions, entry-point groups, manifest
+SDK 0.2.0 preserves existing Provider API versions, entry-point groups, manifest
 formats, contribution identities, and preference documents. The host's old
 `LiuXin_alpha.plugins` and `LiuXin_alpha.providers` public paths re-export the
-same SDK objects throughout 0.1.x. Exceptions, class identity, and the availability
+same SDK objects throughout 0.2.x. Exceptions, class identity, and the availability
 store are shared. New code should use the SDK namespace directly.
 
 The SDK depends on neither LiuXin-alpha nor its Core, metadata, storage, or CLI

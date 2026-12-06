@@ -2,12 +2,12 @@
 
 import pytest
 
-from liuxin_alpha_plugins.preferences import (
+from LiuXin_alpha_plugins.preferences import (
     CapturedPluginPreferences,
     PreferenceDeclaration,
     PreferenceError,
 )
-from liuxin_alpha_plugins.preferences.extensions import extension_declaration
+from LiuXin_alpha_plugins.preferences.extensions import extension_declaration
 
 
 def test_schema_defaults_inheritance_and_secret_references():

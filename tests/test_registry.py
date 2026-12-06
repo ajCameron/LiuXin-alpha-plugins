@@ -6,7 +6,7 @@ from threading import Event
 
 import pytest
 
-from liuxin_alpha_plugins.registry import (
+from LiuXin_alpha_plugins.registry import (
     ImplementationReference,
     PluginDescription,
     PluginRegistration,

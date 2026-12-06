@@ -13,12 +13,12 @@ Example:
 import hashlib
 import json
 
-from liuxin_alpha_plugins.providers.api import (
+from LiuXin_alpha_plugins.providers.api import (
     Operation,
     ProviderCursor,
     ProviderCursorError,
 )
-from liuxin_alpha_plugins.providers.api.models import has_type
+from LiuXin_alpha_plugins.providers.api.models import has_type
 
 
 def request_scope(*parts: str) -> str:
@@ -56,11 +56,11 @@ def check_cursor(
     when one is given, so a live source without snapshots can still continue.
 
     Example:
-        >>> from liuxin_alpha_plugins.providers.api import ProviderCursor
+        >>> from LiuXin_alpha_plugins.providers.api import ProviderCursor
         >>> cursor = ProviderCursor("opds", None, "search", request_scope("Austen"), "2")
         >>> check_cursor(cursor, provider_id="opds", operation="search", scope=request_scope("Brontë"))
         Traceback (most recent call last):
-        liuxin_alpha_plugins.providers.api.errors.ProviderCursorError: Continuation does not belong to this request or snapshot.
+        LiuXin_alpha_plugins.providers.api.errors.ProviderCursorError: Continuation does not belong to this request or snapshot.
 
 
     :param cursor: Incoming continuation, or None.

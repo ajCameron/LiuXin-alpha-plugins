@@ -5,7 +5,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from liuxin_alpha_plugins.providers.api import (
+from LiuXin_alpha_plugins.providers.api import (
     BaseProvider,
     ExternalAssetDescriptor,
     ProviderAssetRef,
@@ -17,7 +17,7 @@ from liuxin_alpha_plugins.providers.api import (
     ProviderUnavailable,
     ProviderUnsupported,
 )
-from liuxin_alpha_plugins.providers.registry import ProviderRegistry
+from LiuXin_alpha_plugins.providers.registry import ProviderRegistry
 
 
 class Source(BaseProvider):

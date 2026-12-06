@@ -6,11 +6,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from liuxin_alpha_plugins.providers.api import (
+from LiuXin_alpha_plugins.providers.api import (
     ProviderAssetNotFound,
     ProviderUnavailable,
 )
-from liuxin_alpha_plugins.providers.http import HttpByteReader, HttpClient, origin
+from LiuXin_alpha_plugins.providers.http import HttpByteReader, HttpClient, origin
 
 
 @pytest.fixture
@@ -118,7 +118,7 @@ def test_bad_origins_rejected_before_io(url):
 
 
 def test_login_html_cannot_masquerade_as_an_advertised_ebook():
-    from liuxin_alpha_plugins.providers.http import check_media_type
+    from LiuXin_alpha_plugins.providers.http import check_media_type
 
     with pytest.raises(ProviderUnavailable, match="media type"):
         check_media_type(
@@ -151,7 +151,7 @@ def test_stream_returns_available_bytes_before_the_requested_buffer_is_full(serv
 
 
 def test_trickled_metadata_still_has_an_elapsed_read_deadline(monkeypatch):
-    from liuxin_alpha_plugins.providers import http
+    from LiuXin_alpha_plugins.providers import http
 
     now = [0.0]
     reads = []

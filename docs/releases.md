@@ -9,8 +9,10 @@
 
 ## Current publication status
 
-Version `0.1.0` is published and verified on
-[TestPyPI](https://test.pypi.org/project/liuxin-alpha-plugins/0.1.0/).
+The current checkout is `0.2.0`, unreleased, with imports under `LiuXin_alpha_plugins`.
+Version `0.1.0`, using `liuxin_alpha_plugins`, is published and verified on
+[TestPyPI](https://test.pypi.org/project/liuxin-alpha-plugins/0.1.0/). Its artifacts
+and tag are unchanged; the rename has not been published to either index.
 On 2026-12-06 the maintainer deferred production PyPI publication until the SDK
 is further along. No production upload occurred. Keep using local SDK wheels
 for application development; the README also documents isolated TestPyPI evaluation.
@@ -24,17 +26,18 @@ existing tag and TestPyPI artifacts remain the record of the tested release.
 
 ## Release contract
 
-The initial distribution version is `0.1.0`, with the PyPI classifier
+The next distribution version is `0.2.0`, with the PyPI classifier
 `Development Status :: 2 - Pre-Alpha`. Its version is not a production-readiness
-claim. Preserve supported public contracts within `0.1.x`; breaking public
-changes require `0.2.0` and migration notes. Keep Python >=3.14, no runtime
-dependencies, and the application's existing `>=0.1.0,<0.2` constraint.
+claim. The import rename from 0.1.x requires migration as described in the
+changelog. Preserve supported public contracts within `0.2.x`; later breaking
+public changes require `0.3.0` and migration notes. Keep Python >=3.14, no runtime
+dependencies, and the application's `>=0.2.0,<0.3` constraint.
 
 The manually dispatched `release.yml` workflow accepts only `v<VERSION>` tags
 whose commit is on `main` and whose version matches `pyproject.toml`. Ordinary
 pushes, pull requests and SDK-check dispatches cannot publish. A GitHub release
 is marked pre-release to make the development status visible there; the Python
-distribution version remains `0.1.0`.
+distribution uses the version declared in `pyproject.toml`.
 
 ## One-time account setup
 
@@ -87,17 +90,17 @@ with no application installed. Test tooling comes from normal PyPI; the SDK
 itself is installed only from the exact wheel being verified.
 
 Before tagging, test the candidate wheel with the application's compatibility
-suite and standalone independent-provider checks. The release changes no SDK
-runtime interfaces. Preserve the application data submodule and unrelated stashes.
+suite and standalone independent-provider checks, including any public import
+migration. Preserve the application data submodule and unrelated stashes.
 
 ## Publish
 
 1. Merge the reviewed candidate into `main`; confirm SDK checks pass.
-2. Create and push the matching annotated tag, initially `v0.1.0`. Do not move a
+2. Create and push the matching annotated tag, for example `v0.2.0`. Do not move a
    release tag. Dispatch `release.yml` **on that tag**:
 
    ```sh
-   gh workflow run release.yml --repo ajCameron/LiuXin-alpha-plugins --ref v0.1.0
+   gh workflow run release.yml --repo ajCameron/LiuXin-alpha-plugins --ref v0.2.0
    ```
 
 3. The workflow repeats validation and retains `sdk-distributions` for 90 days.
@@ -125,7 +128,7 @@ transient HTTP errors for a bounded interval and fail closed on hash conflicts.
   index files must match both expected and downloaded hashes before upload retries
   may skip them. A conflicting or yanked release stops the workflow.
 - Never rebuild and replace an uploaded filename. If candidate contents change
-  after a TestPyPI upload, advance the version (for example to `0.1.1`) and create
+  after a TestPyPI upload, advance the version (for example to `0.2.1`) and create
   a new tag, even if production has not yet received the previous version.
 - If production verification discovers a defective release, the maintainer yanks
   it with an explanatory reason and publishes a corrected new version. Retain

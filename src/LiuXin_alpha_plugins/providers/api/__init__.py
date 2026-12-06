@@ -5,12 +5,12 @@ External Provider packages import from here. The contract depends on no other
 LiuXin package, so a Provider can be built and tested on its own.
 
 Example:
-    >>> from liuxin_alpha_plugins.providers.api import API_VERSION, ProviderRecordRef
+    >>> from LiuXin_alpha_plugins.providers.api import API_VERSION, ProviderRecordRef
     >>> API_VERSION, ProviderRecordRef("openlibrary", "work", "OL45883W").kind
     (1, 'work')
 """
 
-from liuxin_alpha_plugins.providers.api.errors import (
+from LiuXin_alpha_plugins.providers.api.errors import (
     ProviderAssetNotFound,
     ProviderContractError,
     ProviderCursorError,
@@ -20,7 +20,7 @@ from liuxin_alpha_plugins.providers.api.errors import (
     ProviderUnavailable,
     ProviderUnsupported,
 )
-from liuxin_alpha_plugins.providers.api.models import (
+from LiuXin_alpha_plugins.providers.api.models import (
     API_VERSION,
     MAX_PAGE_SIZE,
     ClaimValue,
@@ -41,12 +41,12 @@ from liuxin_alpha_plugins.providers.api.models import (
     RecordRelation,
     SourceRecord,
 )
-from liuxin_alpha_plugins.providers.api.provider_api import (
+from LiuXin_alpha_plugins.providers.api.provider_api import (
     BaseProvider,
     ProviderAPI,
     ProviderBrowseAPI,
 )
-from liuxin_alpha_plugins.providers.api.streams import (
+from LiuXin_alpha_plugins.providers.api.streams import (
     AssetProviderAPI,
     ProviderAssetStream,
     ProviderByteReader,

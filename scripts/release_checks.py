@@ -122,10 +122,14 @@ def verify_artifacts(directory: Path, version: str) -> dict[str, str]:
         "COPYRIGHT",
         "LICENSES/GPL-3.0-only.txt",
         "LICENSES/Apache-2.0.txt",
-        "src/liuxin_alpha_plugins/py.typed",
+        "src/LiuXin_alpha_plugins/py.typed",
         "PKG-INFO",
     ):
         require(name in source, f"Missing sdist member: {name}")
+    require(
+        not any(name.startswith("src/liuxin_alpha_plugins/") for name in source),
+        "Source distribution contains the retired lowercase SDK namespace",
+    )
     project = tomllib.loads(source["pyproject.toml"].decode())["project"]
     require(project["version"] == version, "Wrong source version")
     require(project["dependencies"] == [], "Source has runtime dependencies")
@@ -143,11 +147,11 @@ def verify_artifacts(directory: Path, version: str) -> dict[str, str]:
         package = {
             name.removeprefix("src/"): data
             for name, data in source.items()
-            if name.startswith("src/liuxin_alpha_plugins/")
+            if name.startswith("src/LiuXin_alpha_plugins/")
             and (name.endswith(".py") or name.endswith("/py.typed"))
         }
         require(
-            {name for name in names if name.startswith("liuxin_alpha_plugins/")}
+            {name for name in names if name.startswith("LiuXin_alpha_plugins/")}
             == set(package),
             "Wheel package members differ from source distribution",
         )
@@ -164,7 +168,7 @@ def verify_artifacts(directory: Path, version: str) -> dict[str, str]:
                 f"License mismatch: {name}",
             )
         require(
-            all(name.startswith(("liuxin_alpha_plugins/", info)) for name in names),
+            all(name.startswith(("LiuXin_alpha_plugins/", info)) for name in names),
             "Wheel contains unexpected top-level files",
         )
     return {path.name: digest(path.read_bytes()) for path in (wheel, sdist)}

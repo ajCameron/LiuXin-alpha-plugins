@@ -6,7 +6,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-from liuxin_alpha_plugins.providers.api.models import (
+from LiuXin_alpha_plugins.providers.api.models import (
     ExternalAssetDescriptor,
     ProviderAssetRef,
 )

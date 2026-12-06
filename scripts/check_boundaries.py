@@ -29,16 +29,16 @@ def check_sources(root: Path) -> list[str]:
 
 
 def main() -> None:
-    import liuxin_alpha_plugins
+    import LiuXin_alpha_plugins
 
-    root = Path(liuxin_alpha_plugins.__file__).parent
+    root = Path(LiuXin_alpha_plugins.__file__).parent
     errors = check_sources(root)
     modules = []
     for path in sorted(root.rglob("*.py")):
         parts = list(path.relative_to(root).with_suffix("").parts)
         if parts[-1] == "__init__":
             parts.pop()
-        modules.append(".".join(["liuxin_alpha_plugins", *parts]))
+        modules.append(".".join(["LiuXin_alpha_plugins", *parts]))
     for module in modules:
         result = subprocess.run(
             [

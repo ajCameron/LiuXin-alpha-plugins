@@ -7,7 +7,7 @@ text claims. Large sources should implement the same contract over their own
 indexed reader. Callers must use a new snapshot ID whenever snapshot data changes.
 
 Example:
-    >>> from liuxin_alpha_plugins.providers.api import MetadataClaim, ProviderRecordRef
+    >>> from LiuXin_alpha_plugins.providers.api import MetadataClaim, ProviderRecordRef
     >>> record = SourceRecord(ProviderRecordRef("demo", "book", "1"), claims=[MetadataClaim("title", "Emma")])
     >>> provider = SnapshotProvider(provider_id="demo", snapshot_id="v1", records=[record])
     >>> [r.ref.external_id for r in provider.search("emma").items]
@@ -18,7 +18,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from types import MappingProxyType
 
-from liuxin_alpha_plugins.providers.api import (
+from LiuXin_alpha_plugins.providers.api import (
     BaseProvider,
     ExternalAssetDescriptor,
     ExternalIdentifier,
@@ -32,8 +32,8 @@ from liuxin_alpha_plugins.providers.api import (
     ProviderRecordRef,
     SourceRecord,
 )
-from liuxin_alpha_plugins.providers.api.models import has_type, page_size, text
-from liuxin_alpha_plugins.providers.paging import check_cursor, request_scope
+from LiuXin_alpha_plugins.providers.api.models import has_type, page_size, text
+from LiuXin_alpha_plugins.providers.paging import check_cursor, request_scope
 
 
 class SnapshotProvider(BaseProvider):

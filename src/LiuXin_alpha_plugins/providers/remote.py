@@ -17,7 +17,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from typing import Any, cast
 
-from liuxin_alpha_plugins.providers.api import (
+from LiuXin_alpha_plugins.providers.api import (
     BaseProvider,
     ExternalAssetDescriptor,
     ExternalIdentifier,
@@ -36,13 +36,13 @@ from liuxin_alpha_plugins.providers.api import (
     ProviderUnsupported,
     SourceRecord,
 )
-from liuxin_alpha_plugins.providers.api.models import Operation, page_size
-from liuxin_alpha_plugins.providers.http import (
+from LiuXin_alpha_plugins.providers.api.models import Operation, page_size
+from LiuXin_alpha_plugins.providers.http import (
     HttpByteReader,
     HttpClient,
     check_media_type,
 )
-from liuxin_alpha_plugins.providers.paging import check_cursor, request_scope
+from LiuXin_alpha_plugins.providers.paging import check_cursor, request_scope
 
 
 def claims(
@@ -98,7 +98,7 @@ def asset(
     open_asset decodes to reload the record and find the advertisement again.
 
     Example:
-        >>> from liuxin_alpha_plugins.providers.api import ProviderRecordRef
+        >>> from LiuXin_alpha_plugins.providers.api import ProviderRecordRef
         >>> record = ProviderRecordRef("openlibrary", "edition", "OL7353617M")
         >>> asset(record, "cover", "https://covers.openlibrary.org/b/id/1-L.jpg", role="cover").ref.external_id
         '["edition","OL7353617M","cover"]'

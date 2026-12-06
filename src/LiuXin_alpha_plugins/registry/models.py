@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Literal
 from urllib.parse import quote
 
-from liuxin_alpha_plugins.availability import PluginObservation
+from LiuXin_alpha_plugins.availability import PluginObservation
 
 
 def plugin_id(family: str, name: str) -> str:

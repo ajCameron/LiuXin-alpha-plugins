@@ -66,7 +66,7 @@ def artifacts(tmp_path):
         wheel = {
             name.removeprefix("src/"): data
             for name, data in source.items()
-            if name.startswith("src/liuxin_alpha_plugins/")
+            if name.startswith("src/LiuXin_alpha_plugins/")
             and (name.endswith(".py") or name.endswith("/py.typed"))
         }
         wheel[stem + ".dist-info/METADATA"] = metadata
@@ -122,9 +122,10 @@ def test_invalid_distribution_metadata_is_rejected(artifacts, before, after):
 @pytest.mark.parametrize(
     "change",
     [
-        lambda files: files.pop("liuxin_alpha_plugins/py.typed"),
-        lambda files: files.update({"liuxin_alpha_plugins/cli.py": b"# changed\n"}),
+        lambda files: files.pop("LiuXin_alpha_plugins/py.typed"),
+        lambda files: files.update({"LiuXin_alpha_plugins/cli.py": b"# changed\n"}),
         lambda files: files.update({"LiuXin_alpha/__init__.py": b""}),
+        lambda files: files.update({"liuxin_alpha_plugins/__init__.py": b""}),
         lambda files: files.pop(
             "liuxin_alpha_plugins-0.1.0.dist-info/licenses/LICENSE"
         ),
@@ -145,6 +146,16 @@ def test_sdist_needs_tests_and_warning_on_each_guide(artifacts):
         source_change=lambda files: files.pop("tests/test_release_checks.py")
     )
     with pytest.raises(ValueError, match="Missing sdist member"):
+        checks.verify_artifacts(directory, "0.1.0")
+
+
+def test_sdist_rejects_retired_lowercase_namespace(artifacts):
+    directory = artifacts(
+        source_change=lambda files: files.update(
+            {"src/liuxin_alpha_plugins/__init__.py": b""}
+        )
+    )
+    with pytest.raises(ValueError, match="retired lowercase SDK namespace"):
         checks.verify_artifacts(directory, "0.1.0")
 
 

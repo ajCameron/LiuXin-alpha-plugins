@@ -24,7 +24,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, cast
 
-from liuxin_alpha_plugins.providers.api import (
+from LiuXin_alpha_plugins.providers.api import (
     BaseProvider,
     ExternalAssetDescriptor,
     ExternalIdentifier,
@@ -39,9 +39,9 @@ from liuxin_alpha_plugins.providers.api import (
     ProviderRecordRef,
     SourceRecord,
 )
-from liuxin_alpha_plugins.providers.api.models import Operation, page_size
-from liuxin_alpha_plugins.providers.paging import check_cursor, request_scope
-from liuxin_alpha_plugins.providers.serialization import (
+from LiuXin_alpha_plugins.providers.api.models import Operation, page_size
+from LiuXin_alpha_plugins.providers.paging import check_cursor, request_scope
+from LiuXin_alpha_plugins.providers.serialization import (
     read_asset,
     read_record,
     record_data,

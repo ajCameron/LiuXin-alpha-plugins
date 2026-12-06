@@ -7,6 +7,20 @@
 > with disposable copies. Bugs and incomplete functionality are expected. Public
 > interfaces may change between minor releases.
 
+## 0.2.0 — unreleased
+
+- Rename the Python import package from `liuxin_alpha_plugins` to
+  `LiuXin_alpha_plugins`, matching the application's `LiuXin_alpha` spelling.
+  The installed distribution remains `liuxin-alpha-plugins`; normalized wheel
+  and source archive names remain lowercase.
+- This is a breaking import change. Replace lowercase SDK imports and dynamic
+  import targets, then require `liuxin-alpha-plugins>=0.2.0,<0.3` in consumers.
+  No lowercase alias is provided. Application compatibility modules still
+  re-export the same SDK objects, exceptions and availability store.
+- SDK contracts, entry-point groups, protocol versions and saved settings are
+  unchanged. Pre-alpha warnings and the production publication deferral remain.
+  The existing TestPyPI 0.1.0 artifacts are unchanged; 0.2.0 has not been uploaded.
+
 ## 0.1.0 — initial pre-alpha release
 
 Published to [TestPyPI](https://test.pypi.org/project/liuxin-alpha-plugins/0.1.0/)

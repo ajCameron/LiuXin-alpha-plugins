@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from liuxin_alpha_plugins.providers.api import (
+from LiuXin_alpha_plugins.providers.api import (
     BaseProvider,
     ExternalAssetDescriptor,
     ExternalDigest,
@@ -27,9 +27,9 @@ from liuxin_alpha_plugins.providers.api import (
     RecordRelation,
     SourceRecord,
 )
-from liuxin_alpha_plugins.providers.paging import request_scope
-from liuxin_alpha_plugins.providers.registry import ProviderRegistry
-from liuxin_alpha_plugins.providers.snapshot import SnapshotProvider
+from LiuXin_alpha_plugins.providers.paging import request_scope
+from LiuXin_alpha_plugins.providers.registry import ProviderRegistry
+from LiuXin_alpha_plugins.providers.snapshot import SnapshotProvider
 
 
 def source(provider_id="books", snapshot="edition-1", count=31):

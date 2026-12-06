@@ -8,16 +8,15 @@
 > interfaces may change between minor releases.
 
 Plugin authoring contracts and reusable Provider helpers for LiuXin. Install the
-`liuxin-alpha-plugins` distribution and import `liuxin_alpha_plugins`. Python 3.14
+`liuxin-alpha-plugins` distribution and import `LiuXin_alpha_plugins`. Python 3.14
 or newer is required. There are no third-party runtime dependencies, and the
 application is not needed to import or test the SDK.
 
 ## Installation
 
-Production PyPI publication is deferred while the SDK is pre-alpha. Version
-`0.1.0` is available on
-[TestPyPI](https://test.pypi.org/project/liuxin-alpha-plugins/0.1.0/) for evaluation.
-For development, install from this checkout using Python 3.14 or newer:
+The current checkout is **0.2.0, unreleased**, with the import name
+`LiuXin_alpha_plugins`. Production PyPI publication remains deferred. Install
+from this checkout using Python 3.14 or newer:
 
 ```sh
 python3.14 -m venv .venv
@@ -25,7 +24,9 @@ python3.14 -m venv .venv
 ```
 
 On Windows, use `py -3.14 -m venv .venv` and `.venv\Scripts\python.exe`.
-To evaluate the published SDK in a separate virtual environment:
+The older [TestPyPI 0.1.0](https://test.pypi.org/project/liuxin-alpha-plugins/0.1.0/)
+uses `liuxin_alpha_plugins` and does not provide the new import name. To evaluate
+that historical version in a separate virtual environment:
 
 ```sh
 .venv/bin/python -m pip install --index-url https://test.pypi.org/simple/ --no-deps 'liuxin-alpha-plugins==0.1.0'
@@ -35,11 +36,11 @@ This SDK has no runtime dependencies. Install other development tools from norma
 PyPI separately; keep TestPyPI limited to this SDK evaluation.
 
 ```python
-from liuxin_alpha_plugins.cli import CliCommandContext
-from liuxin_alpha_plugins.preferences import PreferenceDeclaration
-from liuxin_alpha_plugins.providers.api import ProviderAPI, ProviderRecordRef
-from liuxin_alpha_plugins.providers.plugin import ProviderPlugin
-from liuxin_alpha_plugins.registry import PluginRegistry
+from LiuXin_alpha_plugins.cli import CliCommandContext
+from LiuXin_alpha_plugins.preferences import PreferenceDeclaration
+from LiuXin_alpha_plugins.providers.api import ProviderAPI, ProviderRecordRef
+from LiuXin_alpha_plugins.providers.plugin import ProviderPlugin
+from LiuXin_alpha_plugins.registry import PluginRegistry
 ```
 
 See [authoring](https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/docs/authoring.md)
@@ -49,10 +50,12 @@ plugin installation. Installing this SDK does not install the LiuXin application
 
 ## Compatibility and status
 
-`0.1.0` identifies a distribution release; it does **not** mean production-ready.
-Supported public imports and documented contracts remain compatible within
-`0.1.x`. Breaking changes require `0.2.0` and migration notes. Private internals
-are not covered. Plugin authors should declare `liuxin-alpha-plugins>=0.1.0,<0.2`.
+`0.2.0` identifies the next distribution version; it does **not** mean
+production-ready. It renames the 0.1.x import namespace to `LiuXin_alpha_plugins`;
+update imports and require `liuxin-alpha-plugins>=0.2.0,<0.3` together. There is no
+lowercase compatibility alias. Supported public imports and documented contracts
+remain compatible within `0.2.x`; later breaking changes require `0.3.0` and
+migration notes. Private internals are not covered.
 
 Read the [changelog](https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/CHANGELOG.md)
 and [release guide](https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/docs/releases.md)
@@ -80,7 +83,7 @@ reject application imports. CI also builds and tests the wheel away from source.
 
 For coordinated development, LiuXin-alpha's `scripts/build_plugin_wheels.py`
 builds this sibling checkout first, then its consumers into one wheel directory.
-The host accepts SDK versions `>=0.1.0,<0.2` and records an exact SDK commit for
+The host accepts SDK versions `>=0.2.0,<0.3` and records an exact SDK commit for
 CI. Consumers currently need the local SDK wheel route; normal PyPI dependency
 resolution remains deferred with production publication.
 

@@ -12,7 +12,7 @@ from .api import API_VERSION, ProviderAPI
 from .api.models import token
 
 if TYPE_CHECKING:
-    from liuxin_alpha_plugins.preferences import CapturedPluginPreferences
+    from LiuXin_alpha_plugins.preferences import CapturedPluginPreferences
 
 type ProviderFactory = Callable[
     [str, Mapping[str, object]], AbstractContextManager[ProviderAPI]

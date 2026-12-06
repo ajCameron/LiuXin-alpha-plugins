@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from liuxin_alpha_plugins.cli import CONTEXT_API
+from LiuXin_alpha_plugins.cli import CONTEXT_API
 
 from .models import PreferenceError
 from .schema import PreferenceDeclaration

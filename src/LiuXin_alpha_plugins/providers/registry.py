@@ -16,7 +16,7 @@ from collections.abc import Callable, Generator, Iterable
 from contextlib import ExitStack, contextmanager
 from types import MappingProxyType
 
-from liuxin_alpha_plugins.providers.api import (
+from LiuXin_alpha_plugins.providers.api import (
     AssetProviderAPI,
     ExternalAssetDescriptor,
     ExternalIdentifier,
@@ -37,8 +37,8 @@ from liuxin_alpha_plugins.providers.api import (
     ProviderUnsupported,
     SourceRecord,
 )
-from liuxin_alpha_plugins.providers.api.models import has_type, page_size, text, token
-from liuxin_alpha_plugins.providers.paging import check_cursor, request_scope
+from LiuXin_alpha_plugins.providers.api.models import has_type, page_size, text, token
+from LiuXin_alpha_plugins.providers.paging import check_cursor, request_scope
 
 
 def _run_provider[T](call: Callable[[], T]) -> T:
@@ -51,7 +51,7 @@ def _run_provider[T](call: Callable[[], T]) -> T:
     Example:
         >>> _run_provider(lambda: 1 / 0)
         Traceback (most recent call last):
-        liuxin_alpha_plugins.providers.api.errors.ProviderUnavailable: Provider operation failed.
+        LiuXin_alpha_plugins.providers.api.errors.ProviderUnavailable: Provider operation failed.
 
 
     :param call: Zero-argument callable that invokes the adapter.
@@ -108,7 +108,7 @@ class _CheckedReader:
             b'hello'
             >>> reader.read(10)
             Traceback (most recent call last):
-            liuxin_alpha_plugins.providers.api.errors.ProviderUnavailable: Source asset length differs from its description.
+            LiuXin_alpha_plugins.providers.api.errors.ProviderUnavailable: Source asset length differs from its description.
 
 
         :param size: Positive maximum number of bytes to return.
@@ -224,7 +224,7 @@ class ProviderRegistry:
         Example:
             >>> ProviderRegistry().describe("missing")
             Traceback (most recent call last):
-            liuxin_alpha_plugins.providers.api.errors.ProviderNotFound: Provider instance is not configured.
+            LiuXin_alpha_plugins.providers.api.errors.ProviderNotFound: Provider instance is not configured.
 
 
         :param provider_id: Configured provider ID.

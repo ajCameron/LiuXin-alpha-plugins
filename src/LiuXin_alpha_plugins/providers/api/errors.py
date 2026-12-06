@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from liuxin_alpha_plugins.providers.api.models import (
+    from LiuXin_alpha_plugins.providers.api.models import (
         ProviderAssetRef,
         ProviderRecordRef,
     )
@@ -58,7 +58,7 @@ class ProviderRecordNotFound(ProviderError):
     of the message, which Core forwards to remote clients.
 
     Example:
-        >>> from liuxin_alpha_plugins.providers.api.models import ProviderRecordRef
+        >>> from LiuXin_alpha_plugins.providers.api.models import ProviderRecordRef
         >>> ref = ProviderRecordRef("openlibrary", "work", "OL45883W")
         >>> ProviderRecordNotFound("Source record is unavailable.", ref=ref).ref == ref
         True
@@ -104,7 +104,7 @@ class ProviderAssetNotFound(ProviderError):
     Core forwards to remote clients and which must not carry a source locator.
 
     Example:
-        >>> from liuxin_alpha_plugins.providers.api.models import ProviderAssetRef
+        >>> from LiuXin_alpha_plugins.providers.api.models import ProviderAssetRef
         >>> ref = ProviderAssetRef("gutenberg", "1342/epub")
         >>> ProviderAssetNotFound("Unknown asset.", ref=ref).ref.external_id
         '1342/epub'

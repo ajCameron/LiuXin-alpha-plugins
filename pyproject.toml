@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "liuxin-alpha-plugins"
-version = "0.1.0"
+version = "0.2.0"
 description = "Pre-alpha LiuXin plugin authoring contracts and reusable Provider helpers"
 readme = "README.md"
 license = "GPL-3.0-only"
@@ -32,10 +32,10 @@ release = ["build>=1.2,<2", "twine>=6,<7", "packaging>=24,<27"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["liuxin_alpha_plugins*"]
+include = ["LiuXin_alpha_plugins*"]
 
 [tool.setuptools.package-data]
-liuxin_alpha_plugins = ["py.typed"]
+LiuXin_alpha_plugins = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

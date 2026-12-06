@@ -163,7 +163,7 @@ class PreferenceDeclaration:
             self._validate_value(key, values[key])
         # Reuse the managed-source credential/reference rules at the validation
         # boundary. Importing declarations does not import a source host.
-        from liuxin_alpha_plugins.secret_references import (
+        from LiuXin_alpha_plugins.secret_references import (
             validate_secret_references,
         )
 

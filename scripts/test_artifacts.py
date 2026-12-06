@@ -52,6 +52,8 @@ def main() -> None:
                 "-c",
                 "import importlib.util; from importlib.metadata import version; "
                 "assert importlib.util.find_spec('LiuXin_alpha') is None; "
+                "assert importlib.util.find_spec('LiuXin_alpha_plugins') is not None; "
+                "assert importlib.util.find_spec('liuxin_alpha_plugins') is None; "
                 f"assert version('liuxin-alpha-plugins') == {version!r}",
             ],
             cwd=root,
