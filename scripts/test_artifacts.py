@@ -1,0 +1,73 @@
+"""Exercise the actual wheel with tests and boundary tooling from its sdist."""
+
+import argparse
+import os
+import subprocess
+import tarfile
+import tempfile
+import venv
+from pathlib import Path
+
+from release_checks import distribution_files, verify_artifacts
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dist", type=Path, required=True)
+    args = parser.parse_args()
+    wheel, sdist = distribution_files(args.dist.resolve())
+    version = wheel.name.split("-")[1]
+    verify_artifacts(args.dist, version)
+    with tempfile.TemporaryDirectory(prefix="liuxin-sdk-artifact-") as temporary:
+        root = Path(temporary)
+        venv.create(root / "venv", with_pip=True)
+        python = (
+            root / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        )
+        subprocess.run(
+            [str(python), "-m", "pip", "install", "--no-deps", str(wheel)], check=True
+        )
+        subprocess.run(
+            [
+                str(python),
+                "-m",
+                "pip",
+                "install",
+                "--index-url",
+                "https://pypi.org/simple",
+                "pytest>=7.4",
+                "packaging>=24,<27",
+            ],
+            check=True,
+        )
+        subprocess.run([str(python), "-m", "pip", "check"], check=True)
+        with tarfile.open(sdist, "r:gz") as archive:
+            archive.extractall(root / "source", filter="data")
+        source = root / "source" / f"liuxin_alpha_plugins-{version}"
+        subprocess.run(
+            [
+                str(python),
+                "-I",
+                "-B",
+                "-c",
+                "import importlib.util; from importlib.metadata import version; "
+                "assert importlib.util.find_spec('LiuXin_alpha') is None; "
+                f"assert version('liuxin-alpha-plugins') == {version!r}",
+            ],
+            cwd=root,
+            check=True,
+        )
+        subprocess.run(
+            [str(python), "-I", "-B", str(source / "scripts/check_boundaries.py")],
+            cwd=root,
+            check=True,
+        )
+        subprocess.run(
+            [str(python), "-I", "-B", "-m", "pytest", "-q", str(source / "tests")],
+            cwd=root,
+            check=True,
+        )
+
+
+if __name__ == "__main__":
+    main()

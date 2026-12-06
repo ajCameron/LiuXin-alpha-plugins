@@ -1,0 +1,42 @@
+# Changelog
+
+> **PRE-ALPHA — EXPERIMENTAL SOFTWARE**
+>
+> This SDK is under active development and is not suitable for production use.
+> Do not use it with irreplaceable data. Test integrations in isolated environments
+> with disposable copies. Bugs and incomplete functionality are expected. Public
+> interfaces may change between minor releases.
+
+## 0.1.0 — initial pre-alpha release
+
+Publication status and exact commit:
+[release workflow](https://github.com/ajCameron/LiuXin-alpha-plugins/actions/workflows/release.yml).
+This entry describes the release candidate until the PyPI publication and
+verification jobs complete successfully.
+
+- Extracted CLI context protocols, preferences clients and schemas, passive plugin
+  registry, resource access, availability observations and Provider contracts/helpers.
+- Requires Python 3.14 or newer and has no runtime dependencies or application imports.
+- Preserves existing entry-point groups, contract versions and saved identities.
+  Application compatibility exports share the same classes and exceptions.
+- Includes typing information, source-distribution tests, and installed-wheel checks.
+- Adds artifact validation, TestPyPI rehearsal and manually initiated Trusted Publishing.
+
+### Compatibility and limitations
+
+Public contracts remain compatible within `0.1.x`; breaking changes require
+`0.2.0` with migration notes. Private implementation details are not supported APIs.
+This version remains pre-alpha regardless of its distribution version spelling.
+
+Execution, persistence, installation, Core sessions and manual rendering belong
+to the application. This SDK neither sandboxes plugins nor supplies an application
+runtime. Gutenberg and Calibre integrations still require the host application.
+The initial validation platform is Linux with CPython 3.14; other platforms have
+not been certified by this release workflow.
+
+### Release evidence
+
+The workflow retains the tested wheel/source distribution, `SHA256SUMS`, and a
+JSON record of the source commit, version and hashes. GitHub release assets carry
+the same evidence after publication. Both index-verification jobs compare the
+downloaded files with these hashes and test isolated installation.

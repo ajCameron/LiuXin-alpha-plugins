@@ -1,0 +1,146 @@
+name: Release SDK to TestPyPI and PyPI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-release
+  cancel-in-progress: false
+
+jobs:
+  identity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: python scripts/release_checks.py guard
+
+  validate:
+    needs: identity
+    uses: ./.github/workflows/tests.yml
+
+  testpypi:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/liuxin-alpha-plugins
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v6
+        with:
+          name: sdk-distributions
+          path: release
+      - run: sha256sum --check ../SHA256SUMS
+        working-directory: release/dist
+      - name: Refuse conflicting files before retrying an upload
+        run: python scripts/release_checks.py index --index testpypi --record release/release.json --output existing-testpypi --allow-missing
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: release/dist/
+          skip-existing: true
+
+  verify-testpypi:
+    needs: testpypi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v6
+        with:
+          name: sdk-distributions
+          path: release
+      - run: python -m pip install 'packaging>=24,<27'
+      - run: python scripts/release_checks.py index --index testpypi --record release/release.json --output downloaded
+      - run: python scripts/test_artifacts.py --dist downloaded
+
+  pypi:
+    needs: verify-testpypi
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/liuxin-alpha-plugins
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v6
+        with:
+          name: sdk-distributions
+          path: release
+      - run: sha256sum --check ../SHA256SUMS
+        working-directory: release/dist
+      - name: Refuse conflicting files before retrying an upload
+        run: python scripts/release_checks.py index --index pypi --record release/release.json --output existing-pypi --allow-missing
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: release/dist/
+          skip-existing: true
+
+  verify-pypi:
+    needs: pypi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v6
+        with:
+          name: sdk-distributions
+          path: release
+      - run: python -m pip install 'packaging>=24,<27'
+      - run: python scripts/release_checks.py index --index pypi --record release/release.json --output downloaded
+      - run: python scripts/test_artifacts.py --dist downloaded
+
+  github-release:
+    needs: verify-pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: sdk-distributions
+          path: release
+      - name: Record the pre-alpha release and verified artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease \
+              --title "$GITHUB_REF_NAME — PRE-ALPHA" --notes-file CHANGELOG.md
+          fi
+          gh release upload "$GITHUB_REF_NAME" release/dist/* release/SHA256SUMS release/release.json

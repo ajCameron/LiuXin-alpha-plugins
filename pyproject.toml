@@ -5,16 +5,30 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "liuxin-alpha-plugins"
 version = "0.1.0"
-description = "LiuXin plugin authoring contracts and reusable Provider helpers"
+description = "Pre-alpha LiuXin plugin authoring contracts and reusable Provider helpers"
 readme = "README.md"
 license = "GPL-3.0-only"
 license-files = ["LICENSE", "COPYRIGHT", "LICENSES/*.txt"]
 requires-python = ">=3.14"
 dependencies = []
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/ajCameron/LiuXin-alpha-plugins"
+Documentation = "https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/docs/authoring.md"
+Issues = "https://github.com/ajCameron/LiuXin-alpha-plugins/issues"
+Changelog = "https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 test = ["pytest>=7.4"]
 quality = ["ruff==0.16.5", "basedpyright>=1.39,<2"]
+release = ["build>=1.2,<2", "twine>=6,<7", "packaging>=24,<27"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

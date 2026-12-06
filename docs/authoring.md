@@ -1,5 +1,12 @@
 # Authoring plugins
 
+> **PRE-ALPHA — EXPERIMENTAL SOFTWARE**
+>
+> This SDK is under active development and is not suitable for production use.
+> Do not use it with irreplaceable data. Test integrations in isolated environments
+> with disposable copies. Bugs and incomplete functionality are expected. Public
+> interfaces may change between minor releases.
+
 ## Public imports
 
 | Module | Responsibility |
@@ -40,6 +47,12 @@ Manual contributions use the existing declarative extension mechanism. Catalog
 assembly, rendering, and the built-in manual remain application responsibilities.
 
 ## Compatibility
+
+`0.1.0` is a distribution version, not a production-readiness claim. Supported
+public imports and documented contracts remain compatible throughout `0.1.x`.
+Breaking public changes require `0.2.0` and migration notes in the
+[changelog](../CHANGELOG.md). Private internals are outside this guarantee.
+The [release guide](releases.md) describes validation and publication.
 
 SDK 0.1.0 preserves existing Provider API versions, entry-point groups, manifest
 formats, contribution identities, and preference documents. The host's old
