@@ -26,6 +26,8 @@
 Declare `liuxin-alpha-plugins>=0.1.0,<0.2` in plugin runtime dependencies. Imports
 perform no plugin discovery or application assembly. Discovery reads metadata
 and manifests; loading implementations and opening Providers remain explicit.
+Production PyPI publication is deferred. Use the local SDK wheel for coordinated
+development or the isolated TestPyPI evaluation in the [installation guide](../README.md#installation).
 
 ## Host contracts
 

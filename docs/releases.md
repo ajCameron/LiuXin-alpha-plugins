@@ -7,6 +7,21 @@
 > with disposable copies. Bugs and incomplete functionality are expected. Public
 > interfaces may change between minor releases.
 
+## Current publication status
+
+Version `0.1.0` is published and verified on
+[TestPyPI](https://test.pypi.org/project/liuxin-alpha-plugins/0.1.0/).
+On 2026-12-06 the maintainer deferred production PyPI publication until the SDK
+is further along. No production upload occurred. Keep using local SDK wheels
+for application development; the README also documents isolated TestPyPI evaluation.
+
+The [existing release run](https://github.com/ajCameron/LiuXin-alpha-plugins/actions/runs/47682272467)
+is stopped after a production publisher-configuration rejection. **Do not rerun
+its failed jobs, repair the production publisher, or approve production deployment
+while publication is deferred.** A new explicit maintainer decision is required
+before using the production setup, publication and recovery steps below. The
+existing tag and TestPyPI artifacts remain the record of the tested release.
+
 ## Release contract
 
 The initial distribution version is `0.1.0`, with the PyPI classifier

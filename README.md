@@ -14,17 +14,25 @@ application is not needed to import or test the SDK.
 
 ## Installation
 
-Use a Python 3.14 or newer virtual environment:
+Production PyPI publication is deferred while the SDK is pre-alpha. Version
+`0.1.0` is available on
+[TestPyPI](https://test.pypi.org/project/liuxin-alpha-plugins/0.1.0/) for evaluation.
+For development, install from this checkout using Python 3.14 or newer:
 
 ```sh
 python3.14 -m venv .venv
-.venv/bin/python -m pip install 'liuxin-alpha-plugins==0.1.0'
+.venv/bin/python -m pip install .
 ```
 
 On Windows, use `py -3.14 -m venv .venv` and `.venv\Scripts\python.exe`.
-The first public upload is tracked by the
-[release workflow](https://github.com/ajCameron/LiuXin-alpha-plugins/actions/workflows/release.yml).
-Until that workflow completes, build from the source checkout as described below.
+To evaluate the published SDK in a separate virtual environment:
+
+```sh
+.venv/bin/python -m pip install --index-url https://test.pypi.org/simple/ --no-deps 'liuxin-alpha-plugins==0.1.0'
+```
+
+This SDK has no runtime dependencies. Install other development tools from normal
+PyPI separately; keep TestPyPI limited to this SDK evaluation.
 
 ```python
 from liuxin_alpha_plugins.cli import CliCommandContext
@@ -73,8 +81,8 @@ reject application imports. CI also builds and tests the wheel away from source.
 For coordinated development, LiuXin-alpha's `scripts/build_plugin_wheels.py`
 builds this sibling checkout first, then its consumers into one wheel directory.
 The host accepts SDK versions `>=0.1.0,<0.2` and records an exact SDK commit for
-CI. This path also supports unpublished, coordinated SDK changes; normal consumer
-installations can resolve the released SDK from PyPI after publication.
+CI. Consumers currently need the local SDK wheel route; normal PyPI dependency
+resolution remains deferred with production publication.
 
 The code was extracted from LiuXin-alpha. See
 [LICENSE](https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/LICENSE),

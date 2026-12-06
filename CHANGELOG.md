@@ -9,10 +9,14 @@
 
 ## 0.1.0 — initial pre-alpha release
 
-Publication status and exact commit:
-[release workflow](https://github.com/ajCameron/LiuXin-alpha-plugins/actions/workflows/release.yml).
-This entry describes the release candidate until the PyPI publication and
-verification jobs complete successfully.
+Published to [TestPyPI](https://test.pypi.org/project/liuxin-alpha-plugins/0.1.0/)
+on 2026-12-06 from `53a153d8c2b2d8556787532799b37a0a3bfc2a1b`.
+The downloaded artifacts passed all 154 SDK tests, eight application compatibility
+tests and standalone provider/CLI checks. Production PyPI publication is
+intentionally deferred while the SDK is pre-alpha. No production upload occurred.
+The [release run](https://github.com/ajCameron/LiuXin-alpha-plugins/actions/runs/47682272467)
+records the validation and TestPyPI uploads; its overall failure is the earlier
+production publisher-configuration rejection, not an SDK test failure.
 
 - Extracted CLI context protocols, preferences clients and schemas, passive plugin
   registry, resource access, availability observations and Provider contracts/helpers.
