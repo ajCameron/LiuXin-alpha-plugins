@@ -34,3 +34,17 @@ complete SQL backend. See the application's real driver contract suites.
 SDK tests exercise these examples from an installed distribution. Artifact checks
 build/install the example from the SDK source distribution and run outside the
 checkout with no LiuXin-alpha installation. See the [API guide](../../docs/api.md).
+
+## Experimental drafts
+
+`liuxin_api_example.draft_cache` implements the complete draft cache backend port
+with a scalar-only in-memory snapshot. It exercises explicit attachment, refresh,
+invalidation and borrowed database lifetime. It has no relationships and does not
+claim to implement the host's cardinality-specific child classes.
+
+`liuxin_api_example.drafts` provides offline metadata hooks/sources, a simulated
+device, text catalogue export, UI callback fixtures and an explicit utility probe.
+The return annotations of `cache_factory` and `authoring_examples` check structural
+conformance without inheriting empty protocol methods. No draft entry points are
+registered. These examples are not working host adapters or hardware drivers.
+See the [draft coverage guide](../../docs/drafts.md) for missing integration work.

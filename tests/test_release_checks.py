@@ -67,7 +67,11 @@ def artifacts(tmp_path):
             name.removeprefix("src/"): data
             for name, data in source.items()
             if name.startswith("src/LiuXin_alpha_plugins/")
-            and (name.endswith(".py") or name.endswith("/py.typed"))
+            and (
+                name.endswith(".py")
+                or name.endswith("/py.typed")
+                or name == "src/LiuXin_alpha_plugins/api/drafts/coverage.json"
+            )
         }
         wheel[stem + ".dist-info/METADATA"] = metadata
         for name in (
@@ -275,3 +279,17 @@ def test_partial_upload_must_finish_before_verification(index, tmp_path):
     checks.verify_index("pypi", "0.1.0", expected, tmp_path, allow_missing=True)
     with pytest.raises(ValueError, match="missing"):
         checks.verify_index("pypi", "0.1.0", expected, tmp_path)
+
+
+@pytest.mark.parametrize("remove", [False, True])
+def test_draft_inventory_is_required_and_matches_source(artifacts, remove):
+    name = "LiuXin_alpha_plugins/api/drafts/coverage.json"
+
+    def change(wheel):
+        if remove:
+            wheel.pop(name)
+        else:
+            wheel[name] = b'{"families": []}'
+
+    with pytest.raises(ValueError, match="differ|mismatch"):
+        checks.verify_artifacts(artifacts(wheel_change=change), "0.1.0")

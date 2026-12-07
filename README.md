@@ -57,6 +57,10 @@ See the [API catalogue](docs/api.md) for storage, database, format, maintenance,
 terminal, job, discovery and shared authoring contracts, with explicit host
 ownership and registration requirements.
 
+Drafts for the remaining plugin families are listed in the [draft coverage guide](docs/drafts.md).
+**Draft coverage is not working host support.** `api.drafts` may change within
+0.2.x; unavailable and retired families remain unavailable or retired.
+
 ## Compatibility and status
 
 `0.2.0` identifies the next distribution version; it does **not** mean

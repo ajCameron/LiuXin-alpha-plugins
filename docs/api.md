@@ -131,6 +131,8 @@ terminal extensions, CLI callable and discovery source. Its database class is
 explicitly an abstract template; real driver compatibility is exercised by the
 coordinated application's SQLite/PostgreSQL contract suites.
 
-The retired generic plugin, folder-store and database-trigger APIs, unavailable
-device/catalogue exporters and inherited GUI families are excluded. Application
-assembly, installation, persistence, rendering and execution stay in LiuXin-alpha.
+The remaining cache, inherited application, native utility and inactive families
+have [experimental draft contracts](drafts.md) under `api.drafts`. They are not
+host-integrated or covered by the normal compatibility promise. Retired and
+unavailable families remain retired or unavailable. Application assembly,
+installation, persistence, rendering and execution stay in LiuXin-alpha.

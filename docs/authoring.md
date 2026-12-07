@@ -63,6 +63,8 @@ range together; there is no lowercase alias. Supported public imports and
 documented contracts remain compatible throughout `0.2.x`. Later breaking public
 changes require `0.3.0` and migration notes in the
 [changelog](../CHANGELOG.md). Private internals are outside this guarantee.
+**Exception:** `api.drafts` contains design proposals that may change within
+0.2.x and have no host integration guarantee. See the [draft coverage guide](drafts.md).
 The [release guide](releases.md) describes validation and publication.
 
 SDK 0.2.0 preserves existing Provider API versions, entry-point groups, manifest

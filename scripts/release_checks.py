@@ -113,6 +113,9 @@ def verify_artifacts(directory: Path, version: str) -> dict[str, str]:
         "CHANGELOG.md",
         "docs/authoring.md",
         "docs/releases.md",
+        "docs/drafts.md",
+        "scripts/check_draft_coverage.py",
+        "src/LiuXin_alpha_plugins/api/drafts/coverage.json",
         "scripts/check_boundaries.py",
         "scripts/release_checks.py",
         "scripts/test_artifacts.py",
@@ -148,7 +151,11 @@ def verify_artifacts(directory: Path, version: str) -> dict[str, str]:
             name.removeprefix("src/"): data
             for name, data in source.items()
             if name.startswith("src/LiuXin_alpha_plugins/")
-            and (name.endswith(".py") or name.endswith("/py.typed"))
+            and (
+                name.endswith(".py")
+                or name.endswith("/py.typed")
+                or name == "src/LiuXin_alpha_plugins/api/drafts/coverage.json"
+            )
         }
         require(
             {name for name in names if name.startswith("LiuXin_alpha_plugins/")}

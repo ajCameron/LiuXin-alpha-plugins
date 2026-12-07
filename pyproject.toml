@@ -35,7 +35,7 @@ where = ["src"]
 include = ["LiuXin_alpha_plugins*"]
 
 [tool.setuptools.package-data]
-LiuXin_alpha_plugins = ["py.typed"]
+LiuXin_alpha_plugins = ["py.typed", "api/drafts/coverage.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

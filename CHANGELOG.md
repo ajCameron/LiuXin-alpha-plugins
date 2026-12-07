@@ -9,7 +9,16 @@
 
 ## 0.2.0 — unreleased
 
-### Complete authoring API
+### Drafts for remaining plugin families
+
+Added experimental `api.drafts` contracts and a packaged coverage inventory for
+cache backends, inherited application/GUI/format hooks, native utilities and
+retired/unavailable families. Includes standalone examples and an AST source
+audit. These are proposals without automatic host integration or a 0.2.x
+compatibility promise. Retired and missing hosts remain inactive.
+See [scope, differences and promotion gates](docs/drafts.md).
+
+### Shared authoring API
 
 Added `LiuXin_alpha_plugins.api` facades and extracted storage driver/Store,
 database, format, maintenance, terminal, job and discovery contracts. Existing
