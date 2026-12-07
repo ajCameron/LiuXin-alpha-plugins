@@ -9,6 +9,20 @@
 
 ## 0.2.0 — unreleased
 
+### Complete authoring API
+
+Added `LiuXin_alpha_plugins.api` facades and extracted storage driver/Store,
+database, format, maintenance, terminal, job and discovery contracts. Existing
+SDK and application import paths retain identity-preserving exports. Shared
+preferences and extension declarations have API facades too.
+
+Application-owned database contexts and OEB books use generic type parameters;
+specialize concrete subclasses with their host type. Defining module names move
+to the SDK. Registration, lifecycle, wire formats and persistence remain unchanged.
+There is no new automatic package discovery or conversion-pipeline activation.
+The SDK remains dependency-free. See [the API guide](docs/api.md) and installed
+[examples](examples/contracts/README.md). Version 0.2.0 remains unreleased.
+
 - Rename the Python import package from `liuxin_alpha_plugins` to
   `LiuXin_alpha_plugins`, matching the application's `LiuXin_alpha` spelling.
   The installed distribution remains `liuxin-alpha-plugins`; normalized wheel

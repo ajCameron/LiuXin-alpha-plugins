@@ -1,0 +1,1 @@
+"""Passive plugin authoring contracts."""

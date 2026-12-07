@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "liuxin-api-example"
+version = "0.1.0"
+description = "Pre-alpha examples of LiuXin plugin contracts"
+requires-python = ">=3.14"
+dependencies = ["liuxin-alpha-plugins>=0.2.0,<0.3"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.entry-points."liuxin.providers"]
+api_example = "liuxin_api_example:PROVIDER"

@@ -48,6 +48,6 @@ line-length = 88
 select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.basedpyright]
-include = ["src"]
+include = ["src", "examples/contracts/src"]
 typeCheckingMode = "standard"
 pythonVersion = "3.14"

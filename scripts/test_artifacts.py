@@ -44,6 +44,20 @@ def main() -> None:
         with tarfile.open(sdist, "r:gz") as archive:
             archive.extractall(root / "source", filter="data")
         source = root / "source" / f"liuxin_alpha_plugins-{version}"
+        # Examples are a real independent distribution, installed against this
+        # wheel without resolving the unreleased SDK from an index.
+        subprocess.run(
+            [
+                str(python),
+                "-m",
+                "pip",
+                "install",
+                "--no-deps",
+                str(source / "examples/contracts"),
+            ],
+            cwd=root,
+            check=True,
+        )
         subprocess.run(
             [
                 str(python),

@@ -36,10 +36,15 @@ This SDK has no runtime dependencies. Install other development tools from norma
 PyPI separately; keep TestPyPI limited to this SDK evaluation.
 
 ```python
-from LiuXin_alpha_plugins.cli import CliCommandContext
-from LiuXin_alpha_plugins.preferences import PreferenceDeclaration
-from LiuXin_alpha_plugins.providers.api import ProviderAPI, ProviderRecordRef
-from LiuXin_alpha_plugins.providers.plugin import ProviderPlugin
+from LiuXin_alpha_plugins.api.cli import CliCommandContext
+from LiuXin_alpha_plugins.api.preferences import PreferenceDeclaration
+from LiuXin_alpha_plugins.api.providers import (
+    ProviderAPI,
+    ProviderRecordRef,
+    ProviderPlugin,
+)
+from LiuXin_alpha_plugins.api.storage.drivers import StorageDriverAPI
+from LiuXin_alpha_plugins.api.database import DatabaseDriverAPI
 from LiuXin_alpha_plugins.registry import PluginRegistry
 ```
 
@@ -47,6 +52,10 @@ See [authoring](https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/docs
 for the package boundary and migration policy. The SDK provides contracts and
 helpers; the application supplies execution, configuration, persistence and
 plugin installation. Installing this SDK does not install the LiuXin application.
+
+See the [API catalogue](docs/api.md) for storage, database, format, maintenance,
+terminal, job, discovery and shared authoring contracts, with explicit host
+ownership and registration requirements.
 
 ## Compatibility and status
 
@@ -66,6 +75,7 @@ for known limitations, validation and publication instructions.
 ```sh
 python -m venv .venv
 .venv/bin/python -m pip install '.[test,quality,release]'
+.venv/bin/python -m pip install --no-deps ./examples/contracts
 .venv/bin/python -m pytest -q
 .venv/bin/python scripts/check_boundaries.py
 .venv/bin/python -m ruff check .

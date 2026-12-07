@@ -9,6 +9,12 @@
 
 ## Public imports
 
+New plugins should import their domain from `LiuXin_alpha_plugins.api`. The
+[API catalogue](api.md) covers every supported authoring family, its resource
+ownership, examples and current registration mechanism. Existing paths below
+remain supported compatibility imports.
+
+
 | Module | Responsibility |
 | --- | --- |
 | `LiuXin_alpha_plugins.cli` | `CliCommandContext`, `CommandCoreClient`, and the context contract identifier |
@@ -65,8 +71,9 @@ formats, contribution identities, and preference documents. The host's old
 same SDK objects throughout 0.2.x. Exceptions, class identity, and the availability
 store are shared. New code should use the SDK namespace directly.
 
-The SDK depends on neither LiuXin-alpha nor its Core, metadata, storage, or CLI
-runtime. Execution, persistence, management policy, installation/upgrades,
+The SDK depends on no LiuXin-alpha runtime. Shared storage, database, format,
+maintenance, job, terminal and discovery contracts now belong to its `api` package;
+concrete host implementations remain application-owned. Execution, persistence, management policy, installation/upgrades,
 workers, concrete built-in providers including OPDS, and manual rendering stay
 in the application. Gutenberg's existing command and Calibre's metadata adapter
 still depend on the application. External plugin implementations remain in the
