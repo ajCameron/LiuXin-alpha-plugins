@@ -64,7 +64,8 @@ PROVIDER = ProviderPlugin("api_example", provider_factory)
 
 
 class DatabaseDriverTemplate(DatabaseDriverAPI[object]):
-    """Deliberately abstract backend template, not a complete SQL implementation.
+    """
+    Deliberately abstract backend template, not a complete SQL implementation.
 
     The host tests exercise real SQLite/PostgreSQL drivers against this same base.
     A complete driver must implement every inherited abstract operation.

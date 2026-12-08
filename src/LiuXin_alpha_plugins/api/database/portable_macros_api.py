@@ -76,7 +76,8 @@ class PortableMacrosAPI(abc.ABC):
         limit: int | None = 100,
         offset: int = 0,
     ) -> tuple[Mapping[str, Any], ...]:
-        """Read physical predicate matches in ID order with bound SQL pagination.
+        """
+        Read physical predicate matches in ID order with bound SQL pagination.
 
         The driver must support normalized search. Invalid identifiers/paging
         raise InputIntegrityError; dangling traversed rows raise
@@ -120,7 +121,8 @@ class PortableMacrosAPI(abc.ABC):
 
     @abc.abstractmethod
     def read_transaction(self) -> AbstractContextManager[SQLConnection]:
-        """Own a read-only snapshot for composed portable reads.
+        """
+        Own a read-only snapshot for composed portable reads.
 
         Refuse nesting or borrowing an active transaction. PostgreSQL uses
         repeatable read and SQLite uses a deferred snapshot. The backend rejects
@@ -151,7 +153,8 @@ class PortableMacrosAPI(abc.ABC):
 
     @abc.abstractmethod
     def lock_metadata_snapshot(self) -> None:
-        """Reserve catalogue tables before checking an optimistic edit precondition.
+        """
+        Reserve catalogue tables before checking an optimistic edit precondition.
 
         Require an owned managed write transaction. SQLite already reserves its
         writer; PostgreSQL locks catalogue tables against concurrent row writes
@@ -244,7 +247,8 @@ class PortableMacrosAPI(abc.ABC):
         offset: int = 0,
         after_id: int | None = None,
     ) -> tuple[tuple[Mapping[str, Any], ...], bool]:
-        """Read an ID-ordered physical-table page and whether it reaches the end.
+        """
+        Read an ID-ordered physical-table page and whether it reaches the end.
 
         Use exact equality/NULL filters, strict nonnegative integer pagination
         and at most limit + 1 materialized rows. A zero-length page is complete
@@ -263,7 +267,8 @@ class PortableMacrosAPI(abc.ABC):
         offset: int = 0,
         exclude_ids: Sequence[int] = (),
     ) -> tuple[Mapping[str, Any], ...]:
-        """Read bounded physical children by position (nulls last), then ID.
+        """
+        Read bounded physical children by position (nulls last), then ID.
 
         Discover the parent column from the table; validate the supplied ordering
         column against its schema. None selects roots. Exclusions apply before
@@ -288,7 +293,8 @@ class PortableMacrosAPI(abc.ABC):
         sum_columns: Iterable[str] = (),
         counts: Mapping[str, Mapping[str, Any]] | None = None,
     ) -> Mapping[str, Any]:
-        """Compute a total count, sums and conditional counts in one query.
+        """
+        Compute a total count, sums and conditional counts in one query.
 
         Filters use exact equality and SQL NULL. Conditional predicates apply
         inside the outer where scope. Empty sums remain None; counts are zero.
@@ -310,7 +316,8 @@ class PortableMacrosAPI(abc.ABC):
         group_by: Iterable[str] = (),
         where: Mapping[str, Any] | None = None,
     ) -> dict[int, tuple[Mapping[str, Any], ...]]:
-        """Count physical rows grouped by owner and additional stored columns.
+        """
+        Count physical rows grouped by owner and additional stored columns.
 
         Return raw group columns plus row_count; owners without rows have an
         empty tuple. Bound queries to 500 parameters including outer filters.
@@ -326,7 +333,8 @@ class PortableMacrosAPI(abc.ABC):
         *,
         link_type: object = LINK_TYPE_UNSET,
     ) -> dict[int, Mapping[str, int]]:
-        """Count links, distinct destinations and dangling links per physical owner.
+        """
+        Count links, distinct destinations and dangling links per physical owner.
 
         The left join preserves NULL/missing endpoints in links and missing,
         while distinct counts only existing destination rows. Empty owners
@@ -336,13 +344,15 @@ class PortableMacrosAPI(abc.ABC):
 
     @abc.abstractmethod
     def get_column_extrema(self, table: str, column: str) -> tuple[Any, Any]:
-        """Read a column's minimum and maximum using the active transaction connection.
+        """
+        Read a column's minimum and maximum using the active transaction connection.
 
         SQL ignores nulls and uses the column's native ordering. Empty or all-null
         columns return (None, None); other values are returned without coercion.
 
         Example:
             macros.get_column_extrema("works", "work_id") returns the ID bounds.
+
 
         :param table: Existing table with a validated SQL identifier.
         :param column: Existing physical column with a validated SQL identifier.
@@ -352,7 +362,8 @@ class PortableMacrosAPI(abc.ABC):
 
     @abc.abstractmethod
     def insert_rows(self, table: str, rows: Iterable[Mapping[str, Any]]) -> None:
-        """Insert physical records in bounded multi-value SQL statements.
+        """
+        Insert physical records in bounded multi-value SQL statements.
 
         Prepare all normalized keys and validate columns before writing. Keep
         consecutive equal column shapes in input order and bind at most 500
@@ -364,7 +375,8 @@ class PortableMacrosAPI(abc.ABC):
 
     @abc.abstractmethod
     def delete_rows_where(self, table: str, *, where: Mapping[str, Any]) -> None:
-        """Delete a physical-table equality/NULL scope in one statement.
+        """
+        Delete a physical-table equality/NULL scope in one statement.
 
         Require a nonempty predicate; this API does not imply whole-table
         deletion. Constraints and triggers apply inside the shared transaction.
@@ -442,7 +454,8 @@ class PortableMacrosAPI(abc.ABC):
         remove_id: Any,
         link_type: str | None = None,
     ) -> None:
-        """Delete links by endpoint, validating schema and the complete ID batch.
+        """
+        Delete links by endpoint, validating schema and the complete ID batch.
 
         Accept an integer, iterable of integers, or one-cell integer bindings.
         Optional type values are bound. The entire batch shares the outer
@@ -527,7 +540,8 @@ class PortableMacrosAPI(abc.ABC):
         *,
         link_type: object = LINK_TYPE_UNSET,
     ) -> dict[int, tuple[LinkedTableRow, ...]]:
-        """Batch links for many physical owners and fetch destinations once.
+        """
+        Batch links for many physical owners and fetch destinations once.
 
         Keep requested empty groups and each owner's link ordering, duplicates,
         extras and dangling destinations. Distinct destination IDs are fetched
@@ -1246,7 +1260,8 @@ class PortableMacrosAPI(abc.ABC):
 
     @abc.abstractmethod
     def delete_rows_by_id(self, table: str, row_ids: Iterable[int]) -> None:
-        """Delete physical rows in bounded IN batches within one transaction.
+        """
+        Delete physical rows in bounded IN batches within one transaction.
 
         Validate the table and all integer IDs before effects. Duplicate IDs
         collapse and missing IDs are no-ops. Schema cascades apply. This neither
@@ -1255,7 +1270,8 @@ class PortableMacrosAPI(abc.ABC):
 
     @abc.abstractmethod
     def update_rows(self, table: str, updates: Mapping[int, Mapping[str, Any]]) -> None:
-        """Update physical rows atomically, batching consecutive matching shapes.
+        """
+        Update physical rows atomically, batching consecutive matching shapes.
 
         Copy and validate every payload before writes; reject ID-column changes.
         Derive comparison keys through the same declarations as update_row.
@@ -1273,7 +1289,8 @@ class PortableMacrosAPI(abc.ABC):
         id_column: str | None = None,
         additional_values: Mapping[str, Any] | None = None,
     ) -> dict[Any, Any | None]:
-        """Find many physical vocabulary rows using the scalar matching policy.
+        """
+        Find many physical vocabulary rows using the scalar matching policy.
 
         Return original hashable inputs mapped to IDs or None. Equivalent text
         spellings can share an ID; duplicate inputs collapse. Declared stored text
@@ -1292,7 +1309,8 @@ class PortableMacrosAPI(abc.ABC):
         id_column: str | None = None,
         additional_values: Mapping[str, Any] | None = None,
     ) -> dict[Any, Any]:
-        """Ensure physical vocabulary rows atomically using shared matching rules.
+        """
+        Ensure physical vocabulary rows atomically using shared matching rules.
 
         Materialize and preflight input before writes. Declared stored text keys
         use bounded batch lookups and insert each missing normalized key once,
@@ -1310,7 +1328,8 @@ class PortableMacrosAPI(abc.ABC):
         value_columns: Iterable[str] | None = None,
         row_ids: Iterable[int] | None = None,
     ) -> NormalizedIdentityMigrationReport:
-        """Audit a table's declared keys without changing rows or schema.
+        """
+        Audit a table's declared keys without changing rows or schema.
 
         Select declarations by display-column name and optionally select row IDs.
         Counts include all scanned rows: collisions compare proposed selected keys
@@ -1327,7 +1346,8 @@ class PortableMacrosAPI(abc.ABC):
         value_columns: Iterable[str] | None = None,
         row_ids: Iterable[int] | None = None,
     ) -> NormalizedIdentityMigrationReport:
-        """Atomically repair selected derived keys without schema or display edits.
+        """
+        Atomically repair selected derived keys without schema or display edits.
 
         Audit within the write transaction and reject collisions before effects.
         Clear changing keys before setting their final values to support key swaps
@@ -1340,7 +1360,8 @@ class PortableMacrosAPI(abc.ABC):
     def get_rows_by_ids(
         self, table: str, row_ids: Iterable[int]
     ) -> dict[int, Mapping[str, Any]]:
-        """Read physical rows by integer ID using batches of at most 500 bindings.
+        """
+        Read physical rows by integer ID using batches of at most 500 bindings.
 
         Validate the table and materialize all IDs before reading row data.
         Duplicate requests collapse; missing IDs are omitted. Result keys follow
@@ -1350,6 +1371,7 @@ class PortableMacrosAPI(abc.ABC):
         Example:
             ``macros.get_rows_by_ids("works", [7, 9, 7])`` returns up to two
             independent row dictionaries, keyed by the IDs that exist.
+
 
         :param table: Physical table, never a view; its ID column is discovered.
         :param row_ids: Finite iterable of integer physical row IDs.
@@ -1365,7 +1387,8 @@ class PortableMacrosAPI(abc.ABC):
         *,
         link_type: object = LINK_TYPE_UNSET,
     ) -> tuple[LinkedTableRow, ...]:
-        """Read links once and fetch distinct destinations in bounded ID batches.
+        """
+        Read links once and fetch distinct destinations in bounded ID batches.
 
         Preserve get_link_rows ordering, filters, extras and repeated destinations.
         Each result owns a shallow row copy; missing destinations remain as None.
@@ -1376,6 +1399,7 @@ class PortableMacrosAPI(abc.ABC):
         Example:
             ``macros.get_linked_rows(spec, work_id)`` returns link/row pairs;
             inspect ``result.row is None`` before rendering a destination.
+
 
         :param link_spec: Directional relationship over physical integer row IDs.
         :param primary_id: Integer source ID; booleans and rays are rejected.
@@ -1392,7 +1416,8 @@ class PortableMacrosAPI(abc.ABC):
         *,
         where: Mapping[str, Any] | None = None,
     ) -> dict[int, tuple[Mapping[str, Any], ...]]:
-        """Group physical rows by a requested integer reference-column value.
+        """
+        Group physical rows by a requested integer reference-column value.
 
         Materialize and validate all IDs and equality filters before row reads.
         Empty groups are retained in first-request order. Each group is ordered
@@ -1405,6 +1430,7 @@ class PortableMacrosAPI(abc.ABC):
         Example:
             ``macros.get_rows_for_ids("items", "item_manifestation_id", [3, 4])``
             returns Item rows for each requested physical Manifestation ID.
+
 
         :param table: Physical table whose rows are returned; views are rejected.
         :param foreign_id_column: Existing integer reference column to group by.

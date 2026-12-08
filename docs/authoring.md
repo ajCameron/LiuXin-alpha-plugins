@@ -55,6 +55,59 @@ and preference-lifetime rules.
 Manual contributions use the existing declarative extension mechanism. Catalog
 assembly, rendering, and the built-in manual remain application responsibilities.
 
+## Python docstrings
+
+Use **reStructuredText** for Python docstrings throughout this SDK, including
+draft contracts, examples and support code. This follows LiuXin-alpha's Python
+docstring convention. The README and documentation pages continue to use Markdown.
+
+- Put opening and closing triple quotes on their own lines for multiline
+  docstrings. Start with a concise summary and separate further prose with a blank
+  line. Explain ownership, side effects and failure limits where relevant.
+- Use `:param name:` in signature order, omitting implicit `self` and `cls`.
+  Use the names of variadic arguments without stars. Follow parameter fields
+  directly with `:return:`, including a description of `None` results; place
+  meaningful `:raises ExceptionType:` fields afterward. Use `:ivar name:` for
+  declaration attributes. Keep types in Python annotations.
+- Leave two blank lines before the field list, indent field continuations,
+  and write meaningful descriptions rather than empty placeholders. Do not use
+  Google-style `Args:`/`Attributes:` sections or NumPy parameter tables.
+- Use double backticks for inline literals. Use doctests in an `Example:` section
+  or introduce a code block with `::` and a blank line. Mark examples requiring
+  an external host with `# doctest: +SKIP`; related protocol hooks may share the
+  class's runnable example and family guide. Do not put Markdown fences inside
+  a Python docstring.
+
+For example:
+
+```python
+def label(value: str, *, prefix: str = "Book") -> str:
+    """
+    Format a display label without changing the supplied value.
+
+    Example:
+        >>> label("Example")
+        'Book: Example'
+
+
+    :param value: Text to include in the label; no escaping is performed.
+    :param prefix: Display prefix to place before the text.
+    :return: A new label containing the prefix and value.
+    """
+    return f"{prefix}: {value}"
+```
+
+The test suite parses existing SDK, example, script and test docstrings as
+reStructuredText and rejects malformed markup, incompatible sections and empty
+fields. It also checks that every draft hook documents its parameters and result,
+and every draft dataclass documents its declared attributes. Sphinx Python
+references are accepted syntactically; reference targets are not resolved by this
+check. Docutils is a test dependency only; the SDK still has no runtime dependencies.
+
+After installing `.[test]` and `examples/contracts`, run
+`python -m pytest -q tests/test_docstrings.py`. The installed-wheel checks run
+the same validation against packaged code, so this convention is checked in CI.
+
 ## Compatibility
 
 `0.2.0` changes the public import namespace from `liuxin_alpha_plugins` to

@@ -172,7 +172,7 @@ class DriverNamesMixinAPI(abc.ABC):
     @abc.abstractmethod
     def get_allowed_types_table_name(for_table: str) -> str:
         """
-        Prefix the supplied table spelling with allowed_types__.
+        Prefix the supplied table spelling with ``allowed_types__``.
 
         Abstract backend hook. The behavior below describes the shared SQL/SQLite
         implementation; this declaration itself has no operational body.

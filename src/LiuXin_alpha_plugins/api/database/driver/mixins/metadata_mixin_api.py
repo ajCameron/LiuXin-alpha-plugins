@@ -91,7 +91,8 @@ class DriverMetadataMixinAPI(abc.ABC):
 
     @abc.abstractmethod
     def direct_get_schema_version(self) -> int | str | None:
-        """Read the schema counter without completing or replacing a borrowed handle.
+        """
+        Read the schema counter without completing or replacing a borrowed handle.
 
         SQLite exposes an integer schema counter; PostgreSQL uses a textual
         schema fingerprint. None represents unavailable metadata. Query errors
@@ -101,7 +102,8 @@ class DriverMetadataMixinAPI(abc.ABC):
 
     @abc.abstractmethod
     def schema_read_scope(self) -> AbstractContextManager[None]:
-        """Bound reuse of discovery metadata to one complete schema read.
+        """
+        Bound reuse of discovery metadata to one complete schema read.
 
         The shared SQL default leaves backend lookups unchanged. Backends may
         reuse version probes inside this scope, provided they validate freshness before a

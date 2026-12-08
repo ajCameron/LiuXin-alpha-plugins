@@ -1,4 +1,5 @@
-"""Limited read-only ZIP example for disposable directories, not a production extractor.
+"""
+Limited read-only ZIP example for disposable directories, not a production extractor.
 
 Only flat regular files are accepted, with at most 32 entries, 1 MiB per member
 and 4 MiB total declared bytes. Encrypted archives and writes are unsupported.

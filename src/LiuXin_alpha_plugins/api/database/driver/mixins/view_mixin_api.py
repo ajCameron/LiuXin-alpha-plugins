@@ -55,7 +55,8 @@ class DriverViewMixinAPI(abc.ABC):
     def direct_get_view_row_dict_from_id(
         self, view: str, row_id: int, *, connection: QueryConnection | None = None
     ) -> dict[str, Any] | None:
-        """Read at most one view row by its literal id column, on one connection.
+        """
+        Read at most one view row by its literal id column, on one connection.
 
         Quote the relation name and inspect/convert it on the same schema snapshot.
         Fetch at most two rows; duplicates raise DatabaseIntegrityError, missing

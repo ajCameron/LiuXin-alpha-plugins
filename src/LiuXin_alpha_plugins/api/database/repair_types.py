@@ -7,7 +7,8 @@ from typing import Literal, NotRequired, TypedDict
 
 
 def repair_json_scalar(value: object) -> dict[str, str]:
-    """Preserve native temporal, decimal and binary values with explicit type tags.
+    """
+    Preserve native temporal, decimal and binary values with explicit type tags.
 
     JSON-native values retain their ordinary shape. This default hook is used for
     both state fingerprints and stored receipts; unsupported values are refused,
@@ -27,7 +28,8 @@ def repair_json_scalar(value: object) -> dict[str, str]:
 
 
 class PhysicalReference(TypedDict):
-    """One physical inbound constraint or polymorphic reference declaration.
+    """
+    One physical inbound constraint or polymorphic reference declaration.
 
     Column order matters for composite foreign keys. An external schema is
     reported for refusal by Catalog; the database layer does not choose repairs.

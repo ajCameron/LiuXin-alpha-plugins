@@ -9,6 +9,15 @@
 
 ## 0.2.0 — unreleased
 
+### reStructuredText docstrings
+
+Adopted LiuXin-alpha's reStructuredText convention across existing Python
+docstrings. Draft hooks now use ordered parameter/result fields and declaration
+records use attribute fields. Normalized multiline quote placement, repaired two
+older markup errors and documented the authoring convention. Tests parse packaged
+docstrings and check draft fields against signatures. Runtime behavior, signatures
+and the pre-alpha publication deferral are unchanged.
+
 ### Draft documentation and examples
 
 Documented every public draft class, method and property, including declaration

@@ -1,4 +1,5 @@
-"""Read-only AST audit of draft method shapes against a supplied host checkout.
+"""
+Read-only AST audit of draft method shapes against a supplied host checkout.
 
 This checks names, argument order/kinds/requiredness and decorators, not semantic
 or binary compatibility. Omitted public methods must be explicitly accounted for

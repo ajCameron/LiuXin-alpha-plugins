@@ -109,7 +109,8 @@ class MaintenancePluginAPI(Protocol):
     effects and durable lazy obligations. The old queue engine is a transient
     compatibility adapter; now=True there is not a consistency guarantee.
 
-    Example:
+    Example::
+
         class MyPlugin(MaintenancePluginAPI):
             name = "my-maintenance"
             def handle_events(self, context, events):

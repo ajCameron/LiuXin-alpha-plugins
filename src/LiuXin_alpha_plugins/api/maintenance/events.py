@@ -91,7 +91,8 @@ class DirtyRowEvent(MaintenanceEvent):
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class RowChangeEvent(DirtyRowEvent):
-    """Describe a committed or in-transaction physical row change from the journal.
+    """
+    Describe a committed or in-transaction physical row change from the journal.
 
     before/after contain identity columns, including foreign-key IDs needed for
     deletion cleanup. Display values are read on the handler's bound connection.
@@ -113,10 +114,12 @@ class RowChangeEvent(DirtyRowEvent):
         before: Mapping[str, object] | None = None,
         after: Mapping[str, object] | None = None,
     ) -> None:
-        """Create an immutable journal event with copied before/after identity mappings.
+        """
+        Create an immutable journal event with copied before/after identity mappings.
 
         The durable change ID defines event_id. Inserts use the new-row event kind;
-        other operations retain the ordinary dirty-row kind for existing consumers."""
+        other operations retain the ordinary dirty-row kind for existing consumers.
+        """
         DirtyRowEvent.__init__(
             self,
             table,

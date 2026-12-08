@@ -164,7 +164,8 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         *,
         lock_row: bool = False,
     ) -> dict[str, Any] | None:
-        """Read stored values on the caller's connection without completing it.
+        """
+        Read stored values on the caller's connection without completing it.
 
         Use the physical table's headings and backend qualification; request a
         row lock only where supported. Missing records return None. Database
@@ -194,7 +195,8 @@ class DatabaseDriverAPI[DatabaseContextT = object](
 
     @abc.abstractmethod
     def _close_all_open_connections(self) -> None:
-        """Close owned handles without committing, retaining failed closes for retry.
+        """
+        Close owned handles without committing, retaining failed closes for retry.
 
         Built-in handles deregister on success. Retain failed handles and the primary
         alias if its close failed; report every error as an exception group. Returning
@@ -286,7 +288,8 @@ class DatabaseDriverAPI[DatabaseContextT = object](
 
     @abc.abstractmethod
     def _register_open_connection(self, conn: ConnectionT) -> ConnectionT:
-        """Track a live connection and return it unchanged.
+        """
+        Track a live connection and return it unchanged.
 
         Built-in connection implementations deregister immediately on close.
         Foreign raw connections without callback attributes remain owned until
@@ -440,7 +443,8 @@ class DatabaseDriverAPI[DatabaseContextT = object](
     def direct_backup(
         self, path: str | PathLike[str] | None = None
     ) -> str | PathLike[str]:
-        """Publish a verified, create-only SQLite backup of committed state.
+        """
+        Publish a verified, create-only SQLite backup of committed state.
 
         Include WAL data using a separate reader; preserve primary pending writes.
         Reject existing destinations and source/sidecar paths. PostgreSQL backup
@@ -449,7 +453,8 @@ class DatabaseDriverAPI[DatabaseContextT = object](
 
     @abc.abstractmethod
     def direct_create_new_database(self) -> None:
-        """Create without replacing an existing file or populated server schema.
+        """
+        Create without replacing an existing file or populated server schema.
 
         File drivers must be constructed without opening the target. Preparation
         owns and releases its connections, and publication must detect collisions.
@@ -662,7 +667,8 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         callback: Callable[[str], object] | None = lambda x: x,
         sql: str | bytes | None = None,
     ) -> None:
-        """Rebuild a file-backed SQLite database from its SQL dump.
+        """
+        Rebuild a file-backed SQLite database from its SQL dump.
 
         Require idle tracked connections and caller-coordinated exclusive access.
         Load into a private candidate, then validate integrity and foreign keys
@@ -750,6 +756,7 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         Example:
             Open an auxiliary handle with driver.get_connection(), finish its transaction,
             and close it explicitly or through driver cleanup.
+
 
         :return: A fresh configured connection tracked for driver cleanup.
         """
@@ -951,7 +958,8 @@ class DatabaseDriverAPI[DatabaseContextT = object](
 
     @abc.abstractmethod
     def sql_dump(self) -> Iterator[str]:
-        """Yield SQL using the borrowed primary connection without completing it.
+        """
+        Yield SQL using the borrowed primary connection without completing it.
 
         Pending primary writes are included. Exhaustion and early close never
         commit, roll back or close that connection. Serialize connection use for

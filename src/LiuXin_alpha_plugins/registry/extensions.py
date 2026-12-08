@@ -1,4 +1,5 @@
-"""Passive, versioned extension points that contributions can themselves expose.
+"""
+Passive, versioned extension points that contributions can themselves expose.
 
 Hosts own the meaning of a contract and all execution. This module only reads
 distribution-owned JSON, retains deferred implementation references and resolves
@@ -191,7 +192,8 @@ def discover_extensions() -> tuple[PluginRegistration, ...]:
 def bind_extensions(
     snapshot: RegistrySnapshot, points: tuple[ExtensionPoint, ...]
 ) -> tuple[ExtensionBinding, ...]:
-    """Resolve ownership in parent-first order, failing closed on ambiguity/cycles.
+    """
+    Resolve ownership in parent-first order, failing closed on ambiguity/cycles.
 
     A disabled or unavailable owner blocks its descendants. Contract identifiers
     must match exactly; there is no implicit adapter or version negotiation. The

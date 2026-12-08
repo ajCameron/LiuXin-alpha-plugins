@@ -149,6 +149,7 @@ class FileHints:
         >>> FileHints(suggested_filename="book.epub").suggested_filename
         'book.epub'
 
+
     :ivar suggested_filename: Optional suggested filename spelling; empty string rejects but whitespace is retained.
     :ivar media_type: Optional media-type text without MIME parsing.
     :ivar metadata: Native name/value pairs, retaining supplied spelling and order.

@@ -44,6 +44,7 @@ class DriverUpdateMixinAPI(abc.ABC):
         Example:
             Updating tag_phash alone rederives each key from the stored tag text.
 
+
         :param id_values_map: Mapping from row IDs to replacement scalar values.
         :param field: Column to update.
         :param table: Optional expected table name; PostgreSQL uses it as the table
@@ -64,6 +65,7 @@ class DriverUpdateMixinAPI(abc.ABC):
 
         Example:
             Updating only tag_phash recomputes it from the stored tag text.
+
 
         :param row_dict: Column/value mapping including the row ID and optional table
             hint.

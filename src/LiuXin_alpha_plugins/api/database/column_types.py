@@ -1,4 +1,5 @@
-"""Describe recursively structured column options without binding them to tables.
+"""
+Describe recursively structured column options without binding them to tables.
 
 Option values contain scalar values, tuples or nested string-keyed mappings.
 The aliases describe typing only; serialization and validation belong to their

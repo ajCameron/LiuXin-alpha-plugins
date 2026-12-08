@@ -1,4 +1,5 @@
-"""Validate literal credential references shared by settings and source owners.
+"""
+Validate literal credential references shared by settings and source owners.
 
 This helper performs no environment lookup, plugin loading or file access.
 """

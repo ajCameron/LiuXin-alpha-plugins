@@ -232,6 +232,7 @@ class StorageDriverObjectAddressAPI(
         Example:
             >>> checked = driver.check_object_address(address)  # doctest: +SKIP
 
+
         :param object_address: Typed address expected to belong to this configured endpoint.
         :return: The checker result without parsing or physical I/O.
         """
@@ -246,6 +247,7 @@ class StorageDriverObjectAddressAPI(
 
         Example:
             >>> checked = driver.require_canonical_object_address(address)  # doctest: +SKIP
+
 
         :param object_address: Typed address checked for ownership and stable serialization.
         :return: Checked address when reparsing its string produces an equal value.
@@ -267,6 +269,7 @@ class StorageDriverObjectAddressAPI(
             >>> driver.driver_kind == type(driver).__name__  # doctest: +SKIP
             True
 
+
         :return: Concrete Python class name unless a subclass overrides the label.
         """
         return type(self).__name__
@@ -279,6 +282,7 @@ class StorageDriverObjectAddressAPI(
             >>> driver.suggest_endpoint_name() == driver.driver_kind  # doctest: +SKIP
             True
 
+
         :return: Current driver-kind label without uniqueness or sanitization changes.
         """
         return self.driver_kind
@@ -289,6 +293,7 @@ class StorageDriverObjectAddressAPI(
 
         Example:
             >>> driver.object_address_from_uri("scheme://endpoint/object")  # doctest: +SKIP
+
 
         :param uri: External URI left uninterpreted by this conservative default.
         :return: No result; the default always raises StorageUnsupportedOperation.
@@ -305,6 +310,7 @@ class StorageDriverObjectAddressAPI(
         Example:
             >>> driver.object_uri(address) is None  # doctest: +SKIP
             True
+
 
         :param object_address: Typed address checked against this configured endpoint.
         :return: None after successful ownership validation.

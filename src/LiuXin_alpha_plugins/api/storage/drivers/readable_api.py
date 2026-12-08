@@ -247,6 +247,7 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         This deliberately collapses two cases; callers that must distinguish them should use
         ``try_stat``. Address validation and non-not-found failures remain visible.
 
+
         :param object_address: Typed object address expected to belong to this driver.
         :return: Reported byte size, or None for absence/unknown size.
         """
@@ -299,6 +300,7 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
 
         The returned stream remains caller-owned. A lazy backend can still report absence while the
         stream is later read; such deferred failures are not converted after this method returns.
+
 
         :param object_address: Typed object address expected to belong to this driver.
         :param offset: Nonnegative starting byte offset forwarded to get.
@@ -368,11 +370,13 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         length: int | None = None,
         if_version: str | None = None,
     ) -> bytes | None:
-        """Materialize bytes or return None only when the object is genuinely absent.
+        """
+        Materialize bytes or return None only when the object is genuinely absent.
 
         Unlike ``try_get``, the not-found guard covers both opening and reading/cleanup because the
         complete operation occurs inside this call. Other validation, permission, version, and
         integrity failures propagate.
+
 
         :return: Materialized bytes, or None when read_bytes raises StorageNotFound.
         """
@@ -447,10 +451,12 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         *,
         chunk_size: int = DEFAULT_STORAGE_CHUNK_SIZE,
     ) -> Digest | None:
-        """Compute a digest or return None only for genuine absence during the operation.
+        """
+        Compute a digest or return None only for genuine absence during the operation.
 
         Unsupported algorithms, invalid chunk sizes, capability inconsistencies, and all other
         backend failures remain visible.
+
 
         :return: Computed/native Digest, or None when compute_digest raises StorageNotFound.
         """

@@ -17,7 +17,8 @@ class BackendFeature(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class BackendCapabilities:
-    """A live backend's supported facilities and per-statement binding limit.
+    """
+    A live backend's supported facilities and per-statement binding limit.
 
     None means no finite binding limit is advertised by this adapter. It does
     not promise unlimited statement size or memory. Version is informational.

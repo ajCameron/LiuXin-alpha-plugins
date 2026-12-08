@@ -1,4 +1,5 @@
-"""Publish immutable discovery snapshots without executing implementations.
+"""
+Publish immutable discovery snapshots without executing implementations.
 
 Sources return declarations. Projections can combine configured instances and
 policy with those declarations. Both run outside the publication lock and must

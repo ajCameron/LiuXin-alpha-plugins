@@ -28,7 +28,8 @@ def observe(
     error: BaseException | None = None,
     reason: str | None = None,
 ) -> None:
-    """Keep the latest observation per identity/phase; never retain error text.
+    """
+    Keep the latest observation per identity/phase; never retain error text.
 
     Callers supply static, operator-safe reason strings. History is bounded even
     when a process repeatedly loads new external contributions.

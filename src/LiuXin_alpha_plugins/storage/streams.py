@@ -1,4 +1,5 @@
-"""Provide dependency-free binary stream adapters shared across storage layers.
+"""
+Provide dependency-free binary stream adapters shared across storage layers.
 
 These helpers do not know about configured Stores, raw drivers, catalogue values,
 or ownership policy. Callers remain responsible for closing streams they create.

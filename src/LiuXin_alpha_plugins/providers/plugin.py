@@ -21,7 +21,8 @@ type ProviderFactory = Callable[
 
 @dataclass(frozen=True, slots=True)
 class ProviderPlugin:
-    """One versioned factory, exported identically by package and ZIP adapters.
+    """
+    One versioned factory, exported identically by package and ZIP adapters.
 
     ``name`` matches the entry-point name. Construction must be passive; the
     factory's context owns opening and closing configured source instances.

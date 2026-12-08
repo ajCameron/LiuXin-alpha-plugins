@@ -225,7 +225,8 @@ class StorageColumnSpec:
 
 @dataclass(frozen=True, slots=True)
 class StorageIndexSpec:
-    """Physical index keys, with None marking expression keys.
+    """
+    Physical index keys, with None marking expression keys.
 
     Included columns do not participate in uniqueness. A partial index never
     proves global column uniqueness. Definition is backend SQL, not executable

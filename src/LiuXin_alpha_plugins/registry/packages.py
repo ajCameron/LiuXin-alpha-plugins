@@ -98,7 +98,8 @@ def provider_snapshot() -> RegistrySnapshot:
 
 
 def read_descriptor(name: str, providers: tuple, entries: tuple) -> dict[str, Any]:
-    """Read an optional bounded manifest belonging to the selected distribution.
+    """
+    Read an optional bounded manifest belonging to the selected distribution.
 
     Descriptor entry-point values are package-relative JSON paths, not Python
     objects. They are never loaded. Ambiguous or invalid declarations fail closed.

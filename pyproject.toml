@@ -26,7 +26,7 @@ Issues = "https://github.com/ajCameron/LiuXin-alpha-plugins/issues"
 Changelog = "https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-test = ["pytest>=7.4"]
+test = ["pytest>=7.4", "docutils>=0.22,<0.24"]
 quality = ["ruff==0.16.5", "basedpyright>=1.39,<2"]
 release = ["build>=1.2,<2", "twine>=6,<7", "packaging>=24,<27"]
 

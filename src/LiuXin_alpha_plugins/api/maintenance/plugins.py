@@ -70,7 +70,8 @@ class MaintenancePluginResult:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class MaintenancePluginUpgrade:
-    """Authorize one old version's explicit migration into this implementation.
+    """
+    Authorize one old version's explicit migration into this implementation.
 
     replay_pending asserts that the new handler understands the captured old
     events. Otherwise the old implementation must drain them first. A migration

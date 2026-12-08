@@ -74,7 +74,8 @@ class MacrosAPI[DatabaseContextT = object](
     def bulk_delete_in_table(
         self, table: str, column: str, column_values: Iterable[Iterable[Any]]
     ) -> None:
-        """Delete equality matches through the portable transaction owner.
+        """
+        Delete equality matches through the portable transaction owner.
 
         Validate the table, column and all one-cell bindings before writing.
         Preserve SQL equality semantics for None. A failing batch rolls back;
@@ -86,7 +87,8 @@ class MacrosAPI[DatabaseContextT = object](
     def bulk_delete_items_in_table_two_matching_cols(
         self, table: str, col_1: str, col_2: str, column_values: Iterable[Iterable[Any]]
     ) -> None:
-        """Delete matching column pairs through the portable transaction owner.
+        """
+        Delete matching column pairs through the portable transaction owner.
 
         Validate both physical columns and every binding before effects. Bind
         values with equality predicates; None does not match SQL NULL. Batch
@@ -145,7 +147,8 @@ class MacrosAPI[DatabaseContextT = object](
 
     @abc.abstractmethod
     def delete_in_table(self, table: str, column: str, value: Any) -> None:
-        """Delete equality matches through the validated portable row primitive.
+        """
+        Delete equality matches through the validated portable row primitive.
 
         The selected column need not be unique. No match is a no-op, and None
         does not match SQL NULL. Reuse the caller's portable transaction.

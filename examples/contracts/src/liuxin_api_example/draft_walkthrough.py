@@ -1,4 +1,5 @@
-"""Run any or all of the 24 draft-family examples without the LiuXin application.
+"""
+Run any or all of the 24 draft-family examples without the LiuXin application.
 
 Usage: python -m liuxin_api_example.draft_walkthrough --list
        python -m liuxin_api_example.draft_walkthrough archives

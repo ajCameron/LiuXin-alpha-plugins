@@ -59,6 +59,7 @@ class DriverDeleteMixinAPI(abc.ABC):
         Example:
             A foreign-key failure on the second ID leaves both target rows intact.
 
+
         :param target_table: Existing table whose rows are deleted.
         :param column: Trusted match column in that table.
         :param value: Scalar match value, or iterable of values in batch mode.
@@ -98,6 +99,7 @@ class DriverDeleteMixinAPI(abc.ABC):
         """
         Delete IDs atomically, rolling back every deletion if any row is protected.
 
+
         :param target_table: Validated existing table name.
         :param row_ids: Iterable of IDs; missing rows are harmless no-ops.
         :return: True after the complete batch commits.
@@ -107,6 +109,7 @@ class DriverDeleteMixinAPI(abc.ABC):
     def direct_delete_row_by_id(self, target_table: str, row_id: int) -> bool:
         """
         Delete an ID and promptly release the operation's owned connection.
+
 
         :param target_table: Existing table containing the row.
         :param row_id: ID to delete; missing rows count as successful no-ops.

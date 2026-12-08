@@ -1,4 +1,5 @@
-"""Complete scalar-only draft cache example, with no application dependency.
+"""
+Complete scalar-only draft cache example, with no application dependency.
 
 The sample deliberately has no link tables. It demonstrates the full backend
 port with simple mapping children, not a replacement for production cache child

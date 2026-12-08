@@ -1,4 +1,5 @@
-"""Describe physical row predicates without embedding caller-supplied SQL.
+"""
+Describe physical row predicates without embedding caller-supplied SQL.
 
 Catalog can map semantic fields and paths to these values. Database execution
 validates every table/column and binds all values. They carry no WEMI policy.
@@ -29,7 +30,8 @@ class MissingSearchReference(DatabaseIntegrityError):
 
 @dataclass(frozen=True, slots=True)
 class TextMatch:
-    """Match a normalized term against any named physical text column.
+    """
+    Match a normalized term against any named physical text column.
 
     Exact matches compare complete keys; other matches search for a literal
     substring. The caller prepares the term using the shared text policy.
@@ -50,7 +52,8 @@ class ValueMatch:
 
 @dataclass(frozen=True, slots=True)
 class ComparisonMatch:
-    """Compare physical values; collection operators inspect stored collections.
+    """
+    Compare physical values; collection operators inspect stored collections.
 
     Unlike ValueMatch, ordered comparisons against missing values never match.
     Text operators use literal values; TextMatch owns normalized text matching.
@@ -84,7 +87,8 @@ class CountMatch:
 
 @dataclass(frozen=True, slots=True)
 class ProvidedMatch:
-    """Delegate a leaf to an explicitly supplied candidate-set provider.
+    """
+    Delegate a leaf to an explicitly supplied candidate-set provider.
 
     Providers implement validate(table) and match(table, candidates). They own
     field meaning and must not modify candidates. This execution-only predicate
@@ -96,7 +100,8 @@ class ProvidedMatch:
 
 @dataclass(frozen=True, slots=True)
 class IdentifierMatch:
-    """Compare stored scheme/value columns with an already-normalized pair.
+    """
+    Compare stored scheme/value columns with an already-normalized pair.
 
     Stored values use the shared identifier rules; caller-provided normalized
     overrides remain authoritative for the requested pair.
@@ -110,7 +115,8 @@ class IdentifierMatch:
 
 @dataclass(frozen=True, slots=True)
 class BooleanMatch:
-    """Combine physical predicates with AND, OR or unary NOT.
+    """
+    Combine physical predicates with AND, OR or unary NOT.
 
     The compiler validates the operator and requires exactly one NOT operand.
     Empty AND is true; empty OR is false.
@@ -122,7 +128,8 @@ class BooleanMatch:
 
 @dataclass(frozen=True, slots=True)
 class LinkedMatch:
-    """Require a linked endpoint satisfying a nested physical predicate.
+    """
+    Require a linked endpoint satisfying a nested physical predicate.
 
     The declared link specification determines direction and identity. Omitted
     link_type includes every type; None explicitly selects an untyped value.
@@ -135,7 +142,8 @@ class LinkedMatch:
 
 @dataclass(frozen=True, slots=True)
 class ForeignMatch:
-    """Follow a physical column equality into another table's predicate.
+    """
+    Follow a physical column equality into another table's predicate.
 
     require_target requests integrity checking for non-null local references;
     reverse foreign-key searches can leave it false when having no child is valid.

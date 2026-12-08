@@ -31,7 +31,8 @@ class DriverTreeMixinAPI(abc.ABC):
     def direct_get_linear_index_of_columns(
         self, start_row: dict[str, Any], display_column: str
     ) -> list[Any]:
-        """Extract display values from a root-to-start ancestor chain.
+        """
+        Extract display values from a root-to-start ancestor chain.
 
 
         Require the display key on the start and every ancestor; missing keys raise
@@ -51,7 +52,8 @@ class DriverTreeMixinAPI(abc.ABC):
     # Todo: should just be the above
     @abc.abstractmethod
     def direct_get_root_series(self, start_row: dict[str, Any]) -> dict[str, Any]:
-        """Return the first row in the starting row's ancestor chain.
+        """
+        Return the first row in the starting row's ancestor chain.
 
 
         Example:
@@ -66,7 +68,8 @@ class DriverTreeMixinAPI(abc.ABC):
 
     @abc.abstractmethod
     def direct_set_full_column(self, target_table: str) -> bool:
-        """Write root-to-row display paths, committing each positive-ID row.
+        """
+        Write root-to-row display paths, committing each positive-ID row.
 
 
         Resolve physical full/display columns before opening the write connection.
@@ -78,7 +81,8 @@ class DriverTreeMixinAPI(abc.ABC):
     # Todo: This also should - probably - be a macros
     @abc.abstractmethod
     def direct_set_tree_ids(self, table: str) -> bool:
-        """Write each positive-ID row's root ID and display value as a tree identifier.
+        """
+        Write each positive-ID row's root ID and display value as a tree identifier.
 
 
         Use ``<root_id>_<root_display>``; an existing ID-zero sentinel receives
@@ -99,7 +103,8 @@ class DriverTreeMixinAPI(abc.ABC):
     def direct_get_all_tree_rows(
         self, start_row: dict[str, Any]
     ) -> list[dict[str, Any]]:
-        """Collect the root and descendants using the table's physical ID column.
+        """
+        Collect the root and descendants using the table's physical ID column.
 
 
         Tables without a parent column contain just the starting row. Each identity
@@ -109,7 +114,8 @@ class DriverTreeMixinAPI(abc.ABC):
 
     @abc.abstractmethod
     def get_linear_row_index(self, start_row: dict[str, Any]) -> list[dict[str, Any]]:
-        """Read a root-first ancestor chain, rejecting missing parents and cycles.
+        """
+        Read a root-first ancestor chain, rejecting missing parents and cycles.
 
 
         A missing parent column/key, SQL NULL or case-insensitive None text ends
@@ -121,7 +127,8 @@ class DriverTreeMixinAPI(abc.ABC):
     def direct_get_tree_aggregation_str(
         self, table: str, table_display_column: str, table_row_id: int
     ) -> str:
-        """Join raw ancestor display values as root-to-row text with colon-space.
+        """
+        Join raw ancestor display values as root-to-row text with colon-space.
 
 
         Missing starting rows raise InputIntegrityError; broken ancestor chains

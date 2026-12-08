@@ -36,6 +36,7 @@ def main() -> None:
                 "--index-url",
                 "https://pypi.org/simple",
                 "pytest>=7.4",
+                "docutils>=0.22,<0.24",
                 "packaging>=24,<27",
             ],
             check=True,

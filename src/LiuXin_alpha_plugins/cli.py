@@ -1,4 +1,5 @@
-"""Neutral interfaces for the versioned CLI command execution context.
+"""
+Neutral interfaces for the versioned CLI command execution context.
 
 Importing this SDK does not import Core or a surface. The invoking host owns
 sessions; callers must not retain live services beyond their command invocation.

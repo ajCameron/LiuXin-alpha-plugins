@@ -1,4 +1,5 @@
-"""Plugin-facing clients of the central named preferences service.
+"""
+Plugin-facing clients of the central named preferences service.
 
 The transport protocol matches Core's local and remote clients without importing
 Core. Construction binds an exact profile. Reads use the last captured snapshot;

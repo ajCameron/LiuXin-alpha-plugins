@@ -14,7 +14,8 @@ def plugin_id(family: str, name: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class PluginDescription:
-    """Separate installation, desired policy and observed runtime evidence.
+    """
+    Separate installation, desired policy and observed runtime evidence.
 
     Unknown runtime state is deliberate: listing must not probe implementations.
     ``parent_id`` links an instance to its contribution, or a contribution to its

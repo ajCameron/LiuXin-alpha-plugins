@@ -131,6 +131,7 @@ class IngestSourceCapabilities:
         >>> profile.object_resume
         <IngestObjectResume.STABLE_RANGE: 'stable_range'>
 
+
     :ivar read_consistency: Strongest advertised inspect/read relationship, normalized to its enum.
     :ivar object_delivery: Streaming, disk-spooled, or memory-buffered source delivery model.
     :ivar inventory_resume: Strongest advertised inventory checkpoint mechanism; NONE by default.
@@ -270,6 +271,7 @@ class PreparedIngestObject:
         ... )
         >>> prepared.info.location.key
         'book.epub'
+
 
     :ivar info: File or inventory observations for the candidate; Store ownership is not checked by this record.
     :ivar read_consistency: Actual per-object inspect/read guarantee, normalized to its enum.

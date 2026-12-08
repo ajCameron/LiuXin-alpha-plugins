@@ -107,7 +107,8 @@ class LinkRow:
 
 @dataclass(frozen=True, slots=True)
 class LinkedTableRow:
-    """Pair a physical link with its destination row, retaining dangling links.
+    """
+    Pair a physical link with its destination row, retaining dangling links.
 
     row is None when the destination was absent at read time. Catalog decides
     whether that absence is an error and adds its own presentation metadata.

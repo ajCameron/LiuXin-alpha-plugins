@@ -41,6 +41,7 @@ class DriverAddMixinAPI(abc.ABC):
         Example:
             A uniqueness violation on the second row leaves neither row inserted.
 
+
         :param row_dict_list: Iterable of row mappings; shared SQL requires homogeneous
             rows.
         :return: True for an empty shared-SQL batch; otherwise None. PostgreSQL returns
@@ -58,6 +59,7 @@ class DriverAddMixinAPI(abc.ABC):
 
         Example:
             A work_title value of "None" remains ordinary text after insertion.
+
 
         :param row_dict: Column/value mapping, optionally including a table hint; not
             mutated.

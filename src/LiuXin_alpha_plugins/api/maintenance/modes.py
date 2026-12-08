@@ -1,4 +1,5 @@
-"""Declare maintenance consistency modes independently of engine scheduling.
+"""
+Declare maintenance consistency modes independently of engine scheduling.
 
 MaintenanceRuntime implements these contracts for explicitly installed table
 subscriptions. The old queue engine remains a transient compatibility adapter.
@@ -9,7 +10,8 @@ from typing import Literal, NotRequired, TypedDict
 
 
 class MaintenanceMode(StrEnum):
-    """Describe when a plugin's effects must become consistent with a write.
+    """
+    Describe when a plugin's effects must become consistent with a write.
 
     LAZY permits temporarily stale derived state; eventual completion requires a
     durable obligation and retry/reconciliation support. Installed subscriptions
@@ -46,7 +48,8 @@ class InstalledPlugin(TypedDict):
 
 
 class MaintenanceObligation(TypedDict):
-    """An obligation joined with its immutable source-change identity.
+    """
+    An obligation joined with its immutable source-change identity.
 
     Nullable delivery and completion columns describe work that has not yet been
     published or acknowledged. The journal's SELECT owns this row shape.

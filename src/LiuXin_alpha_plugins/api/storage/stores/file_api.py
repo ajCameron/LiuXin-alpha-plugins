@@ -88,6 +88,7 @@ class WriteSessionAPI(Protocol):
             >>> session.location == location  # doctest: +SKIP
             True
 
+
         :return: Final routed destination retained by this write session.
         """
         ...
@@ -195,6 +196,7 @@ class StoreCoreAPI(Protocol):
         Example:
             >>> supports_ranges = store.capabilities.range_reads  # doctest: +SKIP
 
+
         :return: Declared Store operation support, distinct from current availability and capacity.
         """
         ...
@@ -243,11 +245,11 @@ class StoreCoreAPI(Protocol):
             ...     Location(UUID(int=1), "objects/42"), offset=10, length=20,
             ... )
 
+
         :param location: Routed object Location belonging to this configured Store.
         :param offset: Starting byte offset, zero by default.
         :param length: Optional byte count; None reads through the remaining object.
         :param if_version: Optional opaque stat version used as a read precondition when supported.
-
         :return: Binary read stream owned by the caller, who must close it.
         """
         ...
@@ -420,7 +422,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         return self.stat(location).size
 
     def try_file_size(self, location: Location) -> int | None:
-        """Return an object's byte size, or None only for genuine absence.
+        """
+        Return an object's byte size, or None only for genuine absence.
+
 
         :param location: Routed object Location belonging to this configured Store.
         :return: Current logical size, or None when stat reports StoreNotFound.
@@ -467,10 +471,12 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         length: int | None = None,
         if_version: str | None = None,
     ) -> BinaryIO | None:
-        """Open a reader or return None only when opening reports genuine absence.
+        """
+        Open a reader or return None only when opening reports genuine absence.
 
         The caller owns a returned stream. Deferred not-found failures from a lazy reader remain
         visible during later reads.
+
 
         :return: Open reader, or None when get raises StoreNotFound.
         """
@@ -531,9 +537,11 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         length: int | None = None,
         if_version: str | None = None,
     ) -> bytes | None:
-        """Materialize bytes or return None only for absence during open, read, or cleanup.
+        """
+        Materialize bytes or return None only for absence during open, read, or cleanup.
 
         Other validation, availability, permission, version, and integrity failures propagate.
+
 
         :return: Materialized bytes, or None when read_bytes raises StoreNotFound.
         """
@@ -794,10 +802,12 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         *,
         chunk_size: int = 1024 * 1024,
     ) -> Digest | None:
-        """Compute an object digest or return None only for genuine absence.
+        """
+        Compute an object digest or return None only for genuine absence.
 
         Unsupported algorithms, invalid chunk sizes, and all non-absence Store failures remain
         visible.
+
 
         :return: Computed Digest, or None when compute_digest raises StoreNotFound.
         """

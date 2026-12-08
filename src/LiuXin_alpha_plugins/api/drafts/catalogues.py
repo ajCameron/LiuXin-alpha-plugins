@@ -9,7 +9,8 @@ from typing import Protocol
 
 
 class ExportNotification(Protocol):
-    """Describe a borrowed export progress callback with a fractional completion value.
+    """
+    Describe a borrowed export progress callback with a fractional completion value.
 
     Example:
         Run ``python -m liuxin_api_example.draft_walkthrough catalog-exporters``
@@ -17,16 +18,23 @@ class ExportNotification(Protocol):
     """
 
     def __call__(self, fraction: float, message: str = "") -> None:
-        """Report completion fraction and an optional message to the export host.
+        """
+        Report completion fraction and an optional message to the export host.
 
         Use fractions from 0.0 to 1.0. The host defines callback threading and failure
         policy; a progress notification is not a durable commit acknowledgment.
+
+
+        :param fraction: Completion fraction between zero and one.
+        :param message: Progress message; an empty string means no message is supplied.
+        :return: ``None``.
         """
         ...
 
 
 class CatalogueExporter[OptionsT, DatabaseT](Protocol):
-    """Retained CatalogPlugin.run shape, not a working export service.
+    """
+    Retained CatalogPlugin.run shape, not a working export service.
 
     IDs retain the historical Iterable[str] annotation. The future host must
     define selection IDs, output atomicity, cancellation and progress policy.
@@ -45,10 +53,21 @@ class CatalogueExporter[OptionsT, DatabaseT](Protocol):
         ids: Iterable[str],
         notification: ExportNotification | None = None,
     ) -> None:
-        """Export selected string ids from borrowed db to path_to_output using opts.
+        """
+        Export selected string ids from borrowed db to path_to_output using opts.
 
         Call notification when supplied. Document encoding, selection ordering and
         partial-output behavior; never close the borrowed database. No exporter host
         or automatic installation is provided by this draft.
+
+
+        :param path_to_output: Caller-owned output path; the host defines overwrite
+            policy.
+        :param opts: Borrowed host-specific export options.
+        :param db: Borrowed database from which the selected records are read.
+        :param ids: String record identifiers selected for export.
+        :param notification: Borrowed progress callback; ``None`` disables
+            notifications.
+        :return: ``None``.
         """
         ...

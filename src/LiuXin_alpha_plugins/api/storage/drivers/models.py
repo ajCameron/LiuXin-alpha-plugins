@@ -329,6 +329,7 @@ class DriverInventoryEntry(Generic[DriverObjectAddressT]):
         >>> (entry.hints.suggested_filename, entry.size)
         ('book.epub', 4)
 
+
     :ivar object_address: Listed concrete address requiring caller/driver ownership checks.
     :ivar size: Cheap byte-length observation, or None when unknown.
     :ivar modified_at: Optional aware modification observation.
@@ -514,6 +515,7 @@ class DriverCapabilities:
         >>> capabilities.create
         False
 
+
     :ivar range_reads: Whether nondefault offset/length reads are supported.
     :ivar enumeration: Declared inventory completeness, including UNAVAILABLE.
     :ivar stat_digest_authoritative: Whether stat may supply a digest authoritative for the described version.
@@ -535,7 +537,6 @@ class DriverCapabilities:
     :ivar conditional_read: Whether reads can pin an opaque version token.
     :ivar paged_enumeration: Whether resumable bounded inventory pages are supported.
     :ivar concurrency: Declared instance concurrency guarantees, conservative by default.
-
     """
 
     range_reads: bool
