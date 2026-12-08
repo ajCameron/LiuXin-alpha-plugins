@@ -58,6 +58,7 @@ terminal, job, discovery and shared authoring contracts, with explicit host
 ownership and registration requirements.
 
 Drafts for the remaining plugin families are listed in the [draft coverage guide](docs/drafts.md).
+Each of the 24 families has [member docstrings, a focused guide and a runnable example](docs/drafts.md#family-guides-and-runnable-examples).
 **Draft coverage is not working host support.** `api.drafts` may change within
 0.2.x; unavailable and retired families remain unavailable or retired.
 

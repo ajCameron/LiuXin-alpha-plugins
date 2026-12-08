@@ -98,8 +98,9 @@ semantic changes or type compatibility of third-party source implementations.
 `extractall` order. Call it with `path=`, `pwd=` and `members=`. Draft passwords use
 `bytes | None`, matching ZIP behavior; the old abstract base annotates `str`.
 `ArchiveMember` deliberately exposes only common metadata. `get_file` copies bytes
-to a destination; it does not open a returned stream. No extraction implementation
-is included. Before promotion, the host must enforce destination boundaries,
+to a destination; it does not open a returned stream. The SDK provides no extraction implementation. The separate example
+distribution supplies a deliberately limited read-only ZIP adapter for disposable
+directories; it is not a production extractor. Before promotion, the host must enforce destination boundaries,
 symlink and overwrite policy, decompression limits and deterministic cleanup.
 
 **GUI families.** Host/widget/action types are explicit parameters and importing a
@@ -162,3 +163,37 @@ positive and failure-path integration tests, lifecycle/resource ownership tests,
 and a registration/discovery decision. Move a reviewed contract out of `drafts`
 only with migration notes and a compatibility commitment. Installing these drafts
 alone enables none of the missing hosts.
+
+## Family guides and runnable examples
+
+Every family below has a focused guide, a directly executable recipe and a
+standalone runner case. See the [example installation instructions](../examples/contracts/README.md#run-every-draft-family).
+Run all cases with `python -m liuxin_api_example.draft_walkthrough --all`.
+The package inventory links each guide/example; tests reject missing coverage.
+
+| Family | Guide | Runner selector |
+| --- | --- | --- |
+| cache-backends | [Guide](drafts/caches.md#cache-backends) | `cache-backends` |
+| application-lifecycle | [Guide](drafts/application.md#application-lifecycle) | `application-lifecycle` |
+| file-type-hooks | [Guide](drafts/file_hooks.md#file-type-hooks) | `file-type-hooks` |
+| legacy-metadata-readers | [Guide](drafts/file_hooks.md#legacy-metadata-readers) | `legacy-metadata-readers` |
+| legacy-metadata-writers | [Guide](drafts/file_hooks.md#legacy-metadata-writers) | `legacy-metadata-writers` |
+| metadata-synthesis | [Guide](drafts/file_hooks.md#metadata-synthesis) | `metadata-synthesis` |
+| web-metadata-sources | [Guide](drafts/metadata_sources.md#web-metadata-sources) | `web-metadata-sources` |
+| archives | [Guide](drafts/archives.md#archives) | `archives` |
+| legacy-input-conversion | [Guide](drafts/conversion.md#legacy-input-conversion) | `legacy-input-conversion` |
+| legacy-output-conversion | [Guide](drafts/conversion.md#legacy-output-conversion) | `legacy-output-conversion` |
+| conversion-profiles | [Guide](drafts/conversion.md#conversion-profiles) | `conversion-profiles` |
+| interface-actions | [Guide](drafts/application_ui.md#interface-actions) | `interface-actions` |
+| preferences-pages | [Guide](drafts/application_ui.md#preferences-pages) | `preferences-pages` |
+| ebook-store-ui | [Guide](drafts/application_ui.md#ebook-store-ui) | `ebook-store-ui` |
+| viewer-plugins | [Guide](drafts/application_ui.md#viewer-plugins) | `viewer-plugins` |
+| library-closed-hooks | [Guide](drafts/application_ui.md#library-closed-hooks) | `library-closed-hooks` |
+| editor-tools | [Guide](drafts/application_ui.md#editor-tools) | `editor-tools` |
+| standardization-selectors | [Guide](drafts/standardization.md#standardization-selectors) | `standardization-selectors` |
+| native-utilities | [Guide](drafts/utilities.md#native-utilities) | `native-utilities` |
+| catalog-exporters | [Guide](drafts/catalogues.md#catalog-exporters) | `catalog-exporters` |
+| device-drivers | [Guide](drafts/devices.md#device-drivers) | `device-drivers` |
+| folder-store-driver | [Guide](drafts/retired.md#folder-store-driver) | `folder-store-driver` |
+| abstract-plugin-api | [Guide](drafts/retired.md#abstract-plugin-api) | `abstract-plugin-api` |
+| database-trigger | [Guide](drafts/retired.md#database-trigger) | `database-trigger` |

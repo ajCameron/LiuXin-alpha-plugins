@@ -11,17 +11,36 @@ from typing import Literal, Protocol, Self
 
 
 class ArchiveMember(Protocol):
-    """Read-only subset shared by ZIP-like member records."""
+    """Read-only subset shared by ZIP-like member records.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough archives``
+        for a standalone demonstration; see docs/drafts/archives.md.
+    """
 
     @property
-    def filename(self) -> str: ...
+    def filename(self) -> str:
+        """Return the stored member name, which is not yet a safe destination path."""
+        ...
+
     @property
-    def file_size(self) -> int: ...
+    def file_size(self) -> int:
+        """Return the declared uncompressed size in bytes; treat it as untrusted metadata."""
+        ...
+
     @property
-    def compress_size(self) -> int: ...
+    def compress_size(self) -> int:
+        """Return the stored compressed size in bytes; it is not an extraction quota."""
+        ...
+
     @property
-    def CRC(self) -> int: ...
-    def is_dir(self) -> bool: ...
+    def CRC(self) -> int:
+        """Return the ZIP-compatible CRC value; CRC is corruption detection, not authentication."""
+        ...
+
+    def is_dir(self) -> bool:
+        """Return whether this record describes a directory rather than a regular file."""
+        ...
 
 
 class Archive[MemberT: ArchiveMember](Protocol):
@@ -33,49 +52,167 @@ class Archive[MemberT: ArchiveMember](Protocol):
     str. Adapters must translate explicitly. Extraction must reject traversal,
     escaping links and destination overwrite unless explicitly permitted by the
     host. get_file copies to a destination path; it does not return a stream.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough archives``
+        for a standalone demonstration; see docs/drafts/archives.md.
     """
 
     @classmethod
-    def is_valid(cls, path: str | Path) -> bool: ...
-    def printdir(self) -> None: ...
-    def getinfo(self, name: str) -> MemberT: ...
-    def infolist(self) -> list[MemberT]: ...
-    def namelist(self) -> list[str]: ...
+    def is_valid(cls, path: str | Path) -> bool:
+        """Probe whether path has a recognizable archive format.
+
+        A true result does not validate every member, password, CRC or extraction
+        path. Any handle opened for this probe must be closed by the implementation.
+        """
+        ...
+
+    def printdir(self) -> None:
+        """Print an archive listing using the implementation's diagnostic output.
+
+        Use infolist for structured data; printdir defines no machine-readable format.
+        """
+        ...
+
+    def getinfo(self, name: str) -> MemberT:
+        """Return the member record for name.
+
+        Unknown names should fail according to the concrete archive's lookup policy
+        (typically KeyError). Duplicate-name handling must be documented by the adapter.
+        """
+        ...
+
+    def infolist(self) -> list[MemberT]:
+        """Return member records in archive order.
+
+        The list is metadata only; it does not imply that member contents are valid
+        or that names are safe to extract.
+        """
+        ...
+
+    def namelist(self) -> list[str]:
+        """Return stored member names in archive order without extracting data."""
+        ...
+
     @property
-    def files(self) -> Iterable[str]: ...
+    def files(self) -> Iterable[str]:
+        """Iterate names classified as files.
+
+        This is a property; use archive.files, not archive.files(). Entries still
+        require destination and resource-limit checks before extraction.
+        """
+        ...
+
     @property
-    def folders(self) -> Iterable[str]: ...
+    def folders(self) -> Iterable[str]:
+        """Iterate stored directory names without creating directories.
+
+        This property need not invent implicit parent folders absent from the archive.
+        """
+        ...
+
     def extract(
         self, path: str | Path, pwd: bytes | None, member: str | MemberT
-    ) -> str | Path: ...
+    ) -> str | Path:
+        """Extract member under path and return the resulting filesystem path.
+
+        pwd is bytes or None in this draft. Reject traversal, escaping links and
+        unauthorized overwrites; apply decompression limits before accepting data.
+        Failure may leave partial output unless the concrete adapter promises cleanup.
+        """
+        ...
+
     def extractall(
         self,
         path: str | Path,
         pwd: bytes | None,
         members: Iterable[str | MemberT] | None,
-    ) -> None: ...
+    ) -> None:
+        """Extract members, or all entries when members is None, under path.
+
+        Call with path=, pwd= and members= because legacy adapters disagree on
+        positional order. The host must define limits and partial-failure cleanup;
+        this protocol does not promise an atomic multi-file transaction.
+        """
+        ...
+
     def get_file(
         self, path: str | Path, member: str | MemberT, pwd: bytes | None
-    ) -> None: ...
+    ) -> None:
+        """Copy member contents to the explicit destination path.
+
+        Return None, not a stream. The implementation owns any handles it opens;
+        the caller owns the output path and must permit its write/overwrite policy.
+        """
+        ...
+
     def write(
         self, filename: str | Path, arcname: str | None, compress_type: int | None
-    ) -> None: ...
+    ) -> None:
+        """Add the local filename under arcname with the requested compression type.
+
+        None selects the adapter default for arcname/compress_type. Read-only
+        archives must reject this operation; do not delete or modify the input file.
+        """
+        ...
+
     def writestr(
         self, arcname: str | MemberT, bytes_str: bytes | str, compress_type: int | None
-    ) -> None: ...
-    def testarc(self) -> str | None: ...
-    def close(self) -> None: ...
-    def __enter__(self) -> Self: ...
+    ) -> None:
+        """Add bytes_str under a string name or member record.
+
+        For str input the adapter must document its encoding. compress_type=None
+        selects its default. Read-only/unsupported compression failures must propagate.
+        """
+        ...
+
+    def testarc(self) -> str | None:
+        """Check archive integrity and return a failing member name, or None on success.
+
+        Concrete adapters must define how unreadable/encrypted data is reported.
+        An integrity check does not establish extraction safety or authenticity.
+        """
+        ...
+
+    def close(self) -> None:
+        """Release archive-owned handles; repeated close calls must be harmless.
+
+        The caller owns extracted files. Operations needing an open archive must
+        reject use after close instead of silently reopening it.
+        """
+        ...
+
+    def __enter__(self) -> Self:
+        """Enter the lifetime of an already constructed archive and return it.
+
+        The caller must leave through __exit__ or close, including on failures.
+        """
+        ...
+
     def __exit__(
         self,
         exc_type: type[BaseException] | None,
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
-    ) -> None: ...
+    ) -> None:
+        """Close archive-owned resources while propagating the body exception.
+
+        exc_type, exc_val and exc_tb are the context-manager exception details;
+        return None so the exception is not suppressed.
+        """
+        ...
 
 
 class ArchiveFactory[ArchiveT](Protocol):
-    """Proposed construction port. Opening happens only when explicitly invoked."""
+    """Proposed construction port. Opening happens only when explicitly invoked.
+
+    ArchiveT is the concrete archive type returned by the opener. The factory
+    does no work until explicitly called.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough archives``
+        for a standalone demonstration; see docs/drafts/archives.md.
+    """
 
     def __call__(
         self,
@@ -85,12 +222,29 @@ class ArchiveFactory[ArchiveT](Protocol):
         compression_flags: int | None = None,
         write_type: str | None = None,
         password: bytes | None,
-    ) -> ArchiveT: ...
+    ) -> ArchiveT:
+        """Open file_path in mode and return a caller-owned ArchiveT.
+
+        compression_flags and write_type select adapter-specific behavior. password
+        is explicitly supplied as bytes or None. Reject unsupported modes/options;
+        construction errors must release any partially opened resources.
+        """
+        ...
 
 
 @dataclass(frozen=True, slots=True)
 class ArchiveDeclaration:
-    """Proposed passive format advertisement; factory/runtime support must agree."""
+    """Proposed passive format advertisement; factory/runtime support must agree.
+
+    Attributes:
+        read_formats/write_formats advertise recognized format identifiers.
+        default_write_type is the preferred writer or None for a reader-only
+        declaration. The factory must validate actual mode/format support.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough archives``
+        for a standalone demonstration; see docs/drafts/archives.md.
+    """
 
     read_formats: frozenset[str] = frozenset()
     write_formats: frozenset[str] = frozenset()

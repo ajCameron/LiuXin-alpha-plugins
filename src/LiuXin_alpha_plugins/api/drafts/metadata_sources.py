@@ -9,28 +9,106 @@ from typing import Protocol, Self
 
 
 class Cancellation(Protocol):
-    def is_set(self) -> bool: ...
+    """Read a cooperative cancellation flag without owning its lifetime.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough web-metadata-sources``
+        for a standalone demonstration; see docs/drafts/metadata_sources.md.
+    """
+
+    def is_set(self) -> bool:
+        """Return whether the caller has requested cancellation.
+
+        Checking is cooperative: a false value does not guarantee the next operation
+        will complete before cancellation or timeout.
+        """
+        ...
 
 
 class ResultQueue[ResultT](Protocol):
-    """Compatible with queue.Queue; producers must observe cancellation between puts."""
+    """Compatible with queue.Queue; producers must observe cancellation between puts.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough web-metadata-sources``
+        for a standalone demonstration; see docs/drafts/metadata_sources.md.
+    """
 
     def put(
         self, item: ResultT, block: bool = True, timeout: float | None = None
-    ) -> None: ...
+    ) -> None:
+        """Enqueue item using queue.Queue-compatible blocking/timeout semantics.
+
+        block=False must not wait. Observe cancellation between puts; a blocked put
+        is not automatically interrupted by the separate cancellation object.
+        """
+        ...
 
 
 class SourceLog(Protocol):
-    def debug(self, msg: object, *args: object) -> None: ...
-    def info(self, msg: object, *args: object) -> None: ...
-    def warning(self, msg: object, *args: object) -> None: ...
-    def error(self, msg: object, *args: object) -> None: ...
-    def exception(self, msg: object, *args: object) -> None: ...
+    """Borrow the owning source host's logging operations.
+
+    Implementations may adapt a logging.Logger; this port does not configure
+    handlers or define a network/error retry policy.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough web-metadata-sources``
+        for a standalone demonstration; see docs/drafts/metadata_sources.md.
+    """
+
+    def debug(self, msg: object, *args: object) -> None:
+        """Emit a debug-level message through the borrowed host logger.
+
+        msg and args follow the logger's formatting convention; avoid eager formatting
+        when it is unnecessary.
+        """
+        ...
+
+    def info(self, msg: object, *args: object) -> None:
+        """Emit a info-level message through the borrowed host logger.
+
+        msg and args follow the logger's formatting convention; avoid eager formatting
+        when it is unnecessary.
+        """
+        ...
+
+    def warning(self, msg: object, *args: object) -> None:
+        """Emit a warning-level message through the borrowed host logger.
+
+        msg and args follow the logger's formatting convention; avoid eager formatting
+        when it is unnecessary.
+        """
+        ...
+
+    def error(self, msg: object, *args: object) -> None:
+        """Emit a error-level message through the borrowed host logger.
+
+        msg and args follow the logger's formatting convention; avoid eager formatting
+        when it is unnecessary.
+        """
+        ...
+
+    def exception(self, msg: object, *args: object) -> None:
+        """Emit a exception-level message through the borrowed host logger.
+
+        msg and args follow the logger's formatting convention; avoid eager formatting
+        when it is unnecessary. Call from an exception handler to retain traceback context.
+        """
+        ...
 
 
 @dataclass(frozen=True, slots=True)
 class SourceOption:
-    """Passive option description; validation and persistence belong to the host."""
+    """Passive option description; validation and persistence belong to the host.
+
+    Attributes:
+        name/type identify the setting and its host-defined value kind. default
+        is passive data; label/desc are display text. choices optionally maps
+        allowed selectors to labels. No persistence or validation is performed.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough web-metadata-sources``
+        for a standalone demonstration; see docs/drafts/metadata_sources.md.
+    """
 
     name: str
     type: str
@@ -48,12 +126,25 @@ class MetadataSource[MetadataT, SortKeyT](Protocol):
     Queues, cancellation and logging are borrowed for the call. timeout is a
     per-call request, not an SDK-enforced deadline. Network failures propagate or
     are logged according to the owning host's policy.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough web-metadata-sources``
+        for a standalone demonstration; see docs/drafts/metadata_sources.md.
     """
 
     @property
-    def capabilities(self) -> frozenset[str]: ...
+    def capabilities(self) -> frozenset[str]:
+        """Return advertised source operations such as identify and cover.
+
+        The owning host validates names and required hooks; advertising is not probing.
+        """
+        ...
+
     @property
-    def touched_fields(self) -> frozenset[str]: ...
+    def touched_fields(self) -> frozenset[str]:
+        """Return metadata field names this source may fill, including identifier keys."""
+        ...
+
     def identify(
         self,
         log: SourceLog,
@@ -63,7 +154,15 @@ class MetadataSource[MetadataT, SortKeyT](Protocol):
         authors: Sequence[str] | None = None,
         identifiers: Mapping[str, str] | None = None,
         timeout: float = 30,
-    ) -> None: ...
+    ) -> None:
+        """Queue matching MetadataT results for title, authors and identifiers.
+
+        Treat identifiers=None as no identifiers. Borrow log, result_queue and abort;
+        check abort between work units. timeout is a request, not an SDK-enforced
+        deadline. Queue no completion sentinel; returning ends this producer call.
+        """
+        ...
+
     def download_cover(
         self,
         log: SourceLog,
@@ -74,19 +173,62 @@ class MetadataSource[MetadataT, SortKeyT](Protocol):
         identifiers: Mapping[str, str] | None = None,
         timeout: float = 30,
         get_best_cover: bool = False,
-    ) -> None: ...
+    ) -> None:
+        """Queue (self, cover_bytes) candidates for the supplied metadata hints.
+
+        get_best_cover requests the source's preferred candidate. Observe abort and
+        timeout as for identify; do not queue paths, streams or a completion sentinel.
+        """
+        ...
+
     def get_book_url(
         self, identifiers: Mapping[str, str]
-    ) -> tuple[str, str, str] | None: ...
-    def get_book_url_name(self, idtype: str, idval: str, url: str) -> str: ...
+    ) -> tuple[str, str, str] | None:
+        """Return (identifier_type, identifier_value, url) for identifiers, or None.
+
+        This translates known identifiers; it need not perform a network request.
+        """
+        ...
+
+    def get_book_url_name(self, idtype: str, idval: str, url: str) -> str:
+        """Return a display label for the supplied identifier type/value and URL.
+
+        The host owns escaping/rendering and must not treat the label as trusted HTML.
+        """
+        ...
+
     def get_book_urls(
         self, identifiers: Mapping[str, str]
-    ) -> Sequence[tuple[str, str, str]]: ...
-    def get_cached_cover_url(self, identifiers: Mapping[str, str]) -> str | None: ...
-    def id_from_url(self, url: str) -> tuple[str, str] | None: ...
+    ) -> Sequence[tuple[str, str, str]]:
+        """Return candidate (identifier_type, identifier_value, url) triples.
+
+        An empty sequence means no known URL; it is not proof that the book is absent.
+        """
+        ...
+
+    def get_cached_cover_url(self, identifiers: Mapping[str, str]) -> str | None:
+        """Return a remembered cover URL for identifiers, or None.
+
+        A cached URL may be stale; this hook is not a freshness or reachability probe.
+        """
+        ...
+
+    def id_from_url(self, url: str) -> tuple[str, str] | None:
+        """Recognize url and return (identifier_type, identifier_value), or None.
+
+        Parsing an identifier must not itself authorize fetching that URL.
+        """
+        ...
+
     def identify_results_keygen(
         self,
         title: str | None = None,
         authors: Sequence[str] | None = None,
         identifiers: Mapping[str, str] | None = None,
-    ) -> Callable[[MetadataT], SortKeyT]: ...
+    ) -> Callable[[MetadataT], SortKeyT]:
+        """Return a ranking-key function specialized to the query hints.
+
+        The function accepts MetadataT and returns SortKeyT. The host must choose
+        a comparable key type and define ordering; the SDK supplies no ranker.
+        """
+        ...

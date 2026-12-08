@@ -9,7 +9,20 @@ from typing import Protocol
 
 
 class ExportNotification(Protocol):
-    def __call__(self, fraction: float, message: str = "") -> None: ...
+    """Describe a borrowed export progress callback with a fractional completion value.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough catalog-exporters``
+        for a standalone demonstration; see docs/drafts/catalogues.md.
+    """
+
+    def __call__(self, fraction: float, message: str = "") -> None:
+        """Report completion fraction and an optional message to the export host.
+
+        Use fractions from 0.0 to 1.0. The host defines callback threading and failure
+        policy; a progress notification is not a durable commit acknowledgment.
+        """
+        ...
 
 
 class CatalogueExporter[OptionsT, DatabaseT](Protocol):
@@ -18,6 +31,10 @@ class CatalogueExporter[OptionsT, DatabaseT](Protocol):
     IDs retain the historical Iterable[str] annotation. The future host must
     define selection IDs, output atomicity, cancellation and progress policy.
     The database is borrowed and must not be closed by the exporter.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough catalog-exporters``
+        for a standalone demonstration; see docs/drafts/catalogues.md.
     """
 
     def run(
@@ -27,4 +44,11 @@ class CatalogueExporter[OptionsT, DatabaseT](Protocol):
         db: DatabaseT,
         ids: Iterable[str],
         notification: ExportNotification | None = None,
-    ) -> None: ...
+    ) -> None:
+        """Export selected string ids from borrowed db to path_to_output using opts.
+
+        Call notification when supplied. Document encoding, selection ordering and
+        partial-output behavior; never close the borrowed database. No exporter host
+        or automatic installation is provided by this draft.
+        """
+        ...

@@ -17,7 +17,9 @@
         "LiuXin_alpha_plugins.api.drafts.caches.LinkTable"
       ],
       "source": "src/LiuXin_alpha/caches/cache_plugins/registry.py",
-      "promotion": "Adapt the three builtin backends; verify child cardinalities, reload/invalidation and borrowed database ownership."
+      "promotion": "Adapt the three builtin backends; verify child cardinalities, reload/invalidation and borrowed database ownership.",
+      "guide": "docs/drafts/caches.md#cache-backends",
+      "example": "liuxin_api_example.draft_walkthrough:cache_backends"
     },
     {
       "id": "application-lifecycle",
@@ -30,7 +32,9 @@
         "LiuXin_alpha_plugins.api.drafts.application.PluginSettings"
       ],
       "source": "src/LiuXin_alpha/plugins/base.py",
-      "promotion": "Bridge the native plugin base without copying its ZIP loader, locks, retirement or preference runtime."
+      "promotion": "Bridge the native plugin base without copying its ZIP loader, locks, retirement or preference runtime.",
+      "guide": "docs/drafts/application.md#application-lifecycle",
+      "example": "liuxin_api_example.draft_walkthrough:application_lifecycle"
     },
     {
       "id": "file-type-hooks",
@@ -41,7 +45,9 @@
         "LiuXin_alpha_plugins.api.drafts.file_hooks.FileHookDeclaration"
       ],
       "source": "src/LiuXin_alpha/plugins/file_types.py",
-      "promotion": "Verify import/preprocess/postprocess scheduling and replacement file ownership."
+      "promotion": "Verify import/preprocess/postprocess scheduling and replacement file ownership.",
+      "guide": "docs/drafts/file_hooks.md#file-type-hooks",
+      "example": "liuxin_api_example.draft_walkthrough:file_type_hooks"
     },
     {
       "id": "legacy-metadata-readers",
@@ -52,7 +58,9 @@
         "LiuXin_alpha_plugins.api.drafts.file_hooks.LXMetadataReader"
       ],
       "source": "src/LiuXin_alpha/plugins/file_types.py",
-      "promotion": "Bridge stream/path ownership and specialize the actual metadata model."
+      "promotion": "Bridge stream/path ownership and specialize the actual metadata model.",
+      "guide": "docs/drafts/file_hooks.md#legacy-metadata-readers",
+      "example": "liuxin_api_example.draft_walkthrough:legacy_metadata_readers"
     },
     {
       "id": "legacy-metadata-writers",
@@ -62,7 +70,9 @@
         "LiuXin_alpha_plugins.api.drafts.file_hooks.MetadataWriter"
       ],
       "source": "src/LiuXin_alpha/plugins/file_types.py",
-      "promotion": "Specify write failure and backup policy; prefer api.formats for new readers/writers."
+      "promotion": "Specify write failure and backup policy; prefer api.formats for new readers/writers.",
+      "guide": "docs/drafts/file_hooks.md#legacy-metadata-writers",
+      "example": "liuxin_api_example.draft_walkthrough:legacy_metadata_writers"
     },
     {
       "id": "metadata-synthesis",
@@ -72,7 +82,9 @@
         "LiuXin_alpha_plugins.api.drafts.file_hooks.MetadataTransform"
       ],
       "source": "src/LiuXin_alpha/plugins/contracts.py",
-      "promotion": "Bridge target-class dispatch and the private legacy transform hook."
+      "promotion": "Bridge target-class dispatch and the private legacy transform hook.",
+      "guide": "docs/drafts/file_hooks.md#metadata-synthesis",
+      "example": "liuxin_api_example.draft_walkthrough:metadata_synthesis"
     },
     {
       "id": "web-metadata-sources",
@@ -86,7 +98,9 @@
         "LiuXin_alpha_plugins.api.drafts.metadata_sources.SourceLog"
       ],
       "source": "src/LiuXin_alpha/metadata/web_sources/base.py",
-      "promotion": "Verify queues, timeout/cancellation, ranking, options and host browser/cache adapters."
+      "promotion": "Verify queues, timeout/cancellation, ranking, options and host browser/cache adapters.",
+      "guide": "docs/drafts/metadata_sources.md#web-metadata-sources",
+      "example": "liuxin_api_example.draft_walkthrough:web_metadata_sources"
     },
     {
       "id": "archives",
@@ -99,7 +113,9 @@
         "LiuXin_alpha_plugins.api.drafts.archives.ArchiveDeclaration"
       ],
       "source": "src/LiuXin_alpha/plugins/archives.py",
-      "promotion": "Resolve positional order/password differences; test traversal, links, limits and overwrite policy in the host."
+      "promotion": "Resolve positional order/password differences; test traversal, links, limits and overwrite policy in the host.",
+      "guide": "docs/drafts/archives.md#archives",
+      "example": "liuxin_api_example.draft_walkthrough:archives"
     },
     {
       "id": "legacy-input-conversion",
@@ -112,7 +128,9 @@
         "LiuXin_alpha_plugins.api.drafts.conversion.InputConversionDeclaration"
       ],
       "source": "src/LiuXin_alpha/file_formats/conversion/plugin.py",
-      "promotion": "Bridge legacy __call__ workspace execution and options; verify OEB/path and stream lifetimes."
+      "promotion": "Bridge legacy __call__ workspace execution and options; verify OEB/path and stream lifetimes.",
+      "guide": "docs/drafts/conversion.md#legacy-input-conversion",
+      "example": "liuxin_api_example.draft_walkthrough:legacy_input_conversion"
     },
     {
       "id": "legacy-output-conversion",
@@ -123,7 +141,9 @@
         "LiuXin_alpha_plugins.api.drafts.conversion.OutputConversionDeclaration"
       ],
       "source": "src/LiuXin_alpha/file_formats/conversion/plugin.py",
-      "promotion": "Bridge the conversion pipeline and verify output errors; prefer modern api.formats for new capabilities."
+      "promotion": "Bridge the conversion pipeline and verify output errors; prefer modern api.formats for new capabilities.",
+      "guide": "docs/drafts/conversion.md#legacy-output-conversion",
+      "example": "liuxin_api_example.draft_walkthrough:legacy_output_conversion"
     },
     {
       "id": "conversion-profiles",
@@ -134,7 +154,9 @@
         "LiuXin_alpha_plugins.api.drafts.conversion.OutputProfile"
       ],
       "source": "src/LiuXin_alpha/file_formats/conversion/profiles.py",
-      "promotion": "Adapt pre-initialization profile data to the host-mutated font-size tables and CSS modules."
+      "promotion": "Adapt pre-initialization profile data to the host-mutated font-size tables and CSS modules.",
+      "guide": "docs/drafts/conversion.md#conversion-profiles",
+      "example": "liuxin_api_example.draft_walkthrough:conversion_profiles"
     },
     {
       "id": "interface-actions",
@@ -144,7 +166,9 @@
         "LiuXin_alpha_plugins.api.drafts.application_ui.InterfaceAction"
       ],
       "source": "src/LiuXin_alpha/plugins/contracts.py",
-      "promotion": "Supply and test an owning GUI host and action disposal."
+      "promotion": "Supply and test an owning GUI host and action disposal.",
+      "guide": "docs/drafts/application_ui.md#interface-actions",
+      "example": "liuxin_api_example.draft_walkthrough:interface_actions"
     },
     {
       "id": "preferences-pages",
@@ -154,7 +178,9 @@
         "LiuXin_alpha_plugins.api.drafts.application_ui.PreferencesPage"
       ],
       "source": "src/LiuXin_alpha/plugins/contracts.py",
-      "promotion": "Supply and test page routing, validation and preference persistence in the owning GUI."
+      "promotion": "Supply and test page routing, validation and preference persistence in the owning GUI.",
+      "guide": "docs/drafts/application_ui.md#preferences-pages",
+      "example": "liuxin_api_example.draft_walkthrough:preferences_pages"
     },
     {
       "id": "ebook-store-ui",
@@ -164,7 +190,9 @@
         "LiuXin_alpha_plugins.api.drafts.application_ui.EbookStore"
       ],
       "source": "src/LiuXin_alpha/plugins/contracts.py",
-      "promotion": "Supply the shop host; this family is unrelated to storage StoreAPI."
+      "promotion": "Supply the shop host; this family is unrelated to storage StoreAPI.",
+      "guide": "docs/drafts/application_ui.md#ebook-store-ui",
+      "example": "liuxin_api_example.draft_walkthrough:ebook_store_ui"
     },
     {
       "id": "viewer-plugins",
@@ -174,7 +202,9 @@
         "LiuXin_alpha_plugins.api.drafts.application_ui.ViewerPlugin"
       ],
       "source": "src/LiuXin_alpha/plugins/contracts.py",
-      "promotion": "Define fonts/JavaScript loading and widget/menu lifetime in the owning viewer."
+      "promotion": "Define fonts/JavaScript loading and widget/menu lifetime in the owning viewer.",
+      "guide": "docs/drafts/application_ui.md#viewer-plugins",
+      "example": "liuxin_api_example.draft_walkthrough:viewer_plugins"
     },
     {
       "id": "library-closed-hooks",
@@ -184,7 +214,9 @@
         "LiuXin_alpha_plugins.api.drafts.application_ui.LibraryClosed"
       ],
       "source": "src/LiuXin_alpha/plugins/contracts.py",
-      "promotion": "Specify callback ordering and which database operations remain valid on close."
+      "promotion": "Specify callback ordering and which database operations remain valid on close.",
+      "guide": "docs/drafts/application_ui.md#library-closed-hooks",
+      "example": "liuxin_api_example.draft_walkthrough:library_closed_hooks"
     },
     {
       "id": "editor-tools",
@@ -194,7 +226,9 @@
         "LiuXin_alpha_plugins.api.drafts.application_ui.EditorToolDeclaration"
       ],
       "source": "src/LiuXin_alpha/plugins/contracts.py",
-      "promotion": "Implement an editor host and define document, command, undo/redo and shutdown contracts."
+      "promotion": "Implement an editor host and define document, command, undo/redo and shutdown contracts.",
+      "guide": "docs/drafts/application_ui.md#editor-tools",
+      "example": "liuxin_api_example.draft_walkthrough:editor_tools"
     },
     {
       "id": "standardization-selectors",
@@ -206,7 +240,9 @@
         "LiuXin_alpha_plugins.api.drafts.standardization.NameGenerator"
       ],
       "source": "src/LiuXin_alpha/plugins/builtins/standardization.py",
-      "promotion": "Add explicit selection/registration policy before allowing replacement of fixed builtins."
+      "promotion": "Add explicit selection/registration policy before allowing replacement of fixed builtins.",
+      "guide": "docs/drafts/standardization.md#standardization-selectors",
+      "example": "liuxin_api_example.draft_walkthrough:standardization_selectors"
     },
     {
       "id": "native-utilities",
@@ -218,7 +254,9 @@
         "LiuXin_alpha_plugins.api.drafts.utilities.UtilityResolver"
       ],
       "source": "src/LiuXin_alpha/utils/plugins/resolver.py",
-      "promotion": "Verify allowlists, native ABI/export requirements, fallback ordering and machine-specific cache policy."
+      "promotion": "Verify allowlists, native ABI/export requirements, fallback ordering and machine-specific cache policy.",
+      "guide": "docs/drafts/utilities.md#native-utilities",
+      "example": "liuxin_api_example.draft_walkthrough:native_utilities"
     },
     {
       "id": "catalog-exporters",
@@ -229,7 +267,9 @@
         "LiuXin_alpha_plugins.api.drafts.catalogues.ExportNotification"
       ],
       "source": "src/LiuXin_alpha/plugins/contracts.py",
-      "promotion": "Implement a catalogue host, selection schema and exporters before claiming working export support."
+      "promotion": "Implement a catalogue host, selection schema and exporters before claiming working export support.",
+      "guide": "docs/drafts/catalogues.md#catalog-exporters",
+      "example": "liuxin_api_example.draft_walkthrough:catalog_exporters"
     },
     {
       "id": "device-drivers",
@@ -242,7 +282,9 @@
         "LiuXin_alpha_plugins.api.drafts.devices.DeviceSession"
       ],
       "source": "src/LiuXin_alpha/plugins/management/legacy_families.json",
-      "promotion": "Implement a device host and transport, pairing and ownership policies; this is a new inventory-only proposal."
+      "promotion": "Implement a device host and transport, pairing and ownership policies; this is a new inventory-only proposal.",
+      "guide": "docs/drafts/devices.md#device-drivers",
+      "example": "liuxin_api_example.draft_walkthrough:device_drivers"
     },
     {
       "id": "folder-store-driver",
@@ -252,7 +294,9 @@
         "LiuXin_alpha_plugins.api.drafts.retired.FolderStoreBridge"
       ],
       "source": "src/LiuXin_alpha/plugins/folder_store_driver.py",
-      "promotion": "Migrate legacy locations explicitly to api.storage; do not reactivate the old interface."
+      "promotion": "Migrate legacy locations explicitly to api.storage; do not reactivate the old interface.",
+      "guide": "docs/drafts/retired.md#folder-store-driver",
+      "example": "liuxin_api_example.draft_walkthrough:folder_store_driver"
     },
     {
       "id": "abstract-plugin-api",
@@ -263,7 +307,9 @@
         "LiuXin_alpha_plugins.api.drafts.retired.GENERIC_PLUGIN_MIGRATION"
       ],
       "source": "src/LiuXin_alpha/plugins/api.py",
-      "promotion": "Use application lifecycle and domain contracts; keep duplicate generic ABCs retired."
+      "promotion": "Use application lifecycle and domain contracts; keep duplicate generic ABCs retired.",
+      "guide": "docs/drafts/retired.md#abstract-plugin-api",
+      "example": "liuxin_api_example.draft_walkthrough:abstract_plugin_api"
     },
     {
       "id": "database-trigger",
@@ -273,7 +319,9 @@
         "LiuXin_alpha_plugins.api.drafts.retired.DatabaseTrigger"
       ],
       "source": "src/LiuXin_alpha/plugins/database_trigger.py",
-      "promotion": "Keep SQL triggers driver-owned; any future dispatch host must define transaction/retry semantics."
+      "promotion": "Keep SQL triggers driver-owned; any future dispatch host must define transaction/retry semantics.",
+      "guide": "docs/drafts/retired.md#database-trigger",
+      "example": "liuxin_api_example.draft_walkthrough:database_trigger"
     }
   ],
   "bindings": [

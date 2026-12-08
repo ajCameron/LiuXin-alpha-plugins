@@ -9,6 +9,14 @@
 
 ## 0.2.0 — unreleased
 
+### Draft documentation and examples
+
+Documented every public draft class, method and property, including declaration
+fields, generic host types, ownership and failure behavior. Added 12 focused guides
+and runnable cases for all 24 families, including simulations/migration sketches
+for inactive hosts. Tests execute the shipped recipes and require each inventory
+entry to link a guide and example. Draft signatures and runtime support are unchanged.
+
 ### Drafts for remaining plugin families
 
 Added experimental `api.drafts` contracts and a packaged coverage inventory for

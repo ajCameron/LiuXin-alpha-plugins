@@ -11,7 +11,18 @@ from typing import Protocol, Self
 
 @dataclass(frozen=True, slots=True)
 class ApplicationPluginDeclaration:
-    """Proposed passive identity, not an installation or entry-point manifest."""
+    """Proposed passive identity, not an installation or entry-point manifest.
+
+    Attributes:
+        name identifies the plugin; version is a three-part version tuple.
+        description/author are display text. supported_platforms contains host
+        platform selectors, priority controls host ordering, and can_be_disabled
+        advertises policy. Construction performs no host validation.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough application-lifecycle``
+        for a standalone demonstration; see docs/drafts/application.md.
+    """
 
     name: str
     version: tuple[int, int, int] = (0, 0, 1)
@@ -28,23 +39,99 @@ class ApplicationPlugin(Protocol):
     initialize/shutdown are called by the owning runtime. The runtime serializes
     operations and retires plugins after callbacks finish. No default executor
     is supplied here; implementing these hooks alone does not make a loadable ZIP.
+
+    No base implementation is provided. Implement hooks structurally and let
+    the owning host decide activation, shutdown ordering and error presentation.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough application-lifecycle``
+        for a standalone demonstration; see docs/drafts/application.md.
     """
 
-    def initialize(self) -> None: ...
-    def shutdown(self) -> None: ...
-    def customization_help(self, gui: bool = False) -> str: ...
-    def cli_main(self, args: Sequence[str]) -> None: ...
+    def initialize(self) -> None:
+        """Prepare plugin-owned state when the host activates this instance.
+
+        Do not start a second application or retain invocation-scoped services. Report
+        initialization failures to the host; it decides whether activation can continue.
+        """
+        ...
+
+    def shutdown(self) -> None:
+        """Release resources allocated by this plugin after callbacks have drained.
+
+        Leave borrowed host services open. Implement repeat-safe cleanup if the owning
+        host can retry retirement; this protocol supplies no lifecycle executor.
+        """
+        ...
+
+    def customization_help(self, gui: bool = False) -> str:
+        """Return help text for the customization setting.
+
+        gui selects the presentation context; the host decides how to render the text.
+        This hook must not itself display a dialog or persist preferences.
+        """
+        ...
+
+    def cli_main(self, args: Sequence[str]) -> None:
+        """Execute this plugin's command with args supplied by its owning CLI.
+
+        The host owns argument dispatch and error presentation. Returning None does
+        not define an exit-code protocol; propagate failures for the host to handle.
+        """
+        ...
 
 
 class PluginResources(Protocol):
-    """Borrowed runtime services; resource bytes outlive an operation, handles do not."""
+    """Borrowed runtime services; resource bytes outlive an operation, handles do not.
 
-    def load_resources(self, names: list[str]) -> dict[str, bytes]: ...
-    def operation(self, **attributes: object) -> AbstractContextManager[Self]: ...
+    The returned context manager is a service offered by a host adapter. Plugin
+    authors must not confuse declaring this port with implementing a ZIP loader.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough application-lifecycle``
+        for a standalone demonstration; see docs/drafts/application.md.
+    """
+
+    def load_resources(self, names: list[str]) -> dict[str, bytes]:
+        """Return bytes indexed by the requested relative resource names.
+
+        The host owns package/ZIP access and its missing-resource policy. Returned
+        bytes may be retained; no open file or extracted-directory ownership transfers.
+        """
+        ...
+
+    def operation(self, **attributes: object) -> AbstractContextManager[Self]:
+        """Enter a host-managed callback scope with temporary attributes.
+
+        Use the returned context manager in a with statement. The host serializes
+        access, restores attributes and controls resource lifetime even on exceptions;
+        this declaration does not implement those protections.
+        """
+        ...
 
 
 class PluginSettings[WidgetT](Protocol):
-    """Optional configuration hooks. The GUI and its widget lifetime are host-owned."""
+    """Optional configuration hooks. The GUI and its widget lifetime are host-owned.
 
-    def config_widget(self) -> WidgetT: ...
-    def save_settings(self, config_widget: WidgetT) -> None: ...
+    WidgetT is the concrete UI widget type supplied by the owning application.
+
+    Example:
+        Run ``python -m liuxin_api_example.draft_walkthrough application-lifecycle``
+        for a standalone demonstration; see docs/drafts/application.md.
+    """
+
+    def config_widget(self) -> WidgetT:
+        """Build a configuration widget for the owning GUI.
+
+        WidgetT is the host-specific widget type. Creation does not save settings;
+        the host owns display, disposal and the UI thread.
+        """
+        ...
+
+    def save_settings(self, config_widget: WidgetT) -> None:
+        """Validate and save the values from config_widget through host services.
+
+        The widget is borrowed for this callback. Report validation failures without
+        claiming that partial writes were rolled back; persistence policy is host-owned.
+        """
+        ...
