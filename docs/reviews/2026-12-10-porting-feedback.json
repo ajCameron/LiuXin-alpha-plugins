@@ -1,0 +1,757 @@
+{
+  "date": "2026-12-10",
+  "scope": "Review and proposed improvements only; no runtime API implementation or publication",
+  "sdk_version": "0.2.0 unreleased",
+  "contract_revision": 3,
+  "python": "3.14.10",
+  "repositories": {
+    "LiuXin-alpha-plugins": {
+      "head": "85119623a28076e985a3dbc0eeefe2cc2a1b7ae7",
+      "working_tree_has_prior_uncommitted_changes": true
+    },
+    "LiuXin-alpha": {
+      "head": "72f3b5e11c09b626966955eb29e1ed248bc5fe60",
+      "working_tree_has_prior_uncommitted_changes": true
+    },
+    "LiuXin-alpha-calibre-plugin-ports": {
+      "head": "993541c23f85d0e9da104503f2773a0c7ef10155",
+      "working_tree_has_prior_uncommitted_changes": true
+    }
+  },
+  "source_identity": {
+    "installed_sdk_and_examples_match_checkout": true,
+    "files": [
+      [
+        "src/LiuXin_alpha_plugins/__init__.py",
+        "d17f408c830a2266931793ccff00b7db99537b50c53924a963b264ec34f58dc6"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/__init__.py",
+        "aa9e08161616c7c8a6de0d55df1b0e0344f2e08f684b38f702e937bf8cb2597d"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/application.py",
+        "8a15c55e2438ae5566bf05f7e66032abe85a095078ebfd96e65a5da9dcf136b7"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/application_ui.py",
+        "507aa5fb8322cb81c656fad08e68acec9e8d7300caa681d98f8d8728943cef94"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/archives.py",
+        "e625c22d0c21801d4f8f4e9e36e523b4787ad98b69b75a129e1eb260046cb4e7"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/caches.py",
+        "be7e78944e3816b23e4f32997690695113ca9f39194dfe36b6f1d7fda3159528"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/catalogues.py",
+        "2ad6312b32f14b75fab1c941f10bec2d1cdc7cf74c6d58605ddba65668f92d14"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/cli.py",
+        "5718a330c077bc811f08186f3836005a8af6d63b41159125a67c4969e8fb098e"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/conversion.py",
+        "55b336a789b602c2524fecbcb44095e6879598a5c6708092de16b612a654987d"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/coverage.json",
+        "a00381e72c69f9fff70eec9789dd94f48c2642da1b59d38f08d2bbf7ae855456"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/__init__.py",
+        "77a5f154dacc8180471767d7e806d02f91c1459f049c6cbecce552781dfa9cbb"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/backend_capabilities.py",
+        "3f69c8a46bc794f9e806b79b45447127a6afefeeeb75438389154e02fcfa6033"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/column_types.py",
+        "c5d4d7a67a69b7edf3799077e8d5ab1316a963f5006acfd410febb834c89747e"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/columns.py",
+        "109d66fc3324d9f67d2da2d257382334ca0527950766694696f0e1a522ec4039"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/__init__.py",
+        "52caf170e4a825247e3a871bfbe2b12284e5fb9756bd4f972c0e6bbfd772a875"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/driver_api.py",
+        "44a21c358463dd213ec207724e46e3f29cbd36b1d8a70307fb2615e443cfd0a7"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/__init__.py",
+        "768d34ef5194be996afbc4892552741889cb773b120d34bfda541a3041c7acc4"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/add_mixin_api.py",
+        "462f1157f7307b34005ca314c507c6846f187efd00d28a4c512fbec44f8b4698"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/delete_mixin_api.py",
+        "24f6864c9c7aee358b1902a062cb17afd3e228b0385e50f39cd21bb99b09d314"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/dirty_records_mixin_api.py",
+        "3e6b2d476175cf4dfa48465be3289a8b57a69e233dbaac2f59b4af9d75171731"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/interlink_mixin_api.py",
+        "ff5d21b1843c7058b065657077eef892ecc43b85aa3c10d6964ba26bc94d7c62"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/intralink_mixin_api.py",
+        "48beda5d7d483c75ed2b3a7dfbb6d6beaf6935e1eda602627a63bafb142fd6d6"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/metadata_mixin_api.py",
+        "b43f94825553e046f1af50cfdb9ae3a0ef5b16ac50b818fa628c72cb829d1b66"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/names_mixin_api.py",
+        "3e4379de8e13ed5176e36a1c3975263531bc572d3ae00fe61e9339961ef9662a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/new_books_compressed_files_mixin_api.py",
+        "67bf870de0caaa9efbb86393ef9b6d6b4b54a84b3f0cc095c4227c3bca94a998"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/properties_mixin_api.py",
+        "cf9740554ee9982cf73ce9c77421be8034ede8fa116a5057bbc8fb94d7f330c5"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/search_mixin_api.py",
+        "f109b4d96786e8f466d55967571f47a74439916b70d9b2bc2c9bbc7c34e8945a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/tables_mixin_api.py",
+        "d9331185c46012efe42e607aeb17bd7ac21cd04069952ea985b4f23b0e78263f"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/tree_mixin_api.py",
+        "81153ac29b2161e315339f3dcd3a2cdd0ec0bae7f8966366b2c28d2a916e7415"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/triggers_mixin_api.py",
+        "6f4f525b20aef507a6d576f0d333381956b1e89792bea5758adb36b7d090d8b6"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/update_mixin_api.py",
+        "19ffd39de9360ab6e79e783dbc94679f53997ba7005311188bc26b76b360ce09"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver/mixins/view_mixin_api.py",
+        "8c5f9be0e7a7c5bb7730917c9b8390404f4ba6270a2030f3f009acd684071b08"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/driver_types.py",
+        "f2cb1b2cea5d7388cf6698caf6c060f2157365ee680dbfe849f905f4e5a2bd00"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/errors.py",
+        "0c55f96a49c64d883e105dd0e43f17e6e79c68f5aeb76a8648cba1c8e9f9061d"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/identities.py",
+        "e78e0317d7ead783a0afaaa15c323e8ed430bd32d36895f497e6461036067ec2"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/indexes.py",
+        "91399dd92d04fa8a2b227c9cd1dc652ac3561e92a08926ea3f39cbb57acff327"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/macro_types.py",
+        "6d9311868dbf437aae72f9e1abd5997303e763f6a4c2d54f6996e920b402f8a1"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/macros_api.py",
+        "1cab612a3bc65ff60423478095a2ec483c32a717f394c1f8ddf64a080307a2e7"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/normalization.py",
+        "96985502c4876ad61959f5c0a8b81b4945f7c1f15b14c8945a661fd32cd11459"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/output.py",
+        "41ca7da449420151040727e6b21e35240328a24f92df9c989f4c78bd241b92ad"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/portable_macros_api.py",
+        "598511db89726d91de9d60b9b8981f8b61d02e9d445b81f01100e1b6f866882f"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/query_types.py",
+        "49d18e6888c22f9fac03c23370876893923d0144bdc432984c8e4e919e3b6f18"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/registration.py",
+        "59964a05c74ae1ac5b248c6148efe3454bc0179446b1c4e803c2bbf8575a722e"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/repair_types.py",
+        "762cb052776a9fc48be1f6ce72e75e7b7e012630c42e270cc7ecf957bb293ae5"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/database/schema.py",
+        "7bef38d43a8c32ab399d0055c5c6597551aeca76590300bfe5e9b2fb9d0e9388"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/devices.py",
+        "92f5b9f9df02dd065168c4fa3fb6b59910cbe6f99379cd7d7491a8187703f5a7"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/discovery.py",
+        "ee74f148fe92ec690f85e9e5baf02b9a7fc733d24c8a126c18066ac916bf62f1"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/editor.py",
+        "3a1ec473f8748231bac8e51322ae81c02675fa05d2d23cf4c71f7a9cd0647db8"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/execution.py",
+        "312efb12d59011c78bb92652791378b5f0508c082d5be6479eed5fa1004e62e1"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/extensions.py",
+        "e989a4573b4ae101c4afd9f1006df6c62c3b9afc67a61b4478dc90204d37343b"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/file_hooks.py",
+        "7c39551e84e91db3ccbf56681f21b80320ab81b257ca78591d4de6b4c6dccfd2"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/formats/__init__.py",
+        "df25019c2b602a5aa139f79c4f43f651ab66b1d6aeebde1781d839207a3586a8"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/formats/base.py",
+        "bb7ee3f93dadbfb63b106dbbe2e941a4f00b61d7691c645684ed23351390be07"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/formats/conversion.py",
+        "7a4c80c0d0ebd9b847ae9abc8e524125726c2919ef875827b888b7be7c23d5a5"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/formats/edges.py",
+        "06d85a39b49a293bed880ffe0cc915c1063bc17e02711299cf923496adda5c5a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/formats/html.py",
+        "3f26e654769c3a6d08eeb5f725924759b73c9eb5e743a5fd2f16ae81b1142d5f"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/formats/metadata.py",
+        "87908c4a814cc3939a5285c26fbf241211b21d835e770b793b1d322d51633277"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/formats/report.py",
+        "43ce767ca65580bf8691d50fb0ead5c25d7740e300ae67db0b90f20374f2c6f5"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/formats/stages.py",
+        "66f406027af13d626e6999cbf35aa03cdb3850d5315571492ae0c06156be6883"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/jobs/__init__.py",
+        "aa61ebdab605e2f4ee04ff05651887db0cb683f081c8fd1fe3eb1e5470cb6f31"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/jobs/contracts.py",
+        "aa150a28601d4c5b056a348dcd82e7cf81164ea3884457158fdf5fe4aa098ee9"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/jobs/errors.py",
+        "d77502fb7e76ce4efa9822a1b85ba93673bb6163a18653a0a43ffc49db57b88f"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/jobs/models.py",
+        "90884969497bf5ff973f3158a2e63696e99f5b27e8cb68b95f6f901d2bc5a4de"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/jobs/repository.py",
+        "0c40246f7a8918c484f9040502e6cf0d347aa90884f3fb97197a4c99db085b77"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/legacy.py",
+        "2976729b7726a9cbdc7d8a4a5605d4d0a59a15ee46bb3325780215f5d40ee9a2"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/library.py",
+        "9144f0ee970046707d882e47f399402213b9f7e988bac4411ffe2efab71b8732"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/maintenance/__init__.py",
+        "ca6f70ec9b70edd329e922405762dfd823a8c3a27ca8541e703e5178cd0785bd"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/maintenance/contracts.py",
+        "fcc89267fdc8874a249f793944b58174f1fbb8f9b4ca76a842de2344a2bfe20e"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/maintenance/declarations.py",
+        "c448de490a1e9bccb2853da49abca3172038e51a45a03ee5e8ad6855fd8df82a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/maintenance/events.py",
+        "c73a1957263e31f7f06e8c7abf6f42e1ad93a5b65dfa3c5a8d091acf9627f36a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/maintenance/modes.py",
+        "5b78ef94fc32a7fd8aaa7256794410234d4b968dbf8e7853e0f16f1a674d99fe"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/maintenance/plugins.py",
+        "205bb57e4776bdc63d2a124e7ddc43da6cef42beec9452feef4942c592f1b618"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/metadata_sources.py",
+        "7b9097a1f1d33ae04ab5cc5bf41ac893f520869cccc7ccf225ee1f7524b8089c"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/preferences.py",
+        "4497d77682d49f7189ea33d6c87b5bedcb3ed5bb190a92d8aa746987b5169938"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/providers.py",
+        "2479813aea29c6692d980ba56beb6d6ef8dd15f4a4b700162979d905d1e1e8b9"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/shops.py",
+        "97cb5e850280950fb4151f7d0ecc42775302c74a76d068f870db0f5c443f741a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/standardization.py",
+        "a98dce274d266ece445c6d06b800370b0898aafd3391a2e07c18de6cb8a5d114"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/__init__.py",
+        "d023ab84690577bfe7c363d8049fcca47618b099ff588089693f0a27f62e82df"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/backends.py",
+        "a0ed14730deec094fa142d5c7dde5a30c6a7fda64d517a82b1b14eb836d4688c"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/characteristics_api.py",
+        "faa694855bde8cb4ca995f766d2b15f865cb2987ccc06fd546c796d24eff3c57"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/configuration.py",
+        "c271a3689a48292600784d88e244024d134e5b78626ead6f05acd1341a4a53bf"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/drivers/__init__.py",
+        "fa0e9e9548a469877303e0abdae5f3018f25723dc804eb1148680cc1cab47c22"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/drivers/accelerators_api.py",
+        "4f0c77076ae33450a2a37b075fd7354e0f9b36e4e5c067dccc0c06b1210acf8a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/drivers/convenience_api.py",
+        "92f0a5465a40df24f7aad1ac499eb8ad5748ed451406145eb69fb4912e6aa980"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/drivers/lifecycle_api.py",
+        "85ab0c6719a1d4020ed6b21370d3ae7453dd42201785f6c92b20e46ea5a628c7"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/drivers/models.py",
+        "35087f8803176789b0d48d115238fcd5ee17698797a7c5717bdbd27cb4817908"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/drivers/object_address_api.py",
+        "817e1ecb4a4db2b7b6066a92314fc14b1244adeefebcb802f3a0517454e4c873"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/drivers/optional_api.py",
+        "c2909408fb527578f07949ed03b7e028c4fda61faf8edea7d9bce23b8fa6d797"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/drivers/readable_api.py",
+        "44bb44aa26a58aa672e7417bcd1866791f75cae9e7f4ae8455b3eca5350c8dc8"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/errors.py",
+        "d90869e9b804a80d0f6388c1b0759e9e6553fa3802203058317e6abf369fc735"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/identifiers.py",
+        "4fee72ad6fbba5f97d9ce47445764afbd4c6f11347392f018bbff71f4ec5a2ad"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/models.py",
+        "c58adb4d9f8288af1eb53b1d7b44767674ca1d6c94b0bcb6c567fb48464f1a13"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/placement_hints_api.py",
+        "e1a62e422f2ae2108ffed56e8f67be529ef43a6159531524f99c20f5c3c5459b"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/replica_mode.py",
+        "e899883bf6bcaa44ed656661d025df997acecae4d2b675cda05888c89bffcc45"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/stores/__init__.py",
+        "4d95d44ad9b288470f54da3eb4b35559ccac37a47db2e8843edcfd0bf77af935"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/stores/convenience_api.py",
+        "ed76351116105194a3d97ad4d96ec2a92e62585e0d1665b7735f6b90e1dc3779"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/stores/facade_api.py",
+        "3021ee99dfaf9e4b3974d42dd97d1f59b1c7df2f182c0301e9d6d99271432ad6"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/stores/file_api.py",
+        "71af79450a12b338eaa46c8c538f48aadc2cdfce3e4585146a76949fc855a7c3"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/stores/identity_api.py",
+        "333b20a965ad4d82a1b878f296cc14bc7ab961dfcf9a005758e721214432144e"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/stores/ingest_source_api.py",
+        "6a88ae8f84d5e68a9ca238634e14dc0ef92043c62133a4076ca571b16514b3b9"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/storage/stores/lifecycle_api.py",
+        "b5349b0ffba392b45317c099ab86840be338503af8360e2eb6fc03b7dcf31ee7"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/terminal/__init__.py",
+        "298a8eccaa3da093f47d88d2aca4c611f1bc6b834b6f0c4c280c515096eacae1"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/terminal/commands.py",
+        "59a3761da189de2bd1b282cfda85d3d3670e3513c48c5d80c33268291bc17d2a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/terminal/lifecycle.py",
+        "2e1138a36bfe334fc6557503c82d999e44644a32daeba35b33d1aa6653dd1e00"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/api/utilities.py",
+        "b2cfa60a60d48dd7c2cc05fbc7134f7dbfdda4862df6ae18bfdba92d71a17a6a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/availability.py",
+        "b3cc3fa432103464fc8eaf0b69af56dcdac2a3c8031357a7e7fe03e542eeecd7"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/cli.py",
+        "496f5e07120564eaa76cd004c3023af4e286a4891e943f1ca2e4663568294d16"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/preferences/__init__.py",
+        "0f10381aba4230b87622918d9ac88c009b95dcc7b5c57e663439314d4bc02485"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/preferences/client.py",
+        "bad32a6ee42908bfe36e092971149777797cd148ebd0a6c3e80ecd6b85d51305"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/preferences/extensions.py",
+        "5293cb6c401238a72d562c0bd33a999766aa0ea0d0cafeb1d4080e470e0c7e3a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/preferences/models.py",
+        "e533369c74de0c6cae42d528817ad59d53533df9c5bc8ee1639496964aa46e9f"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/preferences/schema.py",
+        "2978537edf49565d2067ac0ba1e1052e4275497ff3a7c8f2e4281a70d871d56f"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/__init__.py",
+        "662ba6cf812ae2fdc87da8937d3ef1ea007dad28a53e20426650b534aa646a8a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/api/__init__.py",
+        "83ac0f2574d2e20f089d1e73075feb8972e949a261acfb77046a52fbfd5115ff"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/api/errors.py",
+        "a7271660c553bb09b3649856a262f70225d972e057a5f6aa379b633906fd176f"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/api/models.py",
+        "35e2edf57d5f6b9867f6fdbddb7795377d6f9292df2448c1a505c65067cdfe13"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/api/provider_api.py",
+        "9669b62626b6f9b80e11360bc027968347de5a1bf97ec9431361bb307cefadfd"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/api/streams.py",
+        "2a3c99e9215c688d99f134beaf6edf054a581559c59f49e3c478ec88a2e41b95"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/guarded.py",
+        "4316d548d8dbff7c40985703afd294b64aac1fd763361efd1324e994ea78bcc4"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/http.py",
+        "5a1c3238799d227042f826c9d9d9f62dfe19c9e54e9dc4e05df3c106597e5688"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/index.py",
+        "acb36b467f3d72aa72d074265965e61e0a13bf10e3f6b9cd923629e32493c80f"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/json_values.py",
+        "217b43d05f5bfdd7edf585487e222334a08c0fa56302154e3a257916799af223"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/paging.py",
+        "4b8ff92b9de678237ba0ee8e81ddae2593890ce77cb0049169018e76d5cef4d5"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/plugin.py",
+        "3d0a2307174c7c630ff4888cd0440eb6516efa1205f651e40e475f9c33e44039"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/registry.py",
+        "7d25e2442be72cf8a8a0afc313e1c685f84be210731cdc34f2e7e1ffbab08951"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/remote.py",
+        "503b4829c710170b39e0c55e6d1706c0ecc784e65e40abfa37e6241bb197a3ab"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/serialization.py",
+        "79cf92963d0842c40555684117ce7107f28117ea0716d0a2795a0c0d39b51e35"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/providers/snapshot.py",
+        "b6fc8cc86f3841f6cc0770158291a924f77776d6454ef72575b3fdbb392fe079"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/registry/__init__.py",
+        "cf1613f7a7983cbcc8891326365157277445938f02153041650c014ef1f587fa"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/registry/extensions.py",
+        "3a16bef4e59159ee3661bbcd505e4ef13d872533b4ab5ff7889a87aeb14658a2"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/registry/models.py",
+        "2142a62700d7607a807bfc3cf3ec99e6e3e359461b3f3b959978c2c41bbfef64"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/registry/packages.py",
+        "0ff2429109f5e3b10e8b5b107180fcb8c21eba589b79fb3fae3c15c8264e96ac"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/registry/registry.py",
+        "7ee710ce993c31dd3ceb87bf304cb3cdf0bf104ebe0d28abaaecf88cdeee788a"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/registry/resources.py",
+        "faf7bf65fd54e5981d79cbcbbad75520dd4599350f560d3c66a664b751b5bfff"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/secret_references.py",
+        "386891cc2a5810a5f7fb8859fb658f17aaf85fc84dc336818da771e8c1a2a44b"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/storage/__init__.py",
+        "4e534625e63eb85222a12279770d4734ef8af6de26abb56eaa4dd46a0b9bba5e"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/storage/constants.py",
+        "0aaf2f7a17403a32601de1e36afb0c0f87c0d2b99f18830fc0db1055f2d0dd1b"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/storage/driver.py",
+        "ea19aacd19b503984ea71e3b780f6c012a804d3bf7e9ba69563496808aea11f9"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/storage/streams.py",
+        "15ffbb7cac3e08c3ba4a3d897a349f1d88f06ca9d90b0a9813ae7d4f3d7150ce"
+      ],
+      [
+        "src/LiuXin_alpha_plugins/storage/validation.py",
+        "2263caa4a0cbe90437827a75ef8a6e68e2e42cd47ab1192ead7934310f79d5a1"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/__init__.py",
+        "a9c4dd43968a8884c2d698ed33ae8d31f5a0e63fd71c27fe596f65f8edf13952"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/contract_application.py",
+        "fc48614c7f39bb62c2a4fe967da2ac171ba3d8324b6af60b39ba377576d34b79"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/contract_archives.py",
+        "6e6bbc4b17a2d102173395a375d00d8c5478173613882b3f0ebdffd5d1af6065"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/contract_cache.py",
+        "84739b8bd3190fcdc80fa23db947f8b10a9c8fe3200da89ed75126f8b65ccf0a"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/contract_cache_children.py",
+        "5152fdbe0225fbdd0ffd74076beadc6d2d3369f0986b8b19a32d6730be5d4bb2"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/contract_conversion.py",
+        "c4e52a062fc5947af69381d94fe294f4b8a8fdd59c49c9ee809682403b4429e3"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/contract_retired.py",
+        "9ae75de098a57512a14f536978390c74c18f047e927992315031bb80e02a48f9"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/contract_standardization.py",
+        "663e653a2c6e29b74e2f8f64d9d31415f3150ba9fed25e71bf74c3cba2867848"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/contract_ui.py",
+        "e8263c41b703b330e1eff1d54333581d3810aa9ec651a1f619c2295957a8a15e"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/contract_walkthrough.py",
+        "0237fc0683dedf47337105412f7b47e76b9cba61495e705c639edc6f6d8fd5e5"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/family_examples.py",
+        "c0426a3ebb9dc60e55fa2ee26a9ae35928ad913733c7f2d385704abb0c8aaef5"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/storage.py",
+        "2540241950d369028a9f5a660a69b6facda13795210c9f37847dbbac5f63c2ef"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/tier_conversion.py",
+        "ec0f253966533b751a9185d8a1908509079b33410ded6cd0d2080f16cf2474a0"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/tier_database_output.py",
+        "8b86c0a1fceac8d86046eb2e77e9a54f0a1081edeb30993d4dd393edcbb8aff7"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/tier_devices.py",
+        "459f68c95c5a8cafa13530c9fbc83ba4f1a7ee57241fa674988b1ef55b99b253"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/tier_execution.py",
+        "395b17373763abb0432d82660c10b27600345424afebd186222bc7a0017c2ae6"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/tier_library.py",
+        "53aab46daa633f364b85a9cd8a811f6b8e0f982a3776872845e1a8ab038d0af5"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/tier_sources.py",
+        "a04e6aa30814865574aa03b478270923b0180de6dd202dbb9979442a756a7ee8"
+      ],
+      [
+        "examples/contracts/src/liuxin_api_example/tier_ui.py",
+        "b1488a154a3110418c3aa551aa4a919a0c664d68587e36ae9939f058b5110ec5"
+      ]
+    ]
+  },
+  "validation": {
+    "pytest": {
+      "distinct_tests_passed": 285,
+      "baseline": {
+        "passed": 275,
+        "errors": 10,
+        "cause": "Loopback socket fixture setup rejected by sandbox (PermissionError)"
+      },
+      "http_rerun": {
+        "passed": 17,
+        "overlap_with_baseline_passes": 7,
+        "scope": "tests/test_http.py; local loopback sockets permitted",
+        "seconds": 5.52
+      },
+      "code_failures_remaining": 0
+    },
+    "ruff": "passed with --no-cache; initial cache write rejected by read-only checkout",
+    "ruff_format": {
+      "status": "passed",
+      "files": 199
+    },
+    "basedpyright": {
+      "errors": 0,
+      "warnings": 0,
+      "notes": 0
+    },
+    "boundaries": {
+      "modules": 139,
+      "application_dependency_detected": false
+    },
+    "contract_coverage": {
+      "families": 27,
+      "source_bindings": 30,
+      "host_imported": false
+    }
+  },
+  "focused_probes": {
+    "source_query_borrows_mutable_identifiers": true,
+    "source_match_accepts_nonfinite_rank": true,
+    "cyclic_metadata_error": "RecursionError",
+    "host_hook_chain": {
+      "source_sha256": "108ef5d26ccd791c625f9f786ef183c966e4744cb2aeb4b7f3be81ea3aae36ca",
+      "calls": [
+        [
+          "first",
+          "original.txt"
+        ],
+        [
+          "second",
+          "original.txt"
+        ]
+      ],
+      "result": "original.txt.second",
+      "second_consumes_first_output": false
+    },
+    "host_jpeg_marker": {
+      "source_sha256": "bb869549030a8aa05f09844262cebb707d53371e795de86facad59e8e956a251",
+      "error": "TypeError",
+      "message": "ord() expected string of length 1, but int found"
+    }
+  },
+  "focused_probe_scope": "SDK values from matching installed distribution; host functions extracted from current source AST and executed with isolated dependencies, not end-to-end dispatch or cover admission.",
+  "reproductions": {
+    "source_query": "Construct SourceQuery(None, (), ids), then change ids[scheme]; query.identifiers observes the change.",
+    "source_match": "SourceMatch(\"example\", float(\"nan\"), \"source\") constructs successfully.",
+    "cyclic_metadata": "cycle=[]; cycle.append(cycle); CalibreFields({\"example\": cycle}) raises RecursionError.",
+    "hook_chain": "Two hooks return source + their suffix; both receive original.txt and result is original.txt.second.",
+    "jpeg_marker": "jpeg_dimensions(BytesIO(bytes.fromhex(\"ffd8ffc000110800020003\"))) raises TypeError at ord(marker[0])."
+  },
+  "prior_port_evidence": {
+    "evidence": "../../../LiuXin-alpha-calibre-plugin-ports/dev-docs/validation/2026-12-10-session.json",
+    "subsets": 49,
+    "distributions": 52,
+    "offline_tests": 1331,
+    "rerun_during_this_review": false
+  },
+  "source_live_evidence": {
+    "new_probes_during_review": false,
+    "scope": "Twenty additional source ports from earlier session",
+    "passed_samples": 8,
+    "failed_samples": 10,
+    "untested": 2
+  },
+  "runtime_files_changed": false,
+  "publication_attempted": false,
+  "commits_created": false,
+  "validation_commands": [
+    "python -B -m pytest -q -o cache_dir=/tmp/liuxin-sdk-review-pytest-cache",
+    "python -B -m pytest -q tests/test_http.py -o cache_dir=/tmp/liuxin-sdk-review-http-cache",
+    "ruff check --no-cache .",
+    "ruff format --check --no-cache .",
+    "basedpyright",
+    "python -B scripts/check_boundaries.py",
+    "python -B scripts/check_contract_coverage.py --host ../LiuXin-alpha"
+  ]
+}

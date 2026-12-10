@@ -114,5 +114,9 @@ Contract revision 3 covers all six plugin tiers and database output with offline
 examples. New contracts are not host integration or completed plugin ports.
 See the [capability tier guide](docs/plugin-tiers.md).
 
+The [review after 49 ported subsets](docs/reviews/2026-12-10-porting-feedback.md)
+records current SDK gaps, host fixes and a staged improvement proposal. It does not
+change API guarantees or promote experimental families to production support.
+
 The former staging namespace has been removed. See the
 [domain import migration](docs/api-migration.md) before updating an existing integration.
