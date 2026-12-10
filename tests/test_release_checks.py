@@ -70,7 +70,7 @@ def artifacts(tmp_path):
             and (
                 name.endswith(".py")
                 or name.endswith("/py.typed")
-                or name == "src/LiuXin_alpha_plugins/api/drafts/coverage.json"
+                or name == "src/LiuXin_alpha_plugins/api/coverage.json"
             )
         }
         wheel[stem + ".dist-info/METADATA"] = metadata
@@ -282,8 +282,8 @@ def test_partial_upload_must_finish_before_verification(index, tmp_path):
 
 
 @pytest.mark.parametrize("remove", [False, True])
-def test_draft_inventory_is_required_and_matches_source(artifacts, remove):
-    name = "LiuXin_alpha_plugins/api/drafts/coverage.json"
+def test_contract_inventory_is_required_and_matches_source(artifacts, remove):
+    name = "LiuXin_alpha_plugins/api/coverage.json"
 
     def change(wheel):
         if remove:
@@ -293,3 +293,17 @@ def test_draft_inventory_is_required_and_matches_source(artifacts, remove):
 
     with pytest.raises(ValueError, match="differ|mismatch"):
         checks.verify_artifacts(artifacts(wheel_change=change), "0.1.0")
+
+
+@pytest.mark.parametrize("location", ["wheel", "source"])
+def test_removed_draft_namespace_is_rejected_in_artifacts(artifacts, location):
+    """Reject stale modules even when a local build directory preserves them."""
+
+    def add_stale(files):
+        """Add a removed namespace member to the selected artifact."""
+        prefix = "src/" if location == "source" else ""
+        files[prefix + "LiuXin_alpha_plugins/api/drafts/__init__.py"] = b""
+
+    arguments = {"wheel_change" if location == "wheel" else "source_change": add_stale}
+    with pytest.raises(ValueError, match="removed api.drafts"):
+        checks.verify_artifacts(artifacts(**arguments), "0.1.0")

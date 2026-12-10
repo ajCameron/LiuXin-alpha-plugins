@@ -57,9 +57,9 @@ See the [API catalogue](docs/api.md) for storage, database, format, maintenance,
 terminal, job, discovery and shared authoring contracts, with explicit host
 ownership and registration requirements.
 
-Drafts for the remaining plugin families are listed in the [draft coverage guide](docs/drafts.md).
-Each of the 24 families has [member docstrings, a focused guide and a runnable example](docs/drafts.md#family-guides-and-runnable-examples).
-**Draft coverage is not working host support.** `api.drafts` may change within
+Contracts for the remaining plugin families are listed in the [contract coverage guide](docs/contracts.md).
+Each of the 27 families has [member docstrings, a focused guide and a runnable example](docs/contracts.md#family-guides-and-runnable-examples).
+**Contract coverage is not working host support.** Experimental families may change within
 0.2.x; unavailable and retired families remain unavailable or retired.
 
 ## Compatibility and status
@@ -107,3 +107,12 @@ The code was extracted from LiuXin-alpha. See
 [COPYRIGHT](https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/COPYRIGHT), and
 [LICENSES](https://github.com/ajCameron/LiuXin-alpha-plugins/tree/main/LICENSES)
 for the existing GPL-3.0-only licensing and retained attribution.
+
+## Experimental capability tiers
+
+Contract revision 3 covers all six plugin tiers and database output with offline
+examples. New contracts are not host integration or completed plugin ports.
+See the [capability tier guide](docs/plugin-tiers.md).
+
+The former staging namespace has been removed. See the
+[domain import migration](docs/api-migration.md) before updating an existing integration.

@@ -29,6 +29,15 @@ implementations may declare additional dependencies, including LiuXin-alpha.
 | `api.discovery` | `DiscoverySourceAPI` and log, discovery and observation callbacks | Explicit source injection into the existing discovery/ingestion pipeline |
 | `api.preferences` | Preference declarations, scopes, snapshots, captured/live clients and errors | Host-injected preference services, with the existing capture and persistence rules |
 | `api.extensions` | Extension points/bindings, passive manifest validation and preference declarations | Existing `liuxin.extensions` manifests; surface owners validate and execute their own contracts |
+| `api.application`, `api.execution` | Lifecycle/resources/settings and invocation services | Experimental author hooks; nominal ZIP admission and lifetime remain host-owned |
+| `api.file_hooks`, `api.metadata_sources` | File processing and metadata source/transport/cache contracts | Experimental; retained legacy hosts need adapters for the new contexts |
+| `api.conversion` | Inherited conversion callbacks, options/profiles and execution context | Experimental; distinct from the existing native `api.formats` capabilities |
+| `api.library` | Typed reads, mutations, job submission and headless operations | Experimental; Core adapters are not implemented |
+| `api.application_ui`, `api.editor`, `api.shops` | Actions/preferences, document edits and ebook-shop operations | Experimental; GUI/editor/shop hosts are not supplied |
+| `api.devices` | Discovery/session inventory and optional transfer/synchronisation | Experimental; hardware integrations remain unavailable |
+| `api.database.output` | `DBOutputPlugin`, dump source/iterator and output records | Experimental; live snapshots and publication remain unimplemented |
+| `api.caches`, `api.archives`, `api.standardization`, `api.utilities`, `api.catalogues` | Cache/archive/selector/utility/catalogue authoring boundaries | Experimental; see per-family integration status |
+| `api.legacy` | Retired migration-only interfaces and guidance | Retired families remain retired; no execution host is restored |
 
 The rows describing explicit registration do **not** gain installed-package
 discovery in this change. Installing a wheel alone does not activate those
@@ -132,7 +141,20 @@ explicitly an abstract template; real driver compatibility is exercised by the
 coordinated application's SQLite/PostgreSQL contract suites.
 
 The remaining cache, inherited application, native utility and inactive families
-have [experimental draft contracts](drafts.md) under `api.drafts`. They are not
-host-integrated or covered by the normal compatibility promise. Retired and
+have [experimental contracts](contracts.md) in their domain modules under `api`.
+Their maturity and host integration are recorded per family in `api/coverage.json`;
+moving imports does not grant a new stability promise or host implementation. Retired and
 unavailable families remain retired or unavailable. Application assembly,
 installation, persistence, rendering and execution stay in LiuXin-alpha.
+
+## Experimental capability tiers
+
+Contract revision 3 covers all six plugin tiers and database output with offline
+examples. New contracts are not host integration or completed plugin ports.
+See the [capability tier guide](plugin-tiers.md).
+
+## Import migration
+
+The unreleased 0.2.0 API now uses domain modules. See the
+[complete old-to-new import map](api-migration.md). The former staging namespace
+has been removed, with no compatibility aliases.

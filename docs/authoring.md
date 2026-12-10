@@ -58,7 +58,7 @@ assembly, rendering, and the built-in manual remain application responsibilities
 ## Python docstrings
 
 Use **reStructuredText** for Python docstrings throughout this SDK, including
-draft contracts, examples and support code. This follows LiuXin-alpha's Python
+experimental contracts, examples and support code. This follows LiuXin-alpha's Python
 docstring convention. The README and documentation pages continue to use Markdown.
 
 - Put opening and closing triple quotes on their own lines for multiline
@@ -99,8 +99,8 @@ def label(value: str, *, prefix: str = "Book") -> str:
 
 The test suite parses existing SDK, example, script and test docstrings as
 reStructuredText and rejects malformed markup, incompatible sections and empty
-fields. It also checks that every draft hook documents its parameters and result,
-and every draft dataclass documents its declared attributes. Sphinx Python
+fields. It also checks that every experimental hook documents its parameters and result,
+and every experimental dataclass documents its declared attributes. Sphinx Python
 references are accepted syntactically; reference targets are not resolved by this
 check. Docutils is a test dependency only; the SDK still has no runtime dependencies.
 
@@ -116,8 +116,8 @@ range together; there is no lowercase alias. Supported public imports and
 documented contracts remain compatible throughout `0.2.x`. Later breaking public
 changes require `0.3.0` and migration notes in the
 [changelog](../CHANGELOG.md). Private internals are outside this guarantee.
-**Exception:** `api.drafts` contains design proposals that may change within
-0.2.x and have no host integration guarantee. See the [draft coverage guide](drafts.md).
+**Exception:** `api` contains design proposals that may change within
+0.2.x and have no host integration guarantee. See the [contract coverage guide](contracts.md).
 The [release guide](releases.md) describes validation and publication.
 
 SDK 0.2.0 preserves existing Provider API versions, entry-point groups, manifest

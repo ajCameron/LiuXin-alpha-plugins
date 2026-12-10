@@ -2,6 +2,7 @@
 
 import ast
 import io
+import json
 import re
 from importlib.resources import files
 from pathlib import Path
@@ -91,8 +92,15 @@ def test_existing_docstrings_use_restructuredtext(directory):
     assert errors == []
 
 
-def test_draft_fields_match_signatures_and_declaration_attributes():
-    for source in sorted((SDK / "api/drafts").glob("*.py")):
+def test_contract_fields_match_signatures_and_declaration_attributes():
+    inventory = json.loads((SDK / "api/coverage.json").read_text())
+    modules = {
+        target.rsplit(".", 1)[0]
+        for row in inventory["families"]
+        for target in row["contracts"]
+    }
+    for module in sorted(modules):
+        source = SDK.parent.joinpath(*module.split(".")).with_suffix(".py")
         for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
             if not isinstance(
                 node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)

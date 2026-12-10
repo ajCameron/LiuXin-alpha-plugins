@@ -5,4 +5,6 @@ PRE-ALPHA: contracts may change between minor releases. Import a domain explicit
 this namespace does not discover plugins, import hosts, or acquire resources.
 """
 
-__all__: list[str] = []
+CONTRACT_REVISION = 3
+
+__all__ = ["CONTRACT_REVISION"]

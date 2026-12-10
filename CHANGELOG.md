@@ -9,6 +9,23 @@
 
 ## 0.2.0 — unreleased
 
+### Domain API organization
+
+Removed `api.drafts` and moved all 17 modules to their domain locations, including
+`api.database.output` and `api.legacy`. Updated examples, guides, packaging and
+source audits; contract revision 3 records the canonical paths and explicit
+experimental status. This is an import-path change with no compatibility aliases.
+Callback signatures and host support are unchanged. See the
+[import migration](docs/api-migration.md).
+
+
+### Experimental tier contracts
+
+- Add draft revision 2 service contracts for all six plugin tiers and database
+  output, preserving existing imports and host-derived signatures.
+- Add offline examples and failure-path tests, RST docstrings and tier guides.
+- No new host integrations, plugin ports, release or publication.
+
 ### reStructuredText docstrings
 
 Adopted LiuXin-alpha's reStructuredText convention across existing Python
@@ -33,7 +50,7 @@ cache backends, inherited application/GUI/format hooks, native utilities and
 retired/unavailable families. Includes standalone examples and an AST source
 audit. These are proposals without automatic host integration or a 0.2.x
 compatibility promise. Retired and missing hosts remain inactive.
-See [scope, differences and promotion gates](docs/drafts.md).
+See [scope, differences and promotion gates](docs/contracts.md).
 
 ### Shared authoring API
 

@@ -1,4 +1,6 @@
-"""Retain bounded, safe observations without importing or probing plugin code."""
+"""
+Retain bounded, safe observations without importing or probing plugin code.
+"""
 
 from dataclasses import dataclass
 from threading import RLock
@@ -7,7 +9,9 @@ from typing import Literal
 
 @dataclass(frozen=True, slots=True)
 class PluginObservation:
-    """Separate discovery, initialization and cleanup evidence for one identity."""
+    """
+    Separate discovery, initialization and cleanup evidence for one identity.
+    """
 
     identity: str
     phase: Literal["discovery", "initialization", "shutdown"]

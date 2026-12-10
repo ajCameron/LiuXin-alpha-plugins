@@ -113,9 +113,9 @@ def verify_artifacts(directory: Path, version: str) -> dict[str, str]:
         "CHANGELOG.md",
         "docs/authoring.md",
         "docs/releases.md",
-        "docs/drafts.md",
-        "scripts/check_draft_coverage.py",
-        "src/LiuXin_alpha_plugins/api/drafts/coverage.json",
+        "docs/contracts.md",
+        "scripts/check_contract_coverage.py",
+        "src/LiuXin_alpha_plugins/api/coverage.json",
         "scripts/check_boundaries.py",
         "scripts/release_checks.py",
         "scripts/test_artifacts.py",
@@ -133,6 +133,12 @@ def verify_artifacts(directory: Path, version: str) -> dict[str, str]:
         not any(name.startswith("src/liuxin_alpha_plugins/") for name in source),
         "Source distribution contains the retired lowercase SDK namespace",
     )
+    require(
+        not any(
+            name.startswith("src/LiuXin_alpha_plugins/api/drafts/") for name in source
+        ),
+        "Source distribution contains the removed api.drafts namespace",
+    )
     project = tomllib.loads(source["pyproject.toml"].decode())["project"]
     require(project["version"] == version, "Wrong source version")
     require(project["dependencies"] == [], "Source has runtime dependencies")
@@ -145,6 +151,12 @@ def verify_artifacts(directory: Path, version: str) -> dict[str, str]:
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
         require(len(names) == len(set(names)), "Duplicate wheel members")
+        require(
+            not any(
+                name.startswith("LiuXin_alpha_plugins/api/drafts/") for name in names
+            ),
+            "Wheel contains the removed api.drafts namespace",
+        )
         info = stem + ".dist-info/"
         check_metadata(archive.read(info + "METADATA"), version)
         package = {
@@ -154,7 +166,7 @@ def verify_artifacts(directory: Path, version: str) -> dict[str, str]:
             and (
                 name.endswith(".py")
                 or name.endswith("/py.typed")
-                or name == "src/LiuXin_alpha_plugins/api/drafts/coverage.json"
+                or name == "src/LiuXin_alpha_plugins/api/coverage.json"
             )
         }
         require(

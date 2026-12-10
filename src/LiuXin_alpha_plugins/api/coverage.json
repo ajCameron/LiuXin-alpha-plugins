@@ -1,0 +1,774 @@
+{
+  "contract_revision": 3,
+  "host_revision": "fe82fe40",
+  "families": [
+    {
+      "id": "cache-backends",
+      "host_status": "active",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.caches.StorageCache",
+        "LiuXin_alpha_plugins.api.caches.CacheFactory",
+        "LiuXin_alpha_plugins.api.caches.CacheCapabilities",
+        "LiuXin_alpha_plugins.api.caches.CacheRegistration",
+        "LiuXin_alpha_plugins.api.caches.CacheTable",
+        "LiuXin_alpha_plugins.api.caches.MainTable",
+        "LiuXin_alpha_plugins.api.caches.CacheField",
+        "LiuXin_alpha_plugins.api.caches.LinkTable"
+      ],
+      "source": "src/LiuXin_alpha/caches/cache_plugins/registry.py",
+      "guide": "docs/contracts/caches.md#cache-backends",
+      "example": "liuxin_api_example.contract_walkthrough:cache_backends",
+      "integration_requirements": "Adapt the three builtin backends; verify child cardinalities, reload/invalidation and borrowed database ownership."
+    },
+    {
+      "id": "application-lifecycle",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.application.ApplicationPlugin",
+        "LiuXin_alpha_plugins.api.application.ApplicationPluginDeclaration",
+        "LiuXin_alpha_plugins.api.application.PluginResources",
+        "LiuXin_alpha_plugins.api.application.PluginSettings"
+      ],
+      "source": "src/LiuXin_alpha/plugins/base.py",
+      "guide": "docs/contracts/application.md#application-lifecycle",
+      "example": "liuxin_api_example.contract_walkthrough:application_lifecycle",
+      "integration_requirements": "Bridge the native plugin base without copying its ZIP loader, locks, retirement or preference runtime."
+    },
+    {
+      "id": "file-type-hooks",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.file_hooks.FileTypePlugin",
+        "LiuXin_alpha_plugins.api.file_hooks.FileHookDeclaration",
+        "LiuXin_alpha_plugins.api.file_hooks.FileProcessResult",
+        "LiuXin_alpha_plugins.api.file_hooks.FileProcessor"
+      ],
+      "source": "src/LiuXin_alpha/plugins/file_types.py",
+      "guide": "docs/contracts/file_hooks.md#file-type-hooks",
+      "example": "liuxin_api_example.contract_walkthrough:file_type_hooks",
+      "design_revision": 2,
+      "integration_requirements": "Verify import/preprocess/postprocess scheduling and replacement file ownership."
+    },
+    {
+      "id": "legacy-metadata-readers",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.file_hooks.MetadataReader",
+        "LiuXin_alpha_plugins.api.file_hooks.LXMetadataReader"
+      ],
+      "source": "src/LiuXin_alpha/plugins/file_types.py",
+      "guide": "docs/contracts/file_hooks.md#legacy-metadata-readers",
+      "example": "liuxin_api_example.contract_walkthrough:legacy_metadata_readers",
+      "integration_requirements": "Bridge stream/path ownership and specialize the actual metadata model."
+    },
+    {
+      "id": "legacy-metadata-writers",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.file_hooks.MetadataWriter"
+      ],
+      "source": "src/LiuXin_alpha/plugins/file_types.py",
+      "guide": "docs/contracts/file_hooks.md#legacy-metadata-writers",
+      "example": "liuxin_api_example.contract_walkthrough:legacy_metadata_writers",
+      "integration_requirements": "Specify write failure and backup policy; prefer api.formats for new readers/writers."
+    },
+    {
+      "id": "metadata-synthesis",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.file_hooks.MetadataTransform"
+      ],
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "guide": "docs/contracts/file_hooks.md#metadata-synthesis",
+      "example": "liuxin_api_example.contract_walkthrough:metadata_synthesis",
+      "integration_requirements": "Bridge target-class dispatch and the private legacy transform hook."
+    },
+    {
+      "id": "web-metadata-sources",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.metadata_sources.MetadataSource",
+        "LiuXin_alpha_plugins.api.metadata_sources.SourceOption",
+        "LiuXin_alpha_plugins.api.metadata_sources.ResultQueue",
+        "LiuXin_alpha_plugins.api.metadata_sources.Cancellation",
+        "LiuXin_alpha_plugins.api.metadata_sources.SourceLog",
+        "LiuXin_alpha_plugins.api.metadata_sources.SourceQuery",
+        "LiuXin_alpha_plugins.api.metadata_sources.SourceMatch",
+        "LiuXin_alpha_plugins.api.metadata_sources.SourceResponse",
+        "LiuXin_alpha_plugins.api.metadata_sources.SourceTransport",
+        "LiuXin_alpha_plugins.api.metadata_sources.SourceCache",
+        "LiuXin_alpha_plugins.api.metadata_sources.SourceContext",
+        "LiuXin_alpha_plugins.api.metadata_sources.ContextMetadataSource"
+      ],
+      "source": "src/LiuXin_alpha/metadata/web_sources/base.py",
+      "guide": "docs/contracts/metadata_sources.md#web-metadata-sources",
+      "example": "liuxin_api_example.contract_walkthrough:web_metadata_sources",
+      "design_revision": 2,
+      "integration_requirements": "Verify queues, timeout/cancellation, ranking, options and host browser/cache adapters."
+    },
+    {
+      "id": "archives",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.archives.Archive",
+        "LiuXin_alpha_plugins.api.archives.ArchiveMember",
+        "LiuXin_alpha_plugins.api.archives.ArchiveFactory",
+        "LiuXin_alpha_plugins.api.archives.ArchiveDeclaration"
+      ],
+      "source": "src/LiuXin_alpha/plugins/archives.py",
+      "guide": "docs/contracts/archives.md#archives",
+      "example": "liuxin_api_example.contract_walkthrough:archives",
+      "integration_requirements": "Resolve positional order/password differences; test traversal, links, limits and overwrite policy in the host."
+    },
+    {
+      "id": "legacy-input-conversion",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.conversion.InputConversion",
+        "LiuXin_alpha_plugins.api.conversion.ConversionConfiguration",
+        "LiuXin_alpha_plugins.api.conversion.ConversionOption",
+        "LiuXin_alpha_plugins.api.conversion.InputConversionDeclaration",
+        "LiuXin_alpha_plugins.api.conversion.ConversionExecutionContext",
+        "LiuXin_alpha_plugins.api.conversion.ConversionResolver"
+      ],
+      "source": "src/LiuXin_alpha/file_formats/conversion/plugin.py",
+      "guide": "docs/contracts/conversion.md#legacy-input-conversion",
+      "example": "liuxin_api_example.contract_walkthrough:legacy_input_conversion",
+      "design_revision": 2,
+      "integration_requirements": "Bridge legacy __call__ workspace execution and options; verify OEB/path and stream lifetimes."
+    },
+    {
+      "id": "legacy-output-conversion",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.conversion.OutputConversion",
+        "LiuXin_alpha_plugins.api.conversion.OutputConversionDeclaration"
+      ],
+      "source": "src/LiuXin_alpha/file_formats/conversion/plugin.py",
+      "guide": "docs/contracts/conversion.md#legacy-output-conversion",
+      "example": "liuxin_api_example.contract_walkthrough:legacy_output_conversion",
+      "integration_requirements": "Bridge the conversion pipeline and verify output errors; prefer modern api.formats for new capabilities."
+    },
+    {
+      "id": "conversion-profiles",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.conversion.InputProfile",
+        "LiuXin_alpha_plugins.api.conversion.OutputProfile"
+      ],
+      "source": "src/LiuXin_alpha/file_formats/conversion/profiles.py",
+      "guide": "docs/contracts/conversion.md#conversion-profiles",
+      "example": "liuxin_api_example.contract_walkthrough:conversion_profiles",
+      "integration_requirements": "Adapt pre-initialization profile data to the host-mutated font-size tables and CSS modules."
+    },
+    {
+      "id": "interface-actions",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.application_ui.InterfaceAction",
+        "LiuXin_alpha_plugins.api.application_ui.ActionDeclaration",
+        "LiuXin_alpha_plugins.api.application_ui.ActionRegistration",
+        "LiuXin_alpha_plugins.api.application_ui.ActionContext",
+        "LiuXin_alpha_plugins.api.application_ui.ExecutableAction"
+      ],
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "guide": "docs/contracts/application_ui.md#interface-actions",
+      "example": "liuxin_api_example.contract_walkthrough:interface_actions",
+      "design_revision": 2,
+      "integration_requirements": "Supply and test an owning GUI host and action disposal."
+    },
+    {
+      "id": "preferences-pages",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.application_ui.PreferencesPage",
+        "LiuXin_alpha_plugins.api.application_ui.PreferencesSession"
+      ],
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "guide": "docs/contracts/application_ui.md#preferences-pages",
+      "example": "liuxin_api_example.contract_walkthrough:preferences_pages",
+      "integration_requirements": "Supply and test page routing, validation and preference persistence in the owning GUI."
+    },
+    {
+      "id": "ebook-store-ui",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.application_ui.EbookStore",
+        "LiuXin_alpha_plugins.api.shops.ShopQuery",
+        "LiuXin_alpha_plugins.api.shops.ShopOffer",
+        "LiuXin_alpha_plugins.api.shops.ShopContext",
+        "LiuXin_alpha_plugins.api.shops.EbookShop"
+      ],
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "guide": "docs/contracts/application_ui.md#ebook-store-ui",
+      "example": "liuxin_api_example.contract_walkthrough:ebook_store_ui",
+      "design_revision": 2,
+      "integration_requirements": "Supply the shop host; this family is unrelated to storage StoreAPI."
+    },
+    {
+      "id": "viewer-plugins",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.application_ui.ViewerPlugin"
+      ],
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "guide": "docs/contracts/application_ui.md#viewer-plugins",
+      "example": "liuxin_api_example.contract_walkthrough:viewer_plugins",
+      "integration_requirements": "Define fonts/JavaScript loading and widget/menu lifetime in the owning viewer."
+    },
+    {
+      "id": "library-closed-hooks",
+      "host_status": "compatibility",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.application_ui.LibraryClosed"
+      ],
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "guide": "docs/contracts/application_ui.md#library-closed-hooks",
+      "example": "liuxin_api_example.contract_walkthrough:library_closed_hooks",
+      "integration_requirements": "Specify callback ordering and which database operations remain valid on close."
+    },
+    {
+      "id": "editor-tools",
+      "host_status": "proposal",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.application_ui.EditorToolDeclaration",
+        "LiuXin_alpha_plugins.api.editor.DocumentEdits",
+        "LiuXin_alpha_plugins.api.editor.DocumentSession",
+        "LiuXin_alpha_plugins.api.editor.EditorContext",
+        "LiuXin_alpha_plugins.api.editor.EditorTool"
+      ],
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "guide": "docs/contracts/application_ui.md#editor-tools",
+      "example": "liuxin_api_example.contract_walkthrough:editor_tools",
+      "design_revision": 2,
+      "integration_requirements": "Implement an editor host and validate document commands, edit-group commit/abort, undo/redo, save and shutdown behaviour."
+    },
+    {
+      "id": "standardization-selectors",
+      "host_status": "fixed-builtin",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.standardization.CreatorStandardizer",
+        "LiuXin_alpha_plugins.api.standardization.TitleFingerprint",
+        "LiuXin_alpha_plugins.api.standardization.NameGenerator"
+      ],
+      "source": "src/LiuXin_alpha/plugins/builtins/standardization.py",
+      "guide": "docs/contracts/standardization.md#standardization-selectors",
+      "example": "liuxin_api_example.contract_walkthrough:standardization_selectors",
+      "integration_requirements": "Add explicit selection/registration policy before allowing replacement of fixed builtins."
+    },
+    {
+      "id": "native-utilities",
+      "host_status": "active",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.utilities.UtilityProbe",
+        "LiuXin_alpha_plugins.api.utilities.UtilityDeclaration",
+        "LiuXin_alpha_plugins.api.utilities.UtilityResolver"
+      ],
+      "source": "src/LiuXin_alpha/utils/plugins/resolver.py",
+      "guide": "docs/contracts/utilities.md#native-utilities",
+      "example": "liuxin_api_example.contract_walkthrough:native_utilities",
+      "integration_requirements": "Verify allowlists, native ABI/export requirements, fallback ordering and machine-specific cache policy."
+    },
+    {
+      "id": "catalog-exporters",
+      "host_status": "unavailable",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.catalogues.CatalogueExporter",
+        "LiuXin_alpha_plugins.api.catalogues.ExportNotification"
+      ],
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "guide": "docs/contracts/catalogues.md#catalog-exporters",
+      "example": "liuxin_api_example.contract_walkthrough:catalog_exporters",
+      "integration_requirements": "Implement a catalogue host, selection schema and exporters before claiming working export support."
+    },
+    {
+      "id": "device-drivers",
+      "host_status": "unavailable",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.devices.DeviceIdentity",
+        "LiuXin_alpha_plugins.api.devices.DeviceCapabilities",
+        "LiuXin_alpha_plugins.api.devices.DeviceDriver",
+        "LiuXin_alpha_plugins.api.devices.DeviceSession",
+        "LiuXin_alpha_plugins.api.devices.DeviceBookReference",
+        "LiuXin_alpha_plugins.api.devices.TransferRequest",
+        "LiuXin_alpha_plugins.api.devices.TransferResult",
+        "LiuXin_alpha_plugins.api.devices.DeviceChangeResult",
+        "LiuXin_alpha_plugins.api.devices.DeviceDisconnected",
+        "LiuXin_alpha_plugins.api.devices.DeviceReader",
+        "LiuXin_alpha_plugins.api.devices.DeviceWriter",
+        "LiuXin_alpha_plugins.api.devices.DeviceDeletion",
+        "LiuXin_alpha_plugins.api.devices.DeviceSynchronisation"
+      ],
+      "source": "src/LiuXin_alpha/plugins/management/legacy_families.json",
+      "guide": "docs/contracts/devices.md#device-drivers",
+      "example": "liuxin_api_example.contract_walkthrough:device_drivers",
+      "design_revision": 2,
+      "integration_requirements": "Implement a device host and transport; test optional transfer/synchronisation capabilities, identity, pairing and resource ownership."
+    },
+    {
+      "id": "folder-store-driver",
+      "host_status": "retired",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.legacy.FolderStoreBridge"
+      ],
+      "source": "src/LiuXin_alpha/plugins/folder_store_driver.py",
+      "guide": "docs/contracts/legacy.md#folder-store-driver",
+      "example": "liuxin_api_example.contract_walkthrough:folder_store_driver",
+      "integration_requirements": "Migrate legacy locations explicitly to api.storage; do not reactivate the old interface."
+    },
+    {
+      "id": "abstract-plugin-api",
+      "host_status": "retired",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.legacy.RetiredPluginMigration",
+        "LiuXin_alpha_plugins.api.legacy.GENERIC_PLUGIN_MIGRATION"
+      ],
+      "source": "src/LiuXin_alpha/plugins/api.py",
+      "guide": "docs/contracts/legacy.md#abstract-plugin-api",
+      "example": "liuxin_api_example.contract_walkthrough:abstract_plugin_api",
+      "integration_requirements": "Use application lifecycle and domain contracts; keep duplicate generic ABCs retired."
+    },
+    {
+      "id": "database-trigger",
+      "host_status": "retired",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.legacy.DatabaseTrigger"
+      ],
+      "source": "src/LiuXin_alpha/plugins/database_trigger.py",
+      "guide": "docs/contracts/legacy.md#database-trigger",
+      "example": "liuxin_api_example.contract_walkthrough:database_trigger",
+      "integration_requirements": "Keep SQL triggers driver-owned; any future dispatch host must define transaction/retry semantics."
+    },
+    {
+      "id": "invocation-services",
+      "origin": "new-design",
+      "host_status": "not-integrated",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.execution.OperationCancelled",
+        "LiuXin_alpha_plugins.api.execution.InvocationContext"
+      ],
+      "source": null,
+      "guide": "docs/contracts/execution.md#invocation-services",
+      "example": "liuxin_api_example.contract_walkthrough:invocation_services",
+      "integration_requirements": "Define host context admission/retirement and adapters for scoped preferences, progress and cancellation."
+    },
+    {
+      "id": "library-operations",
+      "origin": "new-design",
+      "host_status": "not-integrated",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.library.RecordReference",
+        "LiuXin_alpha_plugins.api.library.MutationReceipt",
+        "LiuXin_alpha_plugins.api.library.LibraryRead",
+        "LiuXin_alpha_plugins.api.library.LibraryMutations",
+        "LiuXin_alpha_plugins.api.library.JobSubmission",
+        "LiuXin_alpha_plugins.api.library.LibraryOperationContext",
+        "LiuXin_alpha_plugins.api.library.LibraryOperation"
+      ],
+      "source": null,
+      "guide": "docs/contracts/library.md#library-operations",
+      "example": "liuxin_api_example.contract_walkthrough:library_operations",
+      "integration_requirements": "Adapt typed library reads, explicit mutations and job submissions through Core; validate real port identities and receipts."
+    },
+    {
+      "id": "database-output",
+      "origin": "new-design",
+      "host_status": "not-integrated",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.database.output.DBOutputFormat",
+        "LiuXin_alpha_plugins.api.database.output.DBOutputOptions",
+        "LiuXin_alpha_plugins.api.database.output.DBOutputResult",
+        "LiuXin_alpha_plugins.api.database.output.SQLStatementIterator",
+        "LiuXin_alpha_plugins.api.database.output.DumpSource",
+        "LiuXin_alpha_plugins.api.database.output.DBOutputPlugin"
+      ],
+      "source": null,
+      "guide": "docs/contracts/database_output.md#database-output",
+      "example": "liuxin_api_example.contract_walkthrough:database_output",
+      "integration_requirements": "Implement host snapshot admission, staged publication and SQLite restore tests against real database drivers."
+    }
+  ],
+  "bindings": [
+    {
+      "source": "src/LiuXin_alpha/caches/api/storage_cache_api/storage_cache_api.py",
+      "class": "StorageCacheAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "caches.StorageCache"
+    },
+    {
+      "source": "src/LiuXin_alpha/caches/api/storage_cache_api/storage_tables_api/base_table_api.py",
+      "class": "StorageCacheBaseTableAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "caches.CacheTable"
+    },
+    {
+      "source": "src/LiuXin_alpha/caches/api/storage_cache_api/storage_tables_api/single_table_api.py",
+      "class": "StorageCacheSingleTableAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "caches.MainTable"
+    },
+    {
+      "source": "src/LiuXin_alpha/caches/api/storage_cache_api/storage_fields_api/base_field_api.py",
+      "class": "FieldBasicInterfaceAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "caches.CacheField"
+    },
+    {
+      "source": "src/LiuXin_alpha/caches/api/storage_cache_api/storage_tables_api/link_tables_api/link_table_base_api.py",
+      "class": "StorageCacheLinkTableBaseAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "caches.LinkTable"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/base.py",
+      "class": "Plugin",
+      "attributes": [],
+      "omitted_methods": {
+        "__enter__": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "__exit__": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "command_line_do_user_config": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "config_widget": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "do_user_config": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "is_customizable": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "load_resources": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "operation": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "pyqt5_do_user_config": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "retire": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "save_settings": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
+        "temporary_file": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports."
+      },
+      "contract": "application.ApplicationPlugin"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/base.py",
+      "class": "Plugin",
+      "attributes": [],
+      "omitted_methods": {
+        "__enter__": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "__exit__": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "cli_main": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "command_line_do_user_config": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "config_widget": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "customization_help": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "do_user_config": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "initialize": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "is_customizable": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "pyqt5_do_user_config": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "retire": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "save_settings": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "shutdown": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
+        "temporary_file": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned."
+      },
+      "contract": "application.PluginResources"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/base.py",
+      "class": "Plugin",
+      "attributes": [],
+      "omitted_methods": {
+        "__enter__": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "__exit__": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "cli_main": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "command_line_do_user_config": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "customization_help": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "do_user_config": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "initialize": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "is_customizable": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "load_resources": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "operation": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "pyqt5_do_user_config": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "retire": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "shutdown": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
+        "temporary_file": "Only configuration author callbacks; user interaction and persistence stay host-owned."
+      },
+      "contract": "application.PluginSettings"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/file_types.py",
+      "class": "FileTypePlugin",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "file_hooks.FileTypePlugin"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/file_types.py",
+      "class": "_MetadataReaderPlugin",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "file_hooks.MetadataReader"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/file_types.py",
+      "class": "MetadataWriterPlugin",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "file_hooks.MetadataWriter"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "class": "LXMetadataReaderPlugin",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "file_hooks.LXMetadataReader"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "class": "MDInputTransform",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "file_hooks.MetadataTransform"
+    },
+    {
+      "source": "src/LiuXin_alpha/metadata/web_sources/base.py",
+      "class": "Source",
+      "attributes": [
+        "capabilities",
+        "touched_fields"
+      ],
+      "omitted_methods": {
+        "browser": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "cache_identifier_to_cover_url": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "cache_isbn_to_identifier": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "cached_identifier_to_cover_url": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "cached_isbn_to_identifier": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "clean_downloaded_metadata": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "config_widget": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "customization_help": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "download_image": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "download_multiple_covers": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "dump_caches": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "get_author_tokens": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "get_prefs": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "get_related_isbns": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "get_title_tokens": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "is_configured": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "is_customizable": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "load_caches": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "save_settings": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "split_jobs": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "test_fields": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
+        "user_agent": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned."
+      },
+      "contract": "metadata_sources.MetadataSource"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "class": "Archive",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "archives.Archive"
+    },
+    {
+      "source": "src/LiuXin_alpha/file_formats/conversion/plugin.py",
+      "class": "InputFormatPlugin",
+      "attributes": [],
+      "omitted_methods": {
+        "__call__": "GUI configuration is a separate port; __call__ owns workspace execution in the host.",
+        "gui_configuration_widget": "GUI configuration is a separate port; __call__ owns workspace execution in the host."
+      },
+      "contract": "conversion.InputConversion"
+    },
+    {
+      "source": "src/LiuXin_alpha/file_formats/conversion/plugin.py",
+      "class": "OutputFormatPlugin",
+      "attributes": [],
+      "omitted_methods": {
+        "description": "GUI configuration is a separate port.",
+        "gui_configuration_widget": "GUI configuration is a separate port."
+      },
+      "contract": "conversion.OutputConversion"
+    },
+    {
+      "source": "src/LiuXin_alpha/file_formats/conversion/plugin.py",
+      "class": "InputFormatPlugin",
+      "attributes": [],
+      "omitted_methods": {
+        "__call__": "Only optional GUI author callback.",
+        "convert": "Only optional GUI author callback.",
+        "get_images": "Only optional GUI author callback.",
+        "postprocess_book": "Only optional GUI author callback.",
+        "specialize": "Only optional GUI author callback."
+      },
+      "contract": "conversion.ConversionConfiguration"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "class": "InterfaceActionBase",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "application_ui.InterfaceAction"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "class": "PreferencesPlugin",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "application_ui.PreferencesPage"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "class": "StoreBase",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "application_ui.EbookStore"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "class": "ViewerPlugin",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "application_ui.ViewerPlugin"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "class": "LibraryClosedPlugin",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "application_ui.LibraryClosed"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/contracts.py",
+      "class": "CatalogPlugin",
+      "attributes": [],
+      "omitted_methods": {
+        "get_output_fields": "Search/sort/output-field helpers and initialization remain host-owned; exporter implementations are absent.",
+        "initialize": "Search/sort/output-field helpers and initialization remain host-owned; exporter implementations are absent.",
+        "search_sort_db": "Search/sort/output-field helpers and initialization remain host-owned; exporter implementations are absent."
+      },
+      "contract": "catalogues.CatalogueExporter"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/folder_store_driver.py",
+      "class": "LocationDriver",
+      "attributes": [],
+      "omitted_methods": {
+        "__getitem__": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_add_local_file": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_add_local_folder": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_check_location": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_create_new_folder": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_create_store": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_delete_file": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_delete_folder": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_all_file_properties": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_cf_cache": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_ext": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_file_name": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_folder_name": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_folder_true_names_index": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_nb_cache": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_object_name": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_scratch_folder_copy": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_scratch_self_copy": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_true_file_size": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_true_files": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_true_folder_size": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_true_object_lists": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_true_sub_folder_list": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_get_true_sub_folders": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_move_folder": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_rename_file": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_rename_folder": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_rename_self": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage.",
+        "direct_seek": "Read/identity migration subset only; mutating operations, cache paths and scratch-folder copies must migrate to api.storage."
+      },
+      "contract": "legacy.FolderStoreBridge"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/database_trigger.py",
+      "class": "Trigger",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "legacy.DatabaseTrigger"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/builtins/standardization.py",
+      "class": "CreatorStandardize",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "standardization.CreatorStandardizer"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/builtins/standardization.py",
+      "class": "TitlePhashHandler",
+      "attributes": [],
+      "omitted_methods": {
+        "cand_author_strings": "Internal normalization and candidate helpers stay with the builtin implementation.",
+        "creator_standardize": "Internal normalization and candidate helpers stay with the builtin implementation.",
+        "drop_prefixes_suffixes": "Internal normalization and candidate helpers stay with the builtin implementation.",
+        "normalize_whitespace": "Internal normalization and candidate helpers stay with the builtin implementation.",
+        "scrub_forbidden_character": "Internal normalization and candidate helpers stay with the builtin implementation.",
+        "scrub_little_words": "Internal normalization and candidate helpers stay with the builtin implementation.",
+        "swap_first_last": "Internal normalization and candidate helpers stay with the builtin implementation."
+      },
+      "contract": "standardization.TitleFingerprint"
+    },
+    {
+      "source": "src/LiuXin_alpha/plugins/builtins/standardization.py",
+      "class": "BaseNameGenerator",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "standardization.NameGenerator"
+    },
+    {
+      "source": "src/LiuXin_alpha/utils/plugins/__init__.py",
+      "class": "Plugins",
+      "attributes": [],
+      "omitted_methods": {
+        "plugin_okay": "Mapping lookup only; allowlist, loading, probes and diagnostics stay host-owned."
+      },
+      "contract": "utilities.UtilityResolver"
+    }
+  ],
+  "previous_modules": {
+    "LiuXin_alpha_plugins.api.drafts.shops": "LiuXin_alpha_plugins.api.shops",
+    "LiuXin_alpha_plugins.api.drafts.archives": "LiuXin_alpha_plugins.api.archives",
+    "LiuXin_alpha_plugins.api.drafts.editor": "LiuXin_alpha_plugins.api.editor",
+    "LiuXin_alpha_plugins.api.drafts.database_output": "LiuXin_alpha_plugins.api.database.output",
+    "LiuXin_alpha_plugins.api.drafts.conversion": "LiuXin_alpha_plugins.api.conversion",
+    "LiuXin_alpha_plugins.api.drafts.standardization": "LiuXin_alpha_plugins.api.standardization",
+    "LiuXin_alpha_plugins.api.drafts.file_hooks": "LiuXin_alpha_plugins.api.file_hooks",
+    "LiuXin_alpha_plugins.api.drafts.catalogues": "LiuXin_alpha_plugins.api.catalogues",
+    "LiuXin_alpha_plugins.api.drafts.devices": "LiuXin_alpha_plugins.api.devices",
+    "LiuXin_alpha_plugins.api.drafts.caches": "LiuXin_alpha_plugins.api.caches",
+    "LiuXin_alpha_plugins.api.drafts.utilities": "LiuXin_alpha_plugins.api.utilities",
+    "LiuXin_alpha_plugins.api.drafts.application_ui": "LiuXin_alpha_plugins.api.application_ui",
+    "LiuXin_alpha_plugins.api.drafts.library": "LiuXin_alpha_plugins.api.library",
+    "LiuXin_alpha_plugins.api.drafts.execution": "LiuXin_alpha_plugins.api.execution",
+    "LiuXin_alpha_plugins.api.drafts.application": "LiuXin_alpha_plugins.api.application",
+    "LiuXin_alpha_plugins.api.drafts.retired": "LiuXin_alpha_plugins.api.legacy",
+    "LiuXin_alpha_plugins.api.drafts.metadata_sources": "LiuXin_alpha_plugins.api.metadata_sources"
+  }
+}
