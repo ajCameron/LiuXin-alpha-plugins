@@ -1,4 +1,6 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Shared plugin contract values; no host assembly.
+"""
 
 from __future__ import annotations
 
@@ -7,11 +9,14 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+# Todo: This is NOT a API thing... just have a NotImplementedError instead?
 def _log_exception_message(message: object) -> None:
     if message is not None:
         logger.error("%s", message)
 
 
+
+# Todo: Errggggggghhhhhhhhhh. Seperate Exceptions module? LiuXin_alpha_exceptions? Might be judged. Least bad option.
 class LiuXinException(Exception):
     """
     Base LiuXin exception - should be at the root of every exception.

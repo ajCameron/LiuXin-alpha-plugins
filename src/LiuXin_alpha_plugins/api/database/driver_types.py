@@ -20,6 +20,8 @@ type SQLRow = Sequence[Any] | Mapping[str, Any]
 type SQLDescription = Sequence[SQLDescriptionColumn]
 
 
+# Todo: This... feels badly named? The point of an API is to hold these protocols
+# Todo: Append API to the name of the all the classes here
 class SQLDescriptionColumn(Protocol):
     """
     Index DB-API column facts without requiring sequence inheritance.
@@ -134,6 +136,7 @@ class SQLCursor(Protocol):
         """
         ...
 
+    # Todo: We should be able to do better than Any? If nothing else, SQL primates?
     def fetchone(self) -> Sequence[Any] | None:
         """
         Consume the next row from the current result.
@@ -147,6 +150,7 @@ class SQLCursor(Protocol):
         """
         ...
 
+    # Todo: Likewise as above?
     def fetchmany(self, size: int = 1, /) -> list[Sequence[Any]]:
         """
         Consume at most size rows from the current result.
@@ -162,6 +166,7 @@ class SQLCursor(Protocol):
         """
         ...
 
+    # Todo: Likewise as above?
     def fetchall(self) -> list[Sequence[Any]]:
         """
         Consume all remaining rows, materializing the result in memory.
@@ -186,6 +191,7 @@ class SQLCursor(Protocol):
         """
         ...
 
+    # Todo: This should be throwing back SOMETHING
     def __iter__(self) -> Iterator[Sequence[Any]]:
         """
         Consume remaining rows using the iterator protocol.
