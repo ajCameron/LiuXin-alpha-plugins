@@ -11,7 +11,7 @@ class JobProgressUpdate:
     Partial progress observation supplied by a running job handler.
 
     Example:
-        Exercise JobProgressUpdate through a consuming regression::
+        Exercise JobProgressUpdate through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/jobs/test_jobs_repository.py
     """
