@@ -1,4 +1,4 @@
-# Todo: We need to improve the typing in general in this module - so let's had a db_typing submodule at the top level
+# Todo: We need to improve the typing in general in this module - so let's had a db_typing submodule at the top level ... or not
 
 """
 Define backend-neutral link, identity and migration records for portable macros.
@@ -79,6 +79,7 @@ class LinkValue:
     secondary_id: Any
     link_type: Any = None
     priority: int | float | None = None
+    # Todo: We might have to update it later, but we do currently know all the extra we support... unless we want the user to be able to set more? ... sod. That's a good idea.
     extra: Mapping[str, Any] = field(default_factory=dict)
 
 
@@ -87,10 +88,12 @@ class LinkRow:
     """
     Carry a complete link result with both endpoints and additional columns.
 
-    primary_id and secondary_id identify the relation endpoints. link_type/priority are
-    None when absent from the link shape; extra holds other returned columns,
-    potentially including the link row’s own key. Frozen fields do not make extra deeply
-    immutable.
+    primary_id and secondary_id identify the relation endpoints.
+
+    # Todo: This calls out link_type - at the moment that's just included in extra... may just be priority
+    link_type/priority are None when absent from the link shape; extra holds other returned columns,
+    potentially including the link row’s own key.
+    Frozen fields do not make extra deeply immutable.
 
     Example:
         >>> row = LinkRow(1, 7, link_type="author", extra={"note": "source"})
@@ -98,6 +101,7 @@ class LinkRow:
         'source'
     """
 
+    # Todo: This should not be Any - we know what ids are shaped like
     primary_id: Any
     secondary_id: Any
     link_type: Any = None
@@ -146,6 +150,7 @@ class UnreferencedRowsSpec:
     protected_ids: tuple[Any, ...] = ()
 
 
+# Todo: Not very clear what this is from the doc string
 @dataclass(frozen=True, slots=True)
 class CanonicalIdentity:
     """
@@ -165,6 +170,7 @@ class CanonicalIdentity:
     """
 
     table: str
+    # Todo: Surely we can do better than this...
     row_id: Any
     value_column: str
     canonical_value: Any
