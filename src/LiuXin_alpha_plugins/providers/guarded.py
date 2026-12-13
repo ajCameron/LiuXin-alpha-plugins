@@ -23,6 +23,8 @@ The wrapper also applies the registry's checks to the one provider: page and
 identity validation, sanitized adapter failures and length-checked reads.
 """
 
+__stability__ = "stable"
+
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 

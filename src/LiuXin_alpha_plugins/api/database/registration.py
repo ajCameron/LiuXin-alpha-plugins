@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from dataclasses import dataclass
 
 

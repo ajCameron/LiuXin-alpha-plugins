@@ -1,6 +1,10 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Shared plugin contract values; no host assembly.
+"""
 
 from __future__ import annotations
+
+__stability__ = "stable"
 
 from dataclasses import dataclass
 
@@ -62,9 +66,12 @@ class NormalizedIdentitySpec:
             self.identity_column,
             *self.scope_columns,
         )
+
         if any(not str(value).strip() for value in fields):
             raise ValueError("Normalized identity names cannot be blank.")
+
         if len(set(self.scope_columns)) != len(self.scope_columns):
             raise ValueError("Normalized identity scope columns cannot repeat.")
+
         if self.value_column == self.identity_column:
             raise ValueError("The display and derived identity columns must differ.")

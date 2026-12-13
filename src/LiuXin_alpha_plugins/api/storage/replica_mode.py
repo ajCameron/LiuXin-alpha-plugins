@@ -1,5 +1,7 @@
 """Shared plugin contract values; no host assembly."""
 
+__stability__ = "stable"
+
 from enum import StrEnum
 
 

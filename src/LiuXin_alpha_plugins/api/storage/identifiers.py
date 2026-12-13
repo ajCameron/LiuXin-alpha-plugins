@@ -7,6 +7,8 @@ validate positivity, allocate a row, or check that a repository record exists.
 Owning models and manager operations provide their separate validation rules.
 """
 
+__stability__ = "stable"
+
 from typing import NewType
 
 DigitalAssetID = NewType("DigitalAssetID", int)

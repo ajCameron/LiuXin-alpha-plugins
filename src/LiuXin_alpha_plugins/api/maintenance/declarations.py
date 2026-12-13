@@ -1,5 +1,7 @@
 """Read-only declaration supplied to an admitted maintenance upgrade callback."""
 
+__stability__ = "stable"
+
 from typing import Protocol
 
 from .modes import MaintenanceMode

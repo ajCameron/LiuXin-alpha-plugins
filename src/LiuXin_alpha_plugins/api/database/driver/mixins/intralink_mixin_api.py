@@ -8,6 +8,8 @@ reversed endpoints rather than swapping them.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 from typing import Iterable, Optional, Union
 

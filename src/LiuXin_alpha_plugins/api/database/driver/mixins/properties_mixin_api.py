@@ -9,6 +9,8 @@ case-sensitivity aliases concretely forward to canonical hooks.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Iterator

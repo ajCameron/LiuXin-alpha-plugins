@@ -12,6 +12,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 
 from LiuXin_alpha_plugins.api.storage.models import StoreStatus

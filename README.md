@@ -83,6 +83,7 @@ python -m venv .venv
 .venv/bin/python -m pip install --no-deps ./examples/contracts
 .venv/bin/python -m pytest -q
 .venv/bin/python scripts/check_boundaries.py
+.venv/bin/python scripts/check_stability.py
 .venv/bin/python -m ruff check .
 .venv/bin/python -m ruff format --check .
 .venv/bin/python -m basedpyright
@@ -107,6 +108,13 @@ The code was extracted from LiuXin-alpha. See
 [COPYRIGHT](https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/COPYRIGHT), and
 [LICENSES](https://github.com/ajCameron/LiuXin-alpha-plugins/tree/main/LICENSES)
 for the existing GPL-3.0-only licensing and retained attribution.
+
+## Stability levels
+
+Every module declares `__stability__`: `stable` contracts keep their documented
+behaviour within 0.2.x, `experimental` ones may change, and `retired` ones exist only
+for migration. Check an object with `LiuXin_alpha_plugins.stability.stability_of`.
+See [stability levels](docs/stability.md) for the current assignment.
 
 ## Experimental capability tiers
 

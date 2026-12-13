@@ -12,6 +12,8 @@ Example:
     >>> page = registry.search("local-books", "Austen", limit=20)  # doctest: +SKIP
 """
 
+__stability__ = "stable"
+
 from collections.abc import Callable, Generator, Iterable
 from contextlib import ExitStack, contextmanager
 from types import MappingProxyType

@@ -1,11 +1,21 @@
-"""Declared backend facilities and limits for portable database consumers."""
+"""
+Declared backend facilities and limits for portable database consumers.
+
+Backends are database backends - this allows declaring what features they support.
+"""
+
+__stability__ = "stable"
+
+# Todo: We know we're focussing in on SQL compaitible backends ... so we may be able to do better on this
 
 from dataclasses import dataclass
 from enum import StrEnum
 
 
 class BackendFeature(StrEnum):
-    """Facilities callers may require before starting an operation."""
+    """
+    Facilities callers may require before starting an operation.
+    """
 
     SAVEPOINTS = "savepoints"
     READ_SNAPSHOTS = "read_snapshots"

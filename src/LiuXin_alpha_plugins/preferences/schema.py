@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from collections.abc import Mapping
 from copy import deepcopy
 from typing import Any

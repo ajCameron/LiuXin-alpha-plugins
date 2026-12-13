@@ -21,6 +21,8 @@ not imported when this module is.
 
 from __future__ import annotations
 
+__stability__ = "experimental"
+
 from abc import abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Self, cast

@@ -4,6 +4,8 @@ Validate literal credential references shared by settings and source owners.
 This helper performs no environment lookup, plugin loading or file access.
 """
 
+__stability__ = "stable"
+
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 

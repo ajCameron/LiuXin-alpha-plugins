@@ -1,5 +1,7 @@
 """Migration sketches for retired interfaces; no runtime registers or executes them."""
 
+__stability__ = "retired"
+
 from dataclasses import dataclass
 from os import PathLike
 from typing import BinaryIO, Protocol

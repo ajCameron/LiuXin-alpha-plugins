@@ -10,6 +10,8 @@ implementations where relevant.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 import pathlib
 from collections.abc import Callable, Iterable, Iterator, Mapping

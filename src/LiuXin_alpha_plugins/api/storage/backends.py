@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import dataclasses
 from collections.abc import Callable, Mapping
 from typing import Any, Literal

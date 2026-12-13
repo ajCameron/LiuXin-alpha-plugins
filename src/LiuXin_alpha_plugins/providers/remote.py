@@ -11,6 +11,8 @@ Example:
     ['Fiction', 'Romance']
 """
 
+__stability__ = "stable"
+
 import json
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager

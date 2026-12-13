@@ -8,6 +8,8 @@ Records are source entities, not implicit canonical Works or DigitalAssets.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import math
 import re
 from dataclasses import dataclass

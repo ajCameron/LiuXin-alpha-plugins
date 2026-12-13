@@ -10,6 +10,8 @@ Example:
     (1, 'work')
 """
 
+__stability__ = "stable"
+
 from LiuXin_alpha_plugins.providers.api.errors import (
     ProviderAssetNotFound,
     ProviderContractError,

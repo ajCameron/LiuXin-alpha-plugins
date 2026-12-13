@@ -14,6 +14,8 @@ Example:
     ['1']
 """
 
+__stability__ = "stable"
+
 from collections import defaultdict
 from collections.abc import Iterable
 from types import MappingProxyType

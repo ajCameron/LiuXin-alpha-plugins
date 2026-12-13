@@ -4,6 +4,8 @@ Experimental execution contracts; no host execution or registration.
 
 from __future__ import annotations
 
+__stability__ = "experimental"
+
 from logging import Logger
 from pathlib import Path
 from typing import Protocol

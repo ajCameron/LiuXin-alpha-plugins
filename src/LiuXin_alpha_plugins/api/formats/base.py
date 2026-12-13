@@ -9,6 +9,8 @@ is checked when the class is registered, by :func:`validate_provider_class`.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import inspect
 import logging
 import re
@@ -18,10 +20,26 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Self, cast
 
-from LiuXin_alpha_plugins.api.formats.edges import normalize_format_name
-
 if TYPE_CHECKING:
     from LiuXin_alpha_plugins.api.formats.report import ConversionReport
+
+
+def normalize_format_name(format_name: str) -> str:
+    """
+    Return the canonical spelling of a format name: trimmed, lower case, no leading dot.
+
+    Format registries, conversion edges and provider declarations compare names in
+    this form.
+
+    Example:
+        >>> normalize_format_name(" .EPUB ")
+        'epub'
+
+    :param format_name: A format name or file extension, with or without a dot.
+    :return: The normalized name.
+    """
+    return str(format_name).strip().lower().removeprefix(".")
+
 
 PROVIDER_ID_PATTERN = re.compile(r"[a-z0-9]+(?:[._-][a-z0-9]+)*")
 """A lower-case dotted name: letters and digits joined by ``.``, ``_`` or ``-``."""

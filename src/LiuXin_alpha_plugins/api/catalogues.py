@@ -3,6 +3,8 @@
 
 """Experimental catalogue entry point; the host's exporter implementations are absent."""
 
+__stability__ = "experimental"
+
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Protocol

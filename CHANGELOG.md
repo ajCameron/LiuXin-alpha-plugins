@@ -9,6 +9,25 @@
 
 ## 0.2.0 — unreleased
 
+### Stability levels
+
+- Every module declares `__stability__` (`stable`, `experimental` or `retired`).
+  Stable packages list experimental re-exports in `__experimental__`, as
+  `api.formats` and `api.terminal` do. `stability.stability_of` reports an object's
+  level from its defining module. `scripts/check_stability.py` enforces the markers
+  against `api/coverage.json` and runs in CI. See [stability levels](docs/stability.md).
+- `api.formats.normalize_format_name` now lives in the stable `formats.base`; the
+  experimental `formats.edges` re-exports the same function.
+
+### Errors
+
+- New `LiuXin_alpha_plugins.errors` holds the root `LiuXinException`;
+  `api.database.errors` re-exports the same class.
+- `DatabaseDriverError` no longer logs when constructed, and `str()` of one built
+  without an argument returns `""` instead of raising `AttributeError`.
+  `DatabaseDriverError` and `DatabaseIntegrityError` pass their argument to
+  `Exception`, so they survive pickling.
+
 ### Domain API organization
 
 Removed `api.drafts` and moved all 17 modules to their domain locations, including

@@ -15,6 +15,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import dataclasses
 from enum import StrEnum
 from typing import BinaryIO, Protocol, runtime_checkable

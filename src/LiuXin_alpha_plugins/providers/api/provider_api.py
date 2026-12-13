@@ -2,6 +2,8 @@
 Synchronous source operations with bounded pages and explicit capabilities.
 """
 
+__stability__ = "stable"
+
 from typing import Protocol, runtime_checkable
 
 from LiuXin_alpha_plugins.providers.api.errors import ProviderUnsupported

@@ -13,6 +13,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 from typing import Generic
 

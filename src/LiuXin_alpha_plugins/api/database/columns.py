@@ -1,6 +1,10 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Shared plugin contract values; no host assembly.
+"""
 
 from __future__ import annotations
+
+__stability__ = "stable"
 
 import math
 from collections.abc import Mapping, Sequence
@@ -21,6 +25,7 @@ from LiuXin_alpha_plugins.api.database.normalization import (
 )
 
 
+# Todo: This is not feeling like an API thing. Probably we just need a stub with NotImplementedError
 def _freeze_column_option_value(
     value: object,
     *,
@@ -40,7 +45,6 @@ def _freeze_column_option_value(
         >>> value["sizes"]
         (1, 2)
 
-
     :param value: JSON-like scalar, mapping or non-text sequence to freeze.
     :param path: Diagnostic path extended with mapping keys and sequence indexes.
     :return: An accepted scalar, a read-only mapping copy, or a tuple of recursively
@@ -51,10 +55,12 @@ def _freeze_column_option_value(
 
     if value is None or type(value) in {str, int, bool}:
         return cast(str | int | bool | None, value)
+
     if type(value) is float:
         if not math.isfinite(value):
             raise ValueError(f"{path} must not contain NaN or infinity")
         return value
+
     if isinstance(value, Mapping):
         mapping = cast(Mapping[object, object], value)
         frozen: dict[str, ColumnOptionValue] = {}
@@ -66,6 +72,7 @@ def _freeze_column_option_value(
                 path=f"{path}.{key}",
             )
         return MappingProxyType(frozen)
+
     if isinstance(value, Sequence) and not isinstance(
         value,
         (str, bytes, bytearray, memoryview),
@@ -74,9 +81,11 @@ def _freeze_column_option_value(
             _freeze_column_option_value(item, path=f"{path}[{index}]")
             for index, item in enumerate(value)
         )
+
     raise TypeError(f"{path} contains unsupported value type {type(value).__name__!r}")
 
 
+# Todo: Likewise stub. NotImplementedError
 def freeze_column_options(
     options: object | None,
     *,

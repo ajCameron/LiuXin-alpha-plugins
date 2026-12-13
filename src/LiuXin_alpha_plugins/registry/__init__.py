@@ -1,5 +1,7 @@
 """Explicit, passive plugin registrations; domain hosts own execution."""
 
+__stability__ = "stable"
+
 from .models import PluginDescription, plugin_id
 from .registry import (
     ImplementationReference,

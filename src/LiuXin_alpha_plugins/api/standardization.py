@@ -1,5 +1,7 @@
 """Experimental builtin-selector hooks; no general registration mechanism currently exists."""
 
+__stability__ = "experimental"
+
 from collections.abc import Iterable, Sequence
 from typing import Protocol
 

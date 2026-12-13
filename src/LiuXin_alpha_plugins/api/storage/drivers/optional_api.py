@@ -12,6 +12,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from collections.abc import Iterator
 from types import TracebackType
 from typing import Protocol, TypeVar, runtime_checkable

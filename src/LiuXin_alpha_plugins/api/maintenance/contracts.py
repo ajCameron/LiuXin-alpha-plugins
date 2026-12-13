@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 from collections.abc import Hashable, Iterable
 from typing import Protocol

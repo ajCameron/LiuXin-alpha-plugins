@@ -7,6 +7,8 @@ subclasses. Importing this leaf API neither constructs a host nor registers comm
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 
 

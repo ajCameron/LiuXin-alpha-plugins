@@ -7,6 +7,8 @@ to be overridden. It does not import a concrete browser or start a UI.
 
 from __future__ import annotations
 
+__stability__ = "experimental"
+
 import abc
 
 

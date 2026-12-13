@@ -15,6 +15,8 @@ Example:
     'StoreAPI'
 """
 
+__stability__ = "stable"
+
 from LiuXin_alpha_plugins.api.storage.characteristics_api import (
     StorageCharacteristics,
     StorageLimitation,

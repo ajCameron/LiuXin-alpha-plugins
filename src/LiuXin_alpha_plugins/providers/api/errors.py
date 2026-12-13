@@ -9,6 +9,8 @@ requested reference as a ``ref`` attribute instead, for local callers and logs.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:

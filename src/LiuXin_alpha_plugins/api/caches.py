@@ -6,6 +6,8 @@ No host enum/dataclass identity is implied. Registers/loaders and child mutation
 transactions remain host-owned; see docs/contracts.md before attempting an adapter.
 """
 
+__stability__ = "experimental"
+
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Optional, Protocol, Self, Union

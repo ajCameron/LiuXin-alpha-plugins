@@ -26,6 +26,8 @@ decisions behind it are recorded in the format-provider briefing under
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import json
 import math
 from abc import abstractmethod

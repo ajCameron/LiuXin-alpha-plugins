@@ -11,6 +11,8 @@ Example:
     'new-name'
 """
 
+__stability__ = "stable"
+
 from dataclasses import asdict
 from typing import Any, cast
 

@@ -1,5 +1,7 @@
 """Read CLI preference schemas without importing a surface or plugin code."""
 
+__stability__ = "stable"
+
 from typing import Any
 
 from LiuXin_alpha_plugins.cli import CONTEXT_API
