@@ -1,6 +1,8 @@
 # SDK review after the calibre porting batch
 
-> **PRE-ALPHA — REVIEW AND PROPOSALS, NOT IMPLEMENTED API GUARANTEES.**
+> **PRE-ALPHA — EXPERIMENTAL SOFTWARE.** This is a review with proposals, not
+> implemented API guarantees. The SDK is not suitable for production use or
+> irreplaceable data.
 > SDK 0.2.0 remains unreleased, at contract revision 3. Use disposable data.
 > Proposed names below are design sketches. This review changes no runtime API.
 

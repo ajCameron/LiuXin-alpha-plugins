@@ -43,7 +43,7 @@ class JobHandlerAPI(ABC):
     Runtime handler for one durable job kind.
 
     Example:
-        Exercise JobHandlerAPI through a consuming regression::
+        Exercise JobHandlerAPI through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/jobs/test_jobs_repository.py
     """
@@ -72,35 +72,46 @@ class JobHandlerAPI(ABC):
     @abstractmethod
     def validate_payload(self, payload_json: str) -> None:
         """
-        Validate payload under the format's safety and compatibility rules.
+        Reject a captured payload this handler cannot run.
+
+        The worker calls this after claiming a run and before any progress,
+        exclusion or execution. It must be side-effect free; raising fails the run
+        without calling :meth:`run`.
 
         Example:
-            Exercise JobHandlerAPI.validate payload through a consuming regression::
+            Exercise JobHandlerAPI.validate payload through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/jobs/test_jobs_repository.py
 
-
-        :param payload_json: Value supplied for payload json under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param payload_json: The run's captured JSON payload, exactly as submitted.
+        :return: None when the payload is acceptable.
+        :raises Exception: Any exception rejects the payload and fails the run.
         """
         raise NotImplementedError
 
     @abstractmethod
     def run(self, *, payload_json: str, run_context: JobRunContext) -> dict[str, Any]:
         """
-        Execute the configured conversion stage and return its primary result.
+        Perform the job and return its result receipt.
+
+        Runs inside any requested execution and resource guards. Report progress,
+        heartbeat and cancellation through ``run_context``. The returned mapping is
+        stored as the run's ``result_json``; it must serialize as strict JSON (no NaN
+        or infinity). Returning normally records success, or a timeout if the
+        captured deadline passed, with the receipt kept either way.
 
         Example:
-            Exercise JobHandlerAPI.run through a consuming regression::
+            Exercise JobHandlerAPI.run through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/jobs/test_jobs_repository.py
 
-
-        :param payload_json: Value supplied for payload json under the utility contract.
-        :param run_context: Value supplied for run context under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param payload_json: The run's captured JSON payload, already validated.
+        :param run_context: Lease-bound progress, log, heartbeat and cancellation
+            services for this run.
+        :return: JSON-serializable result receipt describing completed effects.
+        :raises JobOutcomeFailure: The workflow did not succeed; its ``result``
+            receipt is stored and the run is marked failed or cancelled.
+        :raises JobCancelled: Cancellation was acknowledged at a checkpoint.
         """
         raise NotImplementedError
 
@@ -115,7 +126,7 @@ class JobRunContext:
     effects. Handlers can acknowledge cancellation with raise_if_cancel_requested.
 
     Example:
-        Exercise JobRunContext through a consuming regression::
+        Exercise JobRunContext through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/jobs/test_jobs_repository.py
     """
@@ -134,7 +145,7 @@ class JobRunContext:
         Perform the heartbeat operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise JobRunContext.heartbeat through a consuming regression::
+            Exercise JobRunContext.heartbeat through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/jobs/test_jobs_repository.py
 
@@ -156,7 +167,7 @@ class JobRunContext:
         Perform the update progress operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise JobRunContext.update progress through a consuming regression::
+            Exercise JobRunContext.update progress through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/jobs/test_jobs_repository.py
 
@@ -177,7 +188,7 @@ class JobRunContext:
         Return whether is cancel requested holds for the supplied ebook data.
 
         Example:
-            Exercise JobRunContext.is cancel requested through a consuming regression::
+            Exercise JobRunContext.is cancel requested through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/jobs/test_jobs_repository.py
 
@@ -211,7 +222,7 @@ class JobRunContext:
         Perform the log operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise JobRunContext.log through a consuming regression::
+            Exercise JobRunContext.log through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/jobs/test_jobs_repository.py
 

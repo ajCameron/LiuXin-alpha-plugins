@@ -5,7 +5,7 @@ The module keeps compatibility policy, normalization and resource ownership expl
 for callers.
 
 Example:
-    Exercise report through a consuming regression::
+    Exercise report through a regression in the LiuXin-alpha repository::
 
         python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 """
@@ -23,7 +23,7 @@ class ConversionLossSample:
     Provide the conversionlosssample contract for validated ebook processing.
 
     Example:
-        Exercise ConversionLossSample through a consuming regression::
+        Exercise ConversionLossSample through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
     """
@@ -37,7 +37,7 @@ class ConversionLossSample:
         Perform the from text operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionLossSample.from text through a consuming regression::
+            Exercise ConversionLossSample.from text through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -56,7 +56,7 @@ class ConversionLossSample:
         Perform the to mapping operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionLossSample.to mapping through a consuming regression::
+            Exercise ConversionLossSample.to mapping through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -76,7 +76,7 @@ class ConversionLossEvent:
     Carry normalized conversionlossevent data across the conversion pipeline.
 
     Example:
-        Exercise ConversionLossEvent through a consuming regression::
+        Exercise ConversionLossEvent through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
     """
@@ -97,7 +97,7 @@ class ConversionLossEvent:
         Perform the to mapping operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionLossEvent.to mapping through a consuming regression::
+            Exercise ConversionLossEvent.to mapping through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -125,7 +125,7 @@ class ConversionReport:
     Carry normalized conversionreport data across the conversion pipeline.
 
     Example:
-        Exercise ConversionReport through a consuming regression::
+        Exercise ConversionReport through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
     """
@@ -147,7 +147,7 @@ class ConversionReport:
         Perform the apply context defaults operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionReport.apply context defaults through a consuming regression::
+            Exercise ConversionReport.apply context defaults through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -170,7 +170,7 @@ class ConversionReport:
         Perform the add warning operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionReport.add warning through a consuming regression::
+            Exercise ConversionReport.add warning through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -199,7 +199,7 @@ class ConversionReport:
         Perform the add loss event operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionReport.add loss event through a consuming regression::
+            Exercise ConversionReport.add loss event through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -241,7 +241,7 @@ class ConversionReport:
         Perform the to mapping operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionReport.to mapping through a consuming regression::
+            Exercise ConversionReport.to mapping through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -273,7 +273,7 @@ def ensure_conversion_report(
     Perform the ensure conversion report operation under explicit file-format and conversion rules.
 
     Example:
-        Exercise ensure conversion report through a consuming regression::
+        Exercise ensure conversion report through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 

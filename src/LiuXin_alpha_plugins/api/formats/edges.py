@@ -5,7 +5,7 @@ The module keeps compatibility policy, normalization and resource ownership expl
 for callers.
 
 Example:
-    Exercise edges through a consuming regression::
+    Exercise edges through a regression in the LiuXin-alpha repository::
 
         python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 """
@@ -23,7 +23,7 @@ class ConversionEdgeKind(StrEnum):
     Provide the conversionedgekind contract for validated ebook processing.
 
     Example:
-        Exercise ConversionEdgeKind through a consuming regression::
+        Exercise ConversionEdgeKind through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
     """
@@ -38,7 +38,7 @@ def normalize_format_name(format_name: str) -> str:
     Normalize format name under the format's safety and compatibility rules.
 
     Example:
-        Exercise normalize format name through a consuming regression::
+        Exercise normalize format name through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -56,7 +56,7 @@ class ConversionEdge:
     Carry normalized conversionedge data across the conversion pipeline.
 
     Example:
-        Exercise ConversionEdge through a consuming regression::
+        Exercise ConversionEdge through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
     """
@@ -79,7 +79,7 @@ class ConversionEdge:
         Perform the supports operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionEdge.supports through a consuming regression::
+            Exercise ConversionEdge.supports through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -98,7 +98,7 @@ class ConversionEdge:
         Perform the to mapping operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionEdge.to mapping through a consuming regression::
+            Exercise ConversionEdge.to mapping through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -128,7 +128,7 @@ class ConversionEdgeRegistry:
     Provide the conversionedgeregistry contract for validated ebook processing.
 
     Example:
-        Exercise ConversionEdgeRegistry through a consuming regression::
+        Exercise ConversionEdgeRegistry through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
     """
@@ -140,7 +140,7 @@ class ConversionEdgeRegistry:
         Perform the register operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionEdgeRegistry.register through a consuming regression::
+            Exercise ConversionEdgeRegistry.register through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -158,7 +158,7 @@ class ConversionEdgeRegistry:
         Perform the extend operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionEdgeRegistry.extend through a consuming regression::
+            Exercise ConversionEdgeRegistry.extend through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -181,7 +181,7 @@ class ConversionEdgeRegistry:
         Perform the edges for operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionEdgeRegistry.edges for through a consuming regression::
+            Exercise ConversionEdgeRegistry.edges for through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -214,7 +214,7 @@ class ConversionEdgeRegistry:
         Perform the preferred edge operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionEdgeRegistry.preferred edge through a consuming regression::
+            Exercise ConversionEdgeRegistry.preferred edge through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -234,7 +234,7 @@ class ConversionEdgeRegistry:
         Perform the to mapping operation under explicit file-format and conversion rules.
 
         Example:
-            Exercise ConversionEdgeRegistry.to mapping through a consuming regression::
+            Exercise ConversionEdgeRegistry.to mapping through a regression in the LiuXin-alpha repository::
 
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -250,7 +250,7 @@ def plugin_name(plugin: object | None) -> str | None:
     Perform the plugin name operation under explicit file-format and conversion rules.
 
     Example:
-        Exercise plugin name through a consuming regression::
+        Exercise plugin name through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -274,7 +274,7 @@ def legacy_oeb_edge(
     Perform the legacy oeb edge operation under explicit file-format and conversion rules.
 
     Example:
-        Exercise legacy oeb edge through a consuming regression::
+        Exercise legacy oeb edge through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -316,7 +316,7 @@ def direct_edge(
     Perform the direct edge operation under explicit file-format and conversion rules.
 
     Example:
-        Exercise direct edge through a consuming regression::
+        Exercise direct edge through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -358,7 +358,7 @@ def external_tool_edge(
     Perform the external tool edge operation under explicit file-format and conversion rules.
 
     Example:
-        Exercise external tool edge through a consuming regression::
+        Exercise external tool edge through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
@@ -398,7 +398,7 @@ def build_legacy_oeb_edges(
     Perform the build legacy oeb edges operation under explicit file-format and conversion rules.
 
     Example:
-        Exercise build legacy oeb edges through a consuming regression::
+        Exercise build legacy oeb edges through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
