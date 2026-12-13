@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from typing import Any, Protocol
 from uuid import uuid4
 
-from .models import (
+from LiuXin_alpha_plugins.preferences.models import (
     PreferenceError,
     PreferenceScope,
     PreferenceSnapshot,

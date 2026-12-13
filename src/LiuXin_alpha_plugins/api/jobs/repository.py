@@ -4,7 +4,7 @@ __stability__ = "stable"
 
 from typing import Protocol
 
-from .models import JobProgressUpdate
+from LiuXin_alpha_plugins.api.jobs.models import JobProgressUpdate
 
 
 class JobClaimAPI(Protocol):

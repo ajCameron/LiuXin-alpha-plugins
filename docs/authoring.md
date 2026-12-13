@@ -55,6 +55,13 @@ and preference-lifetime rules.
 Manual contributions use the existing declarative extension mechanism. Catalog
 assembly, rendering, and the built-in manual remain application responsibilities.
 
+## Imports inside the SDK
+
+SDK modules and the bundled examples use absolute imports only, such as
+`from LiuXin_alpha_plugins.registry.models import PluginDescription`, never
+`from .models import ...`. Ruff's `TID252` rule (`ban-relative-imports = "all"`)
+enforces this in CI.
+
 ## Python docstrings
 
 Use **reStructuredText** for Python docstrings throughout this SDK, including

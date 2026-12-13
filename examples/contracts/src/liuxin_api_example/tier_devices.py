@@ -26,8 +26,7 @@ from LiuXin_alpha_plugins.api.execution import (
     InvocationContext,
     OperationCancelled,
 )
-
-from .tier_execution import Context
+from liuxin_api_example.tier_execution import Context
 
 
 class Device:

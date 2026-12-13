@@ -17,8 +17,7 @@ from LiuXin_alpha_plugins.api.database.output import (
     DumpSource,
 )
 from LiuXin_alpha_plugins.api.execution import InvocationContext
-
-from .tier_execution import Context
+from liuxin_api_example.tier_execution import Context
 
 
 class Statements:

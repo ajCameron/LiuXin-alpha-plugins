@@ -7,7 +7,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import BinaryIO, Literal, Protocol
 
-from .execution import InvocationContext
+from LiuXin_alpha_plugins.api.execution import InvocationContext
 
 
 @dataclass(frozen=True, slots=True)

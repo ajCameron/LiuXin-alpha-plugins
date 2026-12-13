@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from typing import Protocol
 
-from .execution import InvocationContext
+from LiuXin_alpha_plugins.api.execution import InvocationContext
 
 
 class DocumentEdits(Protocol):

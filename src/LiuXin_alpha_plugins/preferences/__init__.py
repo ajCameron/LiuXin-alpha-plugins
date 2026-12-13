@@ -7,13 +7,17 @@ view performs no I/O; persistent changes are explicit commands to that owner.
 
 __stability__ = "stable"
 
-from .client import (
+from LiuXin_alpha_plugins.preferences.client import (
     CapturedPluginPreferences,
     PluginPreferencesClient,
     PreferenceTransport,
 )
-from .models import PreferenceError, PreferenceScope, PreferenceSnapshot
-from .schema import PreferenceDeclaration
+from LiuXin_alpha_plugins.preferences.models import (
+    PreferenceError,
+    PreferenceScope,
+    PreferenceSnapshot,
+)
+from LiuXin_alpha_plugins.preferences.schema import PreferenceDeclaration
 
 __all__ = [
     "CapturedPluginPreferences",

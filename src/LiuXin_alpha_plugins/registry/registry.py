@@ -19,9 +19,9 @@ from threading import RLock, local
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .resources import PackageResources
+    from LiuXin_alpha_plugins.registry.resources import PackageResources
 
-from .models import PluginDescription
+from LiuXin_alpha_plugins.registry.models import PluginDescription
 
 
 class PluginRegistryError(ValueError):

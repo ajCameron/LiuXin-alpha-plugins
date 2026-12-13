@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .api import API_VERSION, ProviderAPI
-from .api.models import token
+from LiuXin_alpha_plugins.providers.api import API_VERSION, ProviderAPI
+from LiuXin_alpha_plugins.providers.api.models import token
 
 if TYPE_CHECKING:
     from LiuXin_alpha_plugins.preferences import CapturedPluginPreferences

@@ -10,9 +10,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Literal, Protocol
 
-from .execution import InvocationContext
-from .formats.report import ConversionReport
-from .metadata_sources import SourceLog
+from LiuXin_alpha_plugins.api.execution import InvocationContext
+from LiuXin_alpha_plugins.api.formats.report import ConversionReport
+from LiuXin_alpha_plugins.api.metadata_sources import SourceLog
 
 
 @dataclass(frozen=True, slots=True)

@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from copy import deepcopy
 from typing import Any
 
-from .models import PreferenceError, literal_copy
+from LiuXin_alpha_plugins.preferences.models import PreferenceError, literal_copy
 
 
 class PreferenceDeclaration:
@@ -22,7 +22,7 @@ class PreferenceDeclaration:
         application_keys: tuple[str, ...] = (),
         version: int = 1,
     ) -> None:
-        from .models import PreferenceScope
+        from LiuXin_alpha_plugins.preferences.models import PreferenceScope
 
         PreferenceScope(contribution)
         self.contribution = contribution

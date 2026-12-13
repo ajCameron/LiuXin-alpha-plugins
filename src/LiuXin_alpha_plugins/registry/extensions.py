@@ -14,9 +14,13 @@ from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 from importlib import metadata
 
-from .models import PluginDescription, plugin_id
-from .registry import ImplementationReference, PluginRegistration, RegistrySnapshot
-from .resources import PackageResources
+from LiuXin_alpha_plugins.registry.models import PluginDescription, plugin_id
+from LiuXin_alpha_plugins.registry.registry import (
+    ImplementationReference,
+    PluginRegistration,
+    RegistrySnapshot,
+)
+from LiuXin_alpha_plugins.registry.resources import PackageResources
 
 GROUP = "liuxin.extensions"
 _NAME = re.compile(r"[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*\Z")

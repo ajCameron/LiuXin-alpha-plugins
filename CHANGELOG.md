@@ -9,6 +9,12 @@
 
 ## 0.2.0 — unreleased
 
+### Absolute imports
+
+- All 102 relative imports in the SDK and the bundled examples are now absolute.
+  Ruff's `TID252` (`ban-relative-imports = "all"`) keeps it that way. No public
+  name or behaviour changes.
+
 ### Stability levels
 
 - Every module declares `__stability__` (`stable`, `experimental` or `retired`).

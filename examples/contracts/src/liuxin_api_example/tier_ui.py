@@ -22,8 +22,7 @@ from LiuXin_alpha_plugins.api.editor import (
 )
 from LiuXin_alpha_plugins.api.execution import InvocationContext
 from LiuXin_alpha_plugins.api.preferences import PluginPreferencesClient
-
-from .tier_execution import Context
+from liuxin_api_example.tier_execution import Context
 
 
 class Registration:

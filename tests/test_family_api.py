@@ -11,6 +11,9 @@ from queue import Queue
 from threading import Event
 
 import pytest
+
+from LiuXin_alpha_plugins.api import CONTRACT_REVISION
+from LiuXin_alpha_plugins.api.devices import DeviceIdentity
 from liuxin_api_example.contract_cache import (
     MemoryCatalogue,
     ScalarCache,
@@ -27,9 +30,6 @@ from liuxin_api_example.family_examples import (
     TextMetadataHooks,
     authoring_examples,
 )
-
-from LiuXin_alpha_plugins.api import CONTRACT_REVISION
-from LiuXin_alpha_plugins.api.devices import DeviceIdentity
 
 
 def test_packaged_inventory_resolves_every_contract():
