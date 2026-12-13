@@ -1,130 +1,87 @@
 """
-Shared plugin contract values; no host assembly.
+Exceptions raised by database drivers and the database layer.
+
+:class:`LiuXinException` is re-exported from ``LiuXin_alpha_plugins.errors``.
 """
 
 from __future__ import annotations
 
-import logging
+__stability__ = "stable"
 
-logger = logging.getLogger(__name__)
-
-
-# Todo: This is NOT a API thing... just have a NotImplementedError instead?
-def _log_exception_message(message: object) -> None:
-    if message is not None:
-        logger.error("%s", message)
-
-
-
-# Todo: Errggggggghhhhhhhhhh. Seperate Exceptions module? LiuXin_alpha_exceptions? Might be judged. Least bad option.
-class LiuXinException(Exception):
-    """
-    Base LiuXin exception - should be at the root of every exception.
-
-    Example:
-        Exercise LiuXinException through a consuming regression::
-
-            python -m pytest -q tests/surfaces/test_surface_read_errors.py
-    """
+from LiuXin_alpha_plugins.errors import LiuXinException
 
 
 class LiuXinDatabaseException(LiuXinException):
     """
-    Base LiuXin database exception - should be at the root of every database exception.
+    Root of the database exceptions.
 
     Example:
-        Exercise LiuXinDatabaseException through a consuming regression::
+        Exercise LiuXinDatabaseException through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/surfaces/test_surface_read_errors.py
     """
-
-    pass
 
 
 class DatabaseIntegrityError(LiuXinDatabaseException):
     """
     Something has brought the database into a compromised state.
 
-    Example:
-        Exercise DatabaseIntegrityError through a consuming regression::
+    The message is shown verbatim, so it can carry recovery commands.
 
-            python -m pytest -q tests/surfaces/test_surface_read_errors.py
+    Example:
+        >>> str(DatabaseIntegrityError("Run: liuxin db repair"))
+        'Run: liuxin db repair'
+
+    :ivar argument: The message or object given at construction.
     """
 
     def __init__(self, argument: object) -> None:
         """
-        Initialize and validate the databaseintegrityerror state.
+        Store the message.
 
-        Example:
-            Exercise DatabaseIntegrityError.  init   through a consuming regression::
-
-                python -m pytest -q tests/surfaces/test_surface_read_errors.py
-
-
-        :param argument: Value supplied for argument under the utility contract.
-        :return: None; validated state is stored on the receiving object.
+        :param argument: Message or object describing the damage.
         """
-        if argument is not None:
-            self.argument = argument
-        else:
-            self.argument = None
+        super().__init__(argument)
+        self.argument = argument
 
     def __str__(self) -> str:
         """
         Display the message verbatim, preserving executable recovery commands.
 
-        Example:
-            Exercise displayed recovery commands through a consuming regression::
-
-                python -m pytest -q tests/databases/test_database_rereview_contracts.py
-
-
-        :return: Human-readable text without repr escaping.
+        :return: ``str(argument)``, without repr escaping.
         """
         return str(self.argument)
 
 
 class DatabaseDriverError(LiuXinDatabaseException):
     """
-    Attempting to load a database driver has failed.
+    Attempting to load or use a database driver has failed.
+
+    Constructing the exception has no side effects; it no longer logs. Callers
+    that want a log record should log when they handle it.
 
     Example:
-        Exercise DatabaseDriverError through a consuming regression::
+        >>> str(DatabaseDriverError("sqlite3 unavailable"))
+        "'sqlite3 unavailable'"
+        >>> str(DatabaseDriverError())
+        ''
 
-            python -m pytest -q tests/surfaces/test_surface_read_errors.py
+    :ivar argument: The value given at construction, or None.
     """
 
     def __init__(self, argument: object = None) -> None:
         """
-        Initialize and validate the databasedrivererror state.
+        Store the failure description.
 
-        Example:
-            Exercise DatabaseDriverError.  init   through a consuming regression::
-
-                python -m pytest -q tests/surfaces/test_surface_read_errors.py
-
-
-        :param argument: Value supplied for argument under the utility contract.
-        :return: None; validated state is stored on the receiving object.
+        :param argument: Message or object describing the failure, or None.
         """
-        if argument is not None:
-            self.argument = argument
-            if argument is not None:
-                _log_exception_message(self.argument)
-        else:
-            pass
+        super().__init__(*(() if argument is None else (argument,)))
+        self.argument = argument
 
     def __str__(self) -> str:
         """
-        Perform the str operation under explicit file-format and conversion rules.
+        Show the failure description as its repr, or nothing when there is none.
 
-        Example:
-            Exercise DatabaseDriverError.  str   through a consuming regression::
-
-                python -m pytest -q tests/surfaces/test_surface_read_errors.py
-
-
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: ``repr(argument)``, or an empty string when ``argument`` is None.
         """
-        return repr(self.argument)
+        return "" if self.argument is None else repr(self.argument)
