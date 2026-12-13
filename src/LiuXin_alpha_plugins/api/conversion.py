@@ -3,6 +3,8 @@
 
 """Experimental inherited conversion hooks; generic books/options remain owned by their host."""
 
+__stability__ = "experimental"
+
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path

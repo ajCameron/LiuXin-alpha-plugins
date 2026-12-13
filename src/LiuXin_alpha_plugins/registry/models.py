@@ -1,5 +1,7 @@
 """Passive, serializable descriptions shared by registry and management adapters."""
 
+__stability__ = "stable"
+
 from dataclasses import dataclass
 from typing import Literal
 from urllib.parse import quote

@@ -9,6 +9,8 @@ transaction and script policies are not made uniform by these structural types.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from abc import abstractmethod
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass

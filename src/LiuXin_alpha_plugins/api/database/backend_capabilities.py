@@ -4,6 +4,8 @@ Declared backend facilities and limits for portable database consumers.
 Backends are database backends - this allows declaring what features they support.
 """
 
+__stability__ = "stable"
+
 # Todo: We know we're focussing in on SQL compaitible backends ... so we may be able to do better on this
 
 from dataclasses import dataclass

@@ -6,6 +6,8 @@ The aliases describe typing only; serialization and validation belong to their
 consumers in column_metadata and the shared value-policy modules.
 """
 
+__stability__ = "stable"
+
 from typing import Mapping
 
 type ColumnOptionValue = (

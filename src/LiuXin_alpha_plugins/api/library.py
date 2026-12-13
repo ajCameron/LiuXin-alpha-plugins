@@ -4,6 +4,8 @@ Experimental library contracts; no host execution or registration.
 
 from __future__ import annotations
 
+__stability__ = "experimental"
+
 from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass

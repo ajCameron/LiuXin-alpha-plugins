@@ -8,6 +8,8 @@ incomplete. Abstract declarations do not execute a query.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Iterator, Literal, Optional, Union

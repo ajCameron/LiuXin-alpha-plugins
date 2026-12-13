@@ -12,6 +12,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import typing as _typing
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping

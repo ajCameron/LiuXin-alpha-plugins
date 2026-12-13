@@ -1,5 +1,7 @@
 """Capture existing Provider entry-point and descriptor contracts passively."""
 
+__stability__ = "stable"
+
 import json
 from importlib import metadata
 from pathlib import PurePosixPath

@@ -1,5 +1,47 @@
 """Public authoring contracts. Importing performs no discovery or assembly."""
 
+__stability__ = "stable"
+
+# Re-exported from experimental modules; these may change within 0.2.x.
+__experimental__ = (
+    # conversion
+    "Converter",
+    "Exporter",
+    "HTMLExporter",
+    "HTMLImporter",
+    "HTMLTransform",
+    "Importer",
+    "OEBExporter",
+    "OEBImporter",
+    "OEBTransform",
+    "Transform",
+    "declared_conversions",
+    "declared_provider_ids",
+    # edges
+    "ConversionEdge",
+    "ConversionEdgeKind",
+    "ConversionEdgeRegistry",
+    "build_legacy_oeb_edges",
+    "direct_edge",
+    "external_tool_edge",
+    "legacy_oeb_edge",
+    "plugin_name",
+    # html
+    "HTMLBook",
+    "HTMLBookError",
+    "HTMLBookPathError",
+    "HTMLBookStructureError",
+    "HTMLPage",
+    "HTMLTocEntry",
+    "checked_member_path",
+    "has_visible_character",
+    "member_path",
+    # stages
+    "HTMLStage",
+    "OEBStage",
+    "stage_position",
+)
+
 from LiuXin_alpha_plugins.api.formats.base import (
     PROVIDER_ID_PATTERN,
     Provider,
@@ -10,6 +52,7 @@ from LiuXin_alpha_plugins.api.formats.base import (
     declared_formats,
     declared_text,
     is_format_name,
+    normalize_format_name,
     provider_id_from_name,
     validate_provider_class,
 )
@@ -35,7 +78,6 @@ from LiuXin_alpha_plugins.api.formats.edges import (
     direct_edge,
     external_tool_edge,
     legacy_oeb_edge,
-    normalize_format_name,
     plugin_name,
 )
 from LiuXin_alpha_plugins.api.formats.html import (

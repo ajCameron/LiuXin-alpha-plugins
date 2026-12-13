@@ -2,6 +2,8 @@
 Retain bounded, safe observations without importing or probing plugin code.
 """
 
+__stability__ = "stable"
+
 from dataclasses import dataclass
 from threading import RLock
 from typing import Literal

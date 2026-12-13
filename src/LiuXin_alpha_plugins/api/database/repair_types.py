@@ -1,5 +1,7 @@
 """Encode database scalar values losslessly in versioned Catalog repair receipts."""
 
+__stability__ = "stable"
+
 import base64
 from datetime import date, datetime, time
 from decimal import Decimal

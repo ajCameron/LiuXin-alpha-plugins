@@ -8,6 +8,8 @@ universally enforce annotation types. StoreUUID is the UUID compatibility alias.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import dataclasses
 from datetime import datetime
 from enum import StrEnum

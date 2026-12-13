@@ -1,5 +1,7 @@
 """Read bounded package-owned data without importing the package."""
 
+__stability__ = "stable"
+
 import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath

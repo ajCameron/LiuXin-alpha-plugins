@@ -7,6 +7,8 @@ validates every table/column and binds all values. They carry no WEMI policy.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal

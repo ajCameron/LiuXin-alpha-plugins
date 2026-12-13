@@ -13,6 +13,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from typing import Protocol, TypeVar, runtime_checkable
 
 from LiuXin_alpha_plugins.api.storage.drivers.models import (

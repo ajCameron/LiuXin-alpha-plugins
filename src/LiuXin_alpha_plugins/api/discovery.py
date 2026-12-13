@@ -8,6 +8,8 @@ and resource-limit policies. This module imposes no network or persistence work.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 from typing import Callable
 

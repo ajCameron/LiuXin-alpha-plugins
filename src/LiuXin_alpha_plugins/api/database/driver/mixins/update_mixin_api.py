@@ -6,6 +6,8 @@ require an ID. Both paths own their operation transactions and roll back complet
 batches on failure. These abstract stubs have no implementation.
 """
 
+__stability__ = "stable"
+
 import abc
 from typing import Any
 

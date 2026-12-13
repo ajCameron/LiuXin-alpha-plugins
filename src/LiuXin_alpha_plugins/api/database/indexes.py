@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from dataclasses import dataclass
 
 
@@ -21,6 +23,6 @@ class QueryIndexReport:
         """
         Whether every required index exists without a conflicting physical definition.
 
-        :return:
+        :return: True when nothing is missing and nothing conflicts.
         """
         return not self.missing and not self.conflicts

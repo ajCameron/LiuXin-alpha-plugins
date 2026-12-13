@@ -6,6 +6,8 @@ translation is required between those names and their Storage counterparts.
 The legacy LiuXin_alpha.storage.errors hierarchy remains separate.
 """
 
+__stability__ = "stable"
+
 
 class StorageError(Exception):
     """

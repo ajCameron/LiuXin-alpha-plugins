@@ -9,6 +9,8 @@ transaction clocks.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 import datetime
 from contextlib import AbstractContextManager

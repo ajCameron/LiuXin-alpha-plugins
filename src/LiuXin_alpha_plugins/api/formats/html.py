@@ -16,6 +16,8 @@ The module imports only the standard library.
 
 from __future__ import annotations
 
+__stability__ = "experimental"
+
 import codecs
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath

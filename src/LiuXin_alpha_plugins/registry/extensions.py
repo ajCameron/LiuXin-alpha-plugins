@@ -6,6 +6,8 @@ distribution-owned JSON, retains deferred implementation references and resolves
 point ownership. Discovering or binding an extension never imports its package.
 """
 
+__stability__ = "stable"
+
 import json
 import re
 from collections import Counter, defaultdict, deque

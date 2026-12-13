@@ -12,6 +12,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 import hashlib
 from typing import BinaryIO, Generic, cast

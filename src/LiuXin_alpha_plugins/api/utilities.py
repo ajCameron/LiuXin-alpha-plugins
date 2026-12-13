@@ -1,5 +1,7 @@
 """Experimental native/fallback module declarations; importing them never loads native code."""
 
+__stability__ = "experimental"
+
 from dataclasses import dataclass
 from types import ModuleType
 from typing import Literal, Protocol

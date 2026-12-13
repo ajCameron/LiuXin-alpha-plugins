@@ -6,6 +6,8 @@ recorded byte sizes, and delete an explicitly selected group. This interface doe
 not start ingestion or process archive contents.
 """
 
+__stability__ = "stable"
+
 import abc
 from typing import Any, Iterable, Mapping
 

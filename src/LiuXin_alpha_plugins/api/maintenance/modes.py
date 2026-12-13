@@ -5,6 +5,8 @@ MaintenanceRuntime implements these contracts for explicitly installed table
 subscriptions. The old queue engine remains a transient compatibility adapter.
 """
 
+__stability__ = "stable"
+
 from enum import StrEnum
 from typing import Literal, NotRequired, TypedDict
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 
 def require_unique_metadata(metadata: tuple[tuple[str, str], ...]) -> None:
     """

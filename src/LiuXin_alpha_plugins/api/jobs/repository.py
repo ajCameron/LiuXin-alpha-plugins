@@ -1,5 +1,7 @@
 """Services borrowed by a job context; persistence remains host-owned."""
 
+__stability__ = "stable"
+
 from typing import Protocol
 
 from .models import JobProgressUpdate

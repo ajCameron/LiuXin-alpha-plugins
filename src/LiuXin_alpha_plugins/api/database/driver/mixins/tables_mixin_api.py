@@ -6,6 +6,8 @@ historical iterable annotation. Creating a table and refreshing schema caches ar
 backend responsibilities, not behavior provided by these stubs.
 """
 
+__stability__ = "stable"
+
 import abc
 from collections.abc import Mapping
 from typing import Iterable, Optional, Union

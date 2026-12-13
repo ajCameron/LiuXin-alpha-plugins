@@ -5,6 +5,8 @@
 Experimental archive hooks. No extraction implementation or path-safety guarantee is supplied.
 """
 
+__stability__ = "experimental"
+
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path

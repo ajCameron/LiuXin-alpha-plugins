@@ -6,6 +6,8 @@ necessarily matched rows. Transaction and cleanup behavior varies by operation; 
 abstract declarations add no rollback or cascade guarantees.
 """
 
+__stability__ = "stable"
+
 import abc
 from collections.abc import Iterable
 from typing import Any

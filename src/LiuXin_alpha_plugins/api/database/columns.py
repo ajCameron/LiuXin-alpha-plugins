@@ -4,6 +4,8 @@ Shared plugin contract values; no host assembly.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field

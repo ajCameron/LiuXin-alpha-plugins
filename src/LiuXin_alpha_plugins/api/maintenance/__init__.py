@@ -1,5 +1,7 @@
 """Public authoring contracts. Importing performs no discovery or assembly."""
 
+__stability__ = "stable"
+
 from LiuXin_alpha_plugins.api.maintenance.contracts import (
     MaintenanceCallbackSinkAPI,
     MaintenancePluginAPI,

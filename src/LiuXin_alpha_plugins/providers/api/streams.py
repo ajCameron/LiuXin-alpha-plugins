@@ -2,6 +2,8 @@
 Optional source byte access, independent of durable Storage ownership.
 """
 
+__stability__ = "stable"
+
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable

@@ -14,30 +14,33 @@ implementations may declare additional dependencies, including LiuXin-alpha.
 
 ## Contract catalogue
 
-| API module | Interfaces and values | How the host uses it today |
-| --- | --- | --- |
-| `api.providers` | `ProviderAPI`, `BaseProvider`, record/asset/browse protocols, records, capabilities, errors, streams, `ProviderPlugin`, `ProviderFactory` | Installed `liuxin.providers` entry points; configured instances are opened explicitly |
-| `api.storage.drivers` | `StorageDriverAPI`, scoped addresses, status, capabilities, read/write/list/delete protocols and staged write sessions | Explicit driver construction; raw driver addresses are distinct from Store locations |
-| `api.storage.stores` | `StoreAPI`, identity and file interfaces, `StoreConfiguration`, `StoreBackingReference`, `StorageBackendDescriptor`, `BackendBuilder`, `StoreConstructionContext` | Explicit registration with the application's backend registry, which builds Stores |
-| `api.storage` | Shared locations, digests, inventory values, capability records, errors and characteristics | Shared by raw drivers and configured Stores; not a storage-manager implementation |
-| `api.database` | `DatabaseDriverAPI`, SQL connection/cursor protocols, capabilities, schema and predicate values, portable macros, column policies, `DriverRegistration` | Explicit registration with the application's database-driver registry |
-| `api.formats` | Provider record/context/availability, metadata readers/writers, covers, converters, HTML/OEB capabilities, stages, edges and conversion reports | Explicit registration with the native format registry; extraction does not wire it into the main conversion pipeline |
-| `api.maintenance` | Plugin protocol/base, callback interface, contexts, events, results, modes, upgrade policies and `MaintenanceDeclarationAPI` | Explicit registration with the application's maintenance runtime |
-| `api.cli` | `CliCommandContext`, `CommandCoreClient`, `CONTEXT_API` | Existing `liuxin.cli.command.v1` manifests; opt-in `liuxin.cli.context.v1` execution context |
-| `api.terminal` | `TerminalCommandAPI[HostT]`, `TerminalLifecyclePluginAPI[HostT]` | Explicit command/lifecycle registration with a terminal session |
-| `api.jobs` | `JobHandlerAPI`, `JobRunContext`, progress, reporting protocols and cancellation/deadline/lease/outcome errors | Explicit handler registration with the application's job worker |
-| `api.discovery` | `DiscoverySourceAPI` and log, discovery and observation callbacks | Explicit source injection into the existing discovery/ingestion pipeline |
-| `api.preferences` | Preference declarations, scopes, snapshots, captured/live clients and errors | Host-injected preference services, with the existing capture and persistence rules |
-| `api.extensions` | Extension points/bindings, passive manifest validation and preference declarations | Existing `liuxin.extensions` manifests; surface owners validate and execute their own contracts |
-| `api.application`, `api.execution` | Lifecycle/resources/settings and invocation services | Experimental author hooks; nominal ZIP admission and lifetime remain host-owned |
-| `api.file_hooks`, `api.metadata_sources` | File processing and metadata source/transport/cache contracts | Experimental; retained legacy hosts need adapters for the new contexts |
-| `api.conversion` | Inherited conversion callbacks, options/profiles and execution context | Experimental; distinct from the existing native `api.formats` capabilities |
-| `api.library` | Typed reads, mutations, job submission and headless operations | Experimental; Core adapters are not implemented |
-| `api.application_ui`, `api.editor`, `api.shops` | Actions/preferences, document edits and ebook-shop operations | Experimental; GUI/editor/shop hosts are not supplied |
-| `api.devices` | Discovery/session inventory and optional transfer/synchronisation | Experimental; hardware integrations remain unavailable |
-| `api.database.output` | `DBOutputPlugin`, dump source/iterator and output records | Experimental; live snapshots and publication remain unimplemented |
-| `api.caches`, `api.archives`, `api.standardization`, `api.utilities`, `api.catalogues` | Cache/archive/selector/utility/catalogue authoring boundaries | Experimental; see per-family integration status |
-| `api.legacy` | Retired migration-only interfaces and guidance | Retired families remain retired; no execution host is restored |
+The Stability column summarises each module's `__stability__`; see
+[stability levels](stability.md) for what each level promises.
+
+| API module | Interfaces and values | How the host uses it today | Stability |
+| --- | --- | --- | --- |
+| `api.providers` | `ProviderAPI`, `BaseProvider`, record/asset/browse protocols, records, capabilities, errors, streams, `ProviderPlugin`, `ProviderFactory` | Installed `liuxin.providers` entry points; configured instances are opened explicitly | Stable |
+| `api.storage.drivers` | `StorageDriverAPI`, scoped addresses, status, capabilities, read/write/list/delete protocols and staged write sessions | Explicit driver construction; raw driver addresses are distinct from Store locations | Stable |
+| `api.storage.stores` | `StoreAPI`, identity and file interfaces, `StoreConfiguration`, `StoreBackingReference`, `StorageBackendDescriptor`, `BackendBuilder`, `StoreConstructionContext` | Explicit registration with the application's backend registry, which builds Stores | Stable |
+| `api.storage` | Shared locations, digests, inventory values, capability records, errors and characteristics | Shared by raw drivers and configured Stores; not a storage-manager implementation | Stable |
+| `api.database` | `DatabaseDriverAPI`, SQL connection/cursor protocols, capabilities, schema and predicate values, portable macros, column policies, `DriverRegistration` | Explicit registration with the application's database-driver registry | Stable (`output` experimental) |
+| `api.formats` | Provider record/context/availability, metadata readers/writers, covers, converters, HTML/OEB capabilities, stages, edges and conversion reports | Explicit registration with the native format registry; extraction does not wire it into the main conversion pipeline | Stable: base, metadata, report. Experimental: conversion, edges, html, stages |
+| `api.maintenance` | Plugin protocol/base, callback interface, contexts, events, results, modes, upgrade policies and `MaintenanceDeclarationAPI` | Explicit registration with the application's maintenance runtime | Stable |
+| `api.cli` | `CliCommandContext`, `CommandCoreClient`, `CONTEXT_API` | Existing `liuxin.cli.command.v1` manifests; opt-in `liuxin.cli.context.v1` execution context | Stable |
+| `api.terminal` | `TerminalCommandAPI[HostT]`, `TerminalLifecyclePluginAPI[HostT]` | Explicit command/lifecycle registration with a terminal session | Stable (lifecycle experimental) |
+| `api.jobs` | `JobHandlerAPI`, `JobRunContext`, progress, reporting protocols and cancellation/deadline/lease/outcome errors | Explicit handler registration with the application's job worker | Stable |
+| `api.discovery` | `DiscoverySourceAPI` and log, discovery and observation callbacks | Explicit source injection into the existing discovery/ingestion pipeline | Stable |
+| `api.preferences` | Preference declarations, scopes, snapshots, captured/live clients and errors | Host-injected preference services, with the existing capture and persistence rules | Stable |
+| `api.extensions` | Extension points/bindings, passive manifest validation and preference declarations | Existing `liuxin.extensions` manifests; surface owners validate and execute their own contracts | Stable |
+| `api.application`, `api.execution` | Lifecycle/resources/settings and invocation services | Experimental author hooks; nominal ZIP admission and lifetime remain host-owned | Experimental |
+| `api.file_hooks`, `api.metadata_sources` | File processing and metadata source/transport/cache contracts | Experimental; retained legacy hosts need adapters for the new contexts | Experimental |
+| `api.conversion` | Inherited conversion callbacks, options/profiles and execution context | Experimental; distinct from the existing native `api.formats` capabilities | Experimental |
+| `api.library` | Typed reads, mutations, job submission and headless operations | Experimental; Core adapters are not implemented | Experimental |
+| `api.application_ui`, `api.editor`, `api.shops` | Actions/preferences, document edits and ebook-shop operations | Experimental; GUI/editor/shop hosts are not supplied | Experimental |
+| `api.devices` | Discovery/session inventory and optional transfer/synchronisation | Experimental; hardware integrations remain unavailable | Experimental |
+| `api.database.output` | `DBOutputPlugin`, dump source/iterator and output records | Experimental; live snapshots and publication remain unimplemented | Experimental |
+| `api.caches`, `api.archives`, `api.standardization`, `api.utilities`, `api.catalogues` | Cache/archive/selector/utility/catalogue authoring boundaries | Experimental; see per-family integration status | Experimental |
+| `api.legacy` | Retired migration-only interfaces and guidance | Retired families remain retired; no execution host is restored | Retired |
 
 The rows describing explicit registration do **not** gain installed-package
 discovery in this change. Installing a wheel alone does not activate those

@@ -7,6 +7,8 @@ sessions; callers must not retain live services beyond their command invocation.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 

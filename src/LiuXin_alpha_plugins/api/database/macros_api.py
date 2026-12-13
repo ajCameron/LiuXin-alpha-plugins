@@ -10,6 +10,8 @@ PortableMacrosAPI for the backend-neutral record-based operations.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 from collections.abc import Iterable
 from typing import Any, Literal

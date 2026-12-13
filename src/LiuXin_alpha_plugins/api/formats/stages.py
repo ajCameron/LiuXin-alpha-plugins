@@ -13,6 +13,8 @@ the output plugins currently do themselves.
 
 from __future__ import annotations
 
+__stability__ = "experimental"
+
 from enum import StrEnum
 
 

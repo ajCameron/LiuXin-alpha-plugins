@@ -1,5 +1,7 @@
 """New device design proposal: no recovered driver compatibility or working host."""
 
+__stability__ = "experimental"
+
 from collections.abc import Iterable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass

@@ -10,6 +10,8 @@ by both backends. MacrosAPI adds the optional legacy SQLite compatibility surfac
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import AbstractContextManager

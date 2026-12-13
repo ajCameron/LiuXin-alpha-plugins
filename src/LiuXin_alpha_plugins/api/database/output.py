@@ -4,6 +4,8 @@ Experimental database output contracts; no host execution or registration.
 
 from __future__ import annotations
 
+__stability__ = "experimental"
+
 from dataclasses import dataclass
 from typing import BinaryIO, Literal, Protocol, Self
 

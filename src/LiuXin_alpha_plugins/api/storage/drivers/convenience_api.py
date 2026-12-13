@@ -16,6 +16,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import os
 from collections.abc import Iterable, Mapping
 from pathlib import Path

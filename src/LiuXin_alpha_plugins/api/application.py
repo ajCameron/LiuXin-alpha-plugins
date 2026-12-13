@@ -3,6 +3,8 @@
 
 """Experimental author hooks; lifecycle execution and resource ownership stay with the host."""
 
+__stability__ = "experimental"
+
 from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass

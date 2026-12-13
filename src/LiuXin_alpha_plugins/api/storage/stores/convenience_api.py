@@ -17,6 +17,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import os
 from pathlib import Path
 from typing import BinaryIO, TypeAlias, cast

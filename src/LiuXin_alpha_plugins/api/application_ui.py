@@ -3,6 +3,8 @@
 
 """Experimental optional application/GUI hooks; importable without Qt or a GUI runtime."""
 
+__stability__ = "experimental"
+
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol

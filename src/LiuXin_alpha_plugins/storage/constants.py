@@ -9,6 +9,8 @@ Example:
     1048576
 """
 
+__stability__ = "stable"
+
 DEFAULT_STORAGE_CHUNK_SIZE = 1024 * 1024
 """Default number of bytes transferred per streamed utility operation."""
 

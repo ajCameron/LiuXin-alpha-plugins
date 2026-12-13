@@ -12,10 +12,14 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "experimental"
+
 import typing as _typing
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Iterable
+
+from LiuXin_alpha_plugins.api.formats.base import normalize_format_name
 
 
 class ConversionEdgeKind(StrEnum):
@@ -31,23 +35,6 @@ class ConversionEdgeKind(StrEnum):
     OEB = "oeb"
     DIRECT = "direct"
     EXTERNAL = "external"
-
-
-def normalize_format_name(format_name: str) -> str:
-    """
-    Normalize format name under the format's safety and compatibility rules.
-
-    Example:
-        Exercise normalize format name through a regression in the LiuXin-alpha repository::
-
-            python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
-
-
-    :param format_name: Value supplied for format name under the utility contract.
-    :return: The normalized value, metadata record, path, stream result or collection
-        described above.
-    """
-    return str(format_name).strip().lower().removeprefix(".")
 
 
 @dataclass(frozen=True, slots=True)

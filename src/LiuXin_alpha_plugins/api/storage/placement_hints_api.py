@@ -11,6 +11,8 @@ relations.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import dataclasses
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path

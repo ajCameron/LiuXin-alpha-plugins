@@ -9,6 +9,8 @@ Example:
     ('Emma', 12)
 """
 
+__stability__ = "stable"
+
 import hashlib
 import json
 import re

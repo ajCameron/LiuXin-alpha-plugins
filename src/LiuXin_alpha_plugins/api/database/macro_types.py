@@ -11,6 +11,8 @@ link type.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, field

@@ -4,6 +4,8 @@ Experimental shops contracts; no host execution or registration.
 
 from __future__ import annotations
 
+__stability__ = "experimental"
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol

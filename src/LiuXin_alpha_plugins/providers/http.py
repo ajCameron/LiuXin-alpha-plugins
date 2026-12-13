@@ -11,6 +11,8 @@ Example:
     frozenset({'https://openlibrary.org'})
 """
 
+__stability__ = "stable"
+
 import json
 import math
 import threading

@@ -14,6 +14,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import contextlib
 import hashlib
 import os

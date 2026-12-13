@@ -7,6 +7,8 @@ or ownership policy. Callers remain responsible for closing streams they create.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import io
 from typing import BinaryIO
 

@@ -5,3 +5,5 @@ This module currently defines no classes or functions. The direct_dirty_record h
 is declared on DatabaseDriverAPI; importing this placeholder does not create queues
 or persist notifications.
 """
+
+__stability__ = "stable"

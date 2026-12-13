@@ -5,6 +5,8 @@ Shared SQLite operations inspect sqlite_master, exclude TEMP triggers and drop n
 triggers with individual commits. A later failure need not undo earlier removals.
 """
 
+__stability__ = "stable"
+
 import abc
 from typing import Iterable
 

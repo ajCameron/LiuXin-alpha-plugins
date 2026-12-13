@@ -14,6 +14,8 @@ Example:
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import dataclasses
 from datetime import datetime
 from typing import Generic, Protocol, TypeAlias, TypeVar, runtime_checkable

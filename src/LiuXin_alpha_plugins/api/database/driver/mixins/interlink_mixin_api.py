@@ -8,6 +8,8 @@ preserve cardinality, nullable-FK and type-table limitations.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import abc
 from typing import Iterable, Literal, Optional, Union
 

@@ -6,6 +6,8 @@ shared SQL writers copy input mappings and commit a batch only on success;
 failures roll back the complete operation.
 """
 
+__stability__ = "stable"
+
 import abc
 from typing import Any, Iterable, Literal
 

@@ -3,6 +3,8 @@
 
 """Experimental web metadata provider hooks, without networking, caches or browser creation."""
 
+__stability__ = "experimental"
+
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass

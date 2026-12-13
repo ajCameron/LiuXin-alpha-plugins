@@ -8,6 +8,8 @@ or row existence.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import dataclasses
 import time
 import uuid

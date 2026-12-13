@@ -3,6 +3,8 @@
 
 """Experimental inherited file/metadata hooks; new integrations should prefer api.formats."""
 
+__stability__ = "experimental"
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Protocol

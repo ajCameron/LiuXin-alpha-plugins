@@ -12,6 +12,8 @@ Example:
     True
 """
 
+__stability__ = "stable"
+
 import hashlib
 import json
 import os

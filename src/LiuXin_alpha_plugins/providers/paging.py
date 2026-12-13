@@ -10,6 +10,8 @@ Example:
     >>> check_cursor(None, provider_id="opds", operation="search", scope=scope)
 """
 
+__stability__ = "stable"
+
 import hashlib
 import json
 

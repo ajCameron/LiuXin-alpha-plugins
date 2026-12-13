@@ -4,6 +4,8 @@ Shared plugin contract values; no host assembly.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from dataclasses import dataclass
 
 from LiuXin_alpha_plugins.api.database.normalization import ColumnNormalizationProfile

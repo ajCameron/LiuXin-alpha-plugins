@@ -9,6 +9,8 @@ dataclasses, separate from database-bound Row objects.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 from dataclasses import dataclass, field, make_dataclass
 from enum import Enum
 from typing import Any, Mapping, Optional

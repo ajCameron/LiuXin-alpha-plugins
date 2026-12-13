@@ -8,6 +8,8 @@ turn an unknown limit into a guarantee that an operation is supported.
 
 from __future__ import annotations
 
+__stability__ = "stable"
+
 import dataclasses
 from enum import StrEnum
 from typing import Protocol, runtime_checkable
