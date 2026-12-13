@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Protocol
 
-from .execution import InvocationContext
+from LiuXin_alpha_plugins.api.execution import InvocationContext
 
 
 class FileTypePlugin[DatabaseT](Protocol):

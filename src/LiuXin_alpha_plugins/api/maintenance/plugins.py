@@ -22,8 +22,9 @@ from LiuXin_alpha_plugins.api.maintenance.modes import MaintenanceMode
 
 if TYPE_CHECKING:
     from LiuXin_alpha_plugins.api.database.driver_types import RowSQLConnection
-
-    from .declarations import MaintenanceDeclarationAPI
+    from LiuXin_alpha_plugins.api.maintenance.declarations import (
+        MaintenanceDeclarationAPI,
+    )
 
 
 @dataclasses.dataclass(slots=True)

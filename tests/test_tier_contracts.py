@@ -6,6 +6,20 @@ from dataclasses import replace
 from io import BytesIO
 
 import pytest
+
+from LiuXin_alpha_plugins.api.application_ui import ActionDeclaration
+from LiuXin_alpha_plugins.api.conversion import ConversionOption
+from LiuXin_alpha_plugins.api.database.output import DBOutputOptions
+from LiuXin_alpha_plugins.api.devices import (
+    DeviceBookReference,
+    DeviceDisconnected,
+    DeviceIdentity,
+    TransferRequest,
+)
+from LiuXin_alpha_plugins.api.execution import OperationCancelled
+from LiuXin_alpha_plugins.api.library import RecordReference
+from LiuXin_alpha_plugins.api.metadata_sources import SourceQuery
+from LiuXin_alpha_plugins.api.shops import ShopOffer, ShopQuery
 from liuxin_api_example.tier_conversion import Resolver, conversion_demo
 from liuxin_api_example.tier_database_output import SQLiteSQL, Statements
 from liuxin_api_example.tier_devices import Device
@@ -27,20 +41,6 @@ from liuxin_api_example.tier_ui import (
     Settings,
     UppercaseTool,
 )
-
-from LiuXin_alpha_plugins.api.application_ui import ActionDeclaration
-from LiuXin_alpha_plugins.api.conversion import ConversionOption
-from LiuXin_alpha_plugins.api.database.output import DBOutputOptions
-from LiuXin_alpha_plugins.api.devices import (
-    DeviceBookReference,
-    DeviceDisconnected,
-    DeviceIdentity,
-    TransferRequest,
-)
-from LiuXin_alpha_plugins.api.execution import OperationCancelled
-from LiuXin_alpha_plugins.api.library import RecordReference
-from LiuXin_alpha_plugins.api.metadata_sources import SourceQuery
-from LiuXin_alpha_plugins.api.shops import ShopOffer, ShopQuery
 
 
 def test_retirement_rejects_context_and_retained_preference_writes(tmp_path):
@@ -126,9 +126,8 @@ def test_conversion_resolves_precedence_and_rejects_ambiguity(tmp_path):
 
 
 def test_native_conversion_output_failure_preserves_source(tmp_path):
-    from liuxin_api_example import CopyText
-
     from LiuXin_alpha_plugins.api.formats import ConversionReport, ProviderContext
+    from liuxin_api_example import CopyText
 
     source = tmp_path / "source.txt"
     source.write_bytes(b"preserve")

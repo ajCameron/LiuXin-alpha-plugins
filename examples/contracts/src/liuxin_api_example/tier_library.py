@@ -19,8 +19,7 @@ from LiuXin_alpha_plugins.api.library import (
     MutationReceipt,
     RecordReference,
 )
-
-from .tier_execution import Context
+from liuxin_api_example.tier_execution import Context
 
 
 @dataclass(frozen=True)

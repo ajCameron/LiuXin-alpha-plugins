@@ -4,7 +4,7 @@ __stability__ = "stable"
 
 from typing import Protocol
 
-from .modes import MaintenanceMode
+from LiuXin_alpha_plugins.api.maintenance.modes import MaintenanceMode
 
 
 class MaintenanceDeclarationAPI(Protocol):

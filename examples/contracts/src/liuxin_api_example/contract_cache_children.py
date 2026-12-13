@@ -8,8 +8,7 @@ from LiuXin_alpha_plugins.api.caches import (
     LinkTable,
     MainTable,
 )
-
-from .contract_cache import MemoryCatalogue
+from liuxin_api_example.contract_cache import MemoryCatalogue
 
 
 class Titles:

@@ -10,7 +10,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import BinaryIO, Protocol, Self
 
-from .execution import InvocationContext
+from LiuXin_alpha_plugins.api.execution import InvocationContext
 
 
 class Cancellation(Protocol):

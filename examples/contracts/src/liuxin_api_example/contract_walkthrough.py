@@ -34,8 +34,7 @@ from LiuXin_alpha_plugins.api.utilities import (
     UtilityProbe,
     UtilityResolver,
 )
-
-from . import (
+from liuxin_api_example import (
     tier_conversion,
     tier_database_output,
     tier_devices,
@@ -44,15 +43,29 @@ from . import (
     tier_sources,
     tier_ui,
 )
-from .contract_application import LXReader, Synthesize, file_hook_demo, lifecycle_demo
-from .contract_archives import archive_demo
-from .contract_cache import MemoryCatalogue, cache_factory
-from .contract_cache_children import child_demo
-from .contract_conversion import conversion_demo, profile_demo
-from .contract_retired import folder_demo, migration_demo, trigger_demo
-from .contract_standardization import standardization_demo
-from .contract_ui import action_demo, editor_demo, shop_demo, viewer_demo
-from .family_examples import (
+from liuxin_api_example.contract_application import (
+    LXReader,
+    Synthesize,
+    file_hook_demo,
+    lifecycle_demo,
+)
+from liuxin_api_example.contract_archives import archive_demo
+from liuxin_api_example.contract_cache import MemoryCatalogue, cache_factory
+from liuxin_api_example.contract_cache_children import child_demo
+from liuxin_api_example.contract_conversion import conversion_demo, profile_demo
+from liuxin_api_example.contract_retired import (
+    folder_demo,
+    migration_demo,
+    trigger_demo,
+)
+from liuxin_api_example.contract_standardization import standardization_demo
+from liuxin_api_example.contract_ui import (
+    action_demo,
+    editor_demo,
+    shop_demo,
+    viewer_demo,
+)
+from liuxin_api_example.family_examples import (
     CloseNotification,
     FixtureProbe,
     FixtureSource,

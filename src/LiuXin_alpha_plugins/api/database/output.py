@@ -9,7 +9,7 @@ __stability__ = "experimental"
 from dataclasses import dataclass
 from typing import BinaryIO, Literal, Protocol, Self
 
-from ..execution import InvocationContext
+from LiuXin_alpha_plugins.api.execution import InvocationContext
 
 
 @dataclass(frozen=True, slots=True)

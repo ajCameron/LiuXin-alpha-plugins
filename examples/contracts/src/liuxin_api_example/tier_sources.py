@@ -28,8 +28,7 @@ from LiuXin_alpha_plugins.api.shops import (
     ShopOffer,
     ShopQuery,
 )
-
-from .tier_execution import Context
+from liuxin_api_example.tier_execution import Context
 
 
 @dataclass

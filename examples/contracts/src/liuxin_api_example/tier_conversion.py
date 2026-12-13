@@ -11,9 +11,8 @@ from LiuXin_alpha_plugins.api.conversion import (
 )
 from LiuXin_alpha_plugins.api.execution import InvocationContext
 from LiuXin_alpha_plugins.api.formats import ConversionReport, ProviderContext
-
-from . import CopyText
-from .tier_execution import Context
+from liuxin_api_example import CopyText
+from liuxin_api_example.tier_execution import Context
 
 
 class Resolver:

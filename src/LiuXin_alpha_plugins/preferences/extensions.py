@@ -5,9 +5,8 @@ __stability__ = "stable"
 from typing import Any
 
 from LiuXin_alpha_plugins.cli import CONTEXT_API
-
-from .models import PreferenceError
-from .schema import PreferenceDeclaration
+from LiuXin_alpha_plugins.preferences.models import PreferenceError
+from LiuXin_alpha_plugins.preferences.schema import PreferenceDeclaration
 
 
 def extension_declaration(

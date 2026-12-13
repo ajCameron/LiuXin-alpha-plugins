@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from .execution import InvocationContext
+from LiuXin_alpha_plugins.api.execution import InvocationContext
 
 
 class InterfaceAction[HostT, ActionT](Protocol):

@@ -7,8 +7,8 @@ from importlib import metadata
 from pathlib import PurePosixPath
 from typing import Any
 
-from .models import PluginDescription, plugin_id
-from .registry import (
+from LiuXin_alpha_plugins.registry.models import PluginDescription, plugin_id
+from LiuXin_alpha_plugins.registry.registry import (
     ImplementationReference,
     PluginRegistration,
     PluginRegistry,
@@ -21,7 +21,7 @@ GROUP = "liuxin.provider_descriptors"
 
 def discover_packages() -> tuple[PluginRegistration, ...]:
     """Combine package contracts, sharing the distribution row for mixed packages."""
-    from .extensions import discover_extensions
+    from LiuXin_alpha_plugins.registry.extensions import discover_extensions
 
     rows = []
     distributions = {}

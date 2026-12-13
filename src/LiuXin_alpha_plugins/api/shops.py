@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from .metadata_sources import SourceContext
+from LiuXin_alpha_plugins.api.metadata_sources import SourceContext
 
 
 @dataclass(frozen=True, slots=True)

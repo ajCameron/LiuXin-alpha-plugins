@@ -11,6 +11,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
 import pytest
+
 from liuxin_api_example.contract_application import ResourceScope
 from liuxin_api_example.contract_archives import FlatZip
 from liuxin_api_example.contract_retired import (

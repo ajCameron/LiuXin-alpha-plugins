@@ -2,8 +2,8 @@
 
 __stability__ = "stable"
 
-from .models import PluginDescription, plugin_id
-from .registry import (
+from LiuXin_alpha_plugins.registry.models import PluginDescription, plugin_id
+from LiuXin_alpha_plugins.registry.registry import (
     ImplementationReference,
     PluginRegistration,
     PluginRegistry,

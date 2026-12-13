@@ -17,8 +17,7 @@ from LiuXin_alpha_plugins.api.file_hooks import (
     LXMetadataReader,
     MetadataTransform,
 )
-
-from .family_examples import Metadata, TextMetadataHooks
+from liuxin_api_example.family_examples import Metadata, TextMetadataHooks
 
 
 class Lifecycle:
