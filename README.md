@@ -53,6 +53,11 @@ for the package boundary and migration policy. The SDK provides contracts and
 helpers; the application supplies execution, configuration, persistence and
 plugin installation. Installing this SDK does not install the LiuXin application.
 
+The SDK holds both contracts and plugin-agnostic helpers shared by the host and
+this project's plugin repositories. Helpers that need heavy libraries go behind
+optional extras. See [package scope](docs/package-scope.md) for what belongs here
+and when a split into separate distributions would be worth it.
+
 See the [API catalogue](docs/api.md) for storage, database, format, maintenance,
 terminal, job, discovery and shared authoring contracts, with explicit host
 ownership and registration requirements.

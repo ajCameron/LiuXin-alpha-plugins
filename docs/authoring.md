@@ -7,6 +7,13 @@
 > with disposable copies. Bugs and incomplete functionality are expected. Public
 > interfaces may change between minor releases.
 
+## What belongs in the SDK
+
+Contracts and plugin-agnostic helpers that the host and a plugin repository, or two
+plugin repositories, share. There must be no application imports and no required
+third-party dependencies; heavy libraries go behind optional extras and are imported
+inside functions. See [package scope](package-scope.md).
+
 ## Public imports
 
 New plugins should import their domain from `LiuXin_alpha_plugins.api`. The
