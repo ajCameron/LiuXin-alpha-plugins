@@ -8,7 +8,9 @@ from __future__ import annotations
 
 __stability__ = "stable"
 
-from LiuXin_alpha_plugins.errors import LiuXinException
+from LiuXin_alpha_plugins.errors import (
+    LiuXinException as LiuXinException,  # re-export for existing imports
+)
 
 
 class LiuXinDatabaseException(LiuXinException):

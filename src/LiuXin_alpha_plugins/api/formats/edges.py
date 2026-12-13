@@ -19,7 +19,9 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Iterable
 
-from LiuXin_alpha_plugins.api.formats.base import normalize_format_name
+from LiuXin_alpha_plugins.api.formats.base import (
+    normalize_format_name as normalize_format_name,  # re-export for existing imports
+)
 
 
 class ConversionEdgeKind(StrEnum):
