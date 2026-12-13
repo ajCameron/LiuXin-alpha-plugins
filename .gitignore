@@ -1,9 +1,28 @@
+# Python bytecode and packaging
 __pycache__/
 *.py[cod]
 *.egg-info/
-.venv/
-.pytest_cache/
-.ruff_cache/
 build/
 dist/
 release/
+
+# Virtual environments
+.venv/
+.venv-*/
+venv/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.basedpyright/
+.coverage
+.coverage.*
+htmlcov/
+
+# Editors and local working folders
+.idea/
+.vscode/
+*.swp
+.DS_Store
+.tmp/
