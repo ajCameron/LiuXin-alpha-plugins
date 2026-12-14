@@ -6,6 +6,14 @@
 > Do not use it with irreplaceable data. This is a proposal for review; it changes
 > no runtime API.
 
+## Status (14 December 2026)
+
+The pure-`api` restructure settled the contract side: the provider, preference,
+extension and CLI contracts are now defined in `api`, and `providers.api`,
+`providers.plugin`, `preferences.models`, `preferences.schema` and `cli` only
+re-export them. What remains open is whether to remove those re-exports before
+0.2.0 ships; LiuXin-alpha still imports them.
+
 ## The problem
 
 Measured on 13 December 2026, counting each module's `__all__` (or its

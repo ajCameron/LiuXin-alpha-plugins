@@ -12,6 +12,25 @@ requires Python 3.14 and the standard library only. Imports do not discover or
 activate plugins, open connections, or construct an application. Concrete plugin
 implementations may declare additional dependencies, including LiuXin-alpha.
 
+## Contracts and default implementations
+
+`LiuXin_alpha_plugins.api` holds contracts only: protocols, abstract classes, values,
+enums and errors. Default implementations live in top-level domain modules. A plugin
+types against the `...API` class and subclasses the matching `...Base` class, which
+implements everything except the primitives the plugin must supply.
+`scripts/check_api_purity.py` keeps `api` free of implementations.
+
+| Domain module | Default implementations and helpers | Contracts |
+| --- | --- | --- |
+| `storage` | `StorageDriverBase`, `StoreBase` and their per-surface bases (`ReadableStorageDriverBase`, `StoreFileBase`, `StoreConvenienceBase` ...), `derive_storage_hints`, transfer and stream helpers | `api.storage` |
+| `databases` | `DatabaseDriverBase`, `DriverDatabasePropertiesMixinBase`, `freeze_column_options`, `repair_json_scalar`, `build_row_dataclass_for_table` | `api.database` |
+| `formats` | `ProviderBase` and a base per family (`OEBImporterBase`, `ConverterBase`, `CalibreMetadataReaderBase` ...), `ConversionEdgeRegistry` and edge builders, declaration and format-name helpers | `api.formats` |
+| `providers` | `BaseProvider`, HTTP, paging, JSON, remote, index, snapshot and registry helpers | `api.providers` |
+| `preferences` | `CapturedPluginPreferences`, `PluginPreferencesClient`, `extension_declaration` | `api.preferences` |
+| `registry` | Plugin registry, `discover_extensions`, `bind_extensions`, `ExtensionBinding` | `api.extensions` |
+| `jobs`, `maintenance`, `discovery`, `terminal` | `JobHandlerBase`, `MaintenancePluginBase`, `DiscoverySourceBase`, `TerminalLifecyclePluginBase` (experimental) | `api.jobs`, `api.maintenance`, `api.discovery`, `api.terminal` |
+
+
 ## Contract catalogue
 
 The Stability column summarises each module's `__stability__`; see
@@ -19,19 +38,19 @@ The Stability column summarises each module's `__stability__`; see
 
 | API module | Interfaces and values | How the host uses it today | Stability |
 | --- | --- | --- | --- |
-| `api.providers` | `ProviderAPI`, `BaseProvider`, record/asset/browse protocols, records, capabilities, errors, streams, `ProviderPlugin`, `ProviderFactory` | Installed `liuxin.providers` entry points; configured instances are opened explicitly | Stable |
+| `api.providers` | `ProviderAPI`, record/asset/browse protocols, records, capabilities, errors, streams, `ProviderPlugin`, `ProviderFactory` | Installed `liuxin.providers` entry points; configured instances are opened explicitly | Stable |
 | `api.storage.drivers` | `StorageDriverAPI`, scoped addresses, status, capabilities, read/write/list/delete protocols and staged write sessions | Explicit driver construction; raw driver addresses are distinct from Store locations | Stable |
 | `api.storage.stores` | `StoreAPI`, identity and file interfaces, `StoreConfiguration`, `StoreBackingReference`, `StorageBackendDescriptor`, `BackendBuilder`, `StoreConstructionContext` | Explicit registration with the application's backend registry, which builds Stores | Stable |
 | `api.storage` | Shared locations, digests, inventory values, capability records, errors and characteristics | Shared by raw drivers and configured Stores; not a storage-manager implementation | Stable |
 | `api.database` | `DatabaseDriverAPI`, SQL connection/cursor protocols, capabilities, schema and predicate values, portable macros, column policies, `DriverRegistration` | Explicit registration with the application's database-driver registry | Stable (`output` experimental) |
 | `api.formats` | Provider record/context/availability, metadata readers/writers, covers, converters, HTML/OEB capabilities, stages, edges and conversion reports | Explicit registration with the native format registry; extraction does not wire it into the main conversion pipeline | Stable: base, metadata, report. Experimental: conversion, edges, html, stages |
-| `api.maintenance` | Plugin protocol/base, callback interface, contexts, events, results, modes, upgrade policies and `MaintenanceDeclarationAPI` | Explicit registration with the application's maintenance runtime | Stable |
+| `api.maintenance` | Plugin protocol, callback interface, contexts, events, results, modes, upgrade policies and `MaintenanceDeclarationAPI` | Explicit registration with the application's maintenance runtime | Stable |
 | `api.cli` | `CliCommandContext`, `CommandCoreClient`, `CONTEXT_API` | Existing `liuxin.cli.command.v1` manifests; opt-in `liuxin.cli.context.v1` execution context | Stable |
 | `api.terminal` | `TerminalCommandAPI[HostT]`, `TerminalLifecyclePluginAPI[HostT]` | Explicit command/lifecycle registration with a terminal session | Stable (lifecycle experimental) |
 | `api.jobs` | `JobHandlerAPI`, `JobRunContext`, progress, reporting protocols and cancellation/deadline/lease/outcome errors | Explicit handler registration with the application's job worker | Stable |
 | `api.discovery` | `DiscoverySourceAPI` and log, discovery and observation callbacks | Explicit source injection into the existing discovery/ingestion pipeline | Stable |
-| `api.preferences` | Preference declarations, scopes, snapshots, captured/live clients and errors | Host-injected preference services, with the existing capture and persistence rules | Stable |
-| `api.extensions` | Extension points/bindings, passive manifest validation and preference declarations | Existing `liuxin.extensions` manifests; surface owners validate and execute their own contracts | Stable |
+| `api.preferences` | Preference declarations, scopes, snapshots, errors and the transport and client protocols | Host-injected preference services, with the existing capture and persistence rules | Stable |
+| `api.extensions` | The `liuxin.extensions` group and extension points | Existing `liuxin.extensions` manifests; surface owners validate and execute their own contracts | Stable |
 | `api.application`, `api.execution` | Lifecycle/resources/settings and invocation services | Experimental author hooks; nominal ZIP admission and lifetime remain host-owned | Experimental |
 | `api.file_hooks`, `api.metadata_sources` | File processing and metadata source/transport/cache contracts | Experimental; retained legacy hosts need adapters for the new contexts | Experimental |
 | `api.conversion` | Inherited conversion callbacks, options/profiles and execution context | Experimental; distinct from the existing native `api.formats` capabilities | Experimental |
@@ -86,13 +105,13 @@ OEB importer/exporter/transform bases are generic over the actual book type:
 
 ```python
 from typing import TYPE_CHECKING
-from LiuXin_alpha_plugins.api.formats import OEBExporter
+from LiuXin_alpha_plugins.formats import OEBExporterBase
 
 if TYPE_CHECKING:
     from LiuXin_alpha.file_formats.oeb.base import OEBBook
 
 
-class MyExporter(OEBExporter["OEBBook"]):
+class MyExporter(OEBExporterBase["OEBBook"]):
     # Declare the provider record and implement export_oeb.
     pass
 ```
