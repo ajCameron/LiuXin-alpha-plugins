@@ -62,6 +62,7 @@ class HTMLBookStructureError(HTMLBookError):
     """
 
 
+# Todo: For sure not a API thing... we probably need a "formats", "databases" e.t.c top level module for this not API stuff
 def member_path(text: str) -> PurePosixPath:
     """
     Turn text into a member path, refusing anything that is not one.
@@ -97,6 +98,7 @@ def member_path(text: str) -> PurePosixPath:
     return checked_member_path(PurePosixPath(text), "member path")
 
 
+# Todo: Not API
 def checked_member_path(value: object, what: str) -> PurePosixPath:
     """
     Check that a value already held as a path is a member path.
@@ -140,6 +142,7 @@ def checked_member_path(value: object, what: str) -> PurePosixPath:
     return value
 
 
+# Todo: REALLY not API?
 def has_visible_character(text: str) -> bool:
     """
     Say whether text would show something when displayed.
@@ -174,6 +177,7 @@ def _text(value: object, what: str) -> str:
     return value
 
 
+# Todo: For sure not API things...
 def _absolute_folder(value: object) -> Path:
     """
     Check that a value is an absolute filesystem path.

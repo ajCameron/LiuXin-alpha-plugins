@@ -47,6 +47,7 @@ PROVIDER_ID_PATTERN = re.compile(r"[a-z0-9]+(?:[._-][a-z0-9]+)*")
 _UNSET = object()
 
 
+# Todo: What is a Provider class? This is not inherently obvious. Providing what? If it is a more generic class it shouldn't be here
 class ProviderDefinitionError(TypeError):
     """
     Report a provider class whose declared record is missing or malformed.
@@ -271,6 +272,7 @@ class Provider(ABC):
             )
 
 
+# Todo: Shouuulldd there be some way of enforcing/checking this correspondance?
 def provider_id_from_name(name: str, prefix: str) -> str:
     """
     Make a provider id from a human-readable name.
@@ -340,6 +342,7 @@ def declared_text(provider: type[Provider], name: str) -> str:
     return value
 
 
+# Todo: Typing is a bit general here - we can guess what will probably be fed into this function
 def is_format_name(value: object) -> bool:
     """
     Say whether a value is a format name in its normal form.
@@ -360,7 +363,7 @@ def is_format_name(value: object) -> bool:
         isinstance(value, str) and bool(value) and normalize_format_name(value) == value
     )
 
-
+# Todo: Shouldn't this be a function of the Provider class?
 def declared_formats(provider: type[Provider], name: str) -> frozenset[str]:
     """
     Read a record attribute that must be a non-empty frozen set of format names.
@@ -395,6 +398,7 @@ def declared_formats(provider: type[Provider], name: str) -> frozenset[str]:
     return frozenset(formats)
 
 
+# Todo: Again, this should be possible to type pretty narrowly (it should be a Provider or subclass thereof)
 def validate_provider_class(provider: object) -> type[Provider]:
     """
     Check that an object is a complete, well-declared provider class.

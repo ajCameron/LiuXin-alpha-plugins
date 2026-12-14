@@ -8,6 +8,8 @@ DatabaseMacrosAPI additionally declares the facade binding and SQL shortcuts sha
 by both backends. MacrosAPI adds the optional legacy SQLite compatibility surface.
 """
 
+# Todo: I believe this is needed to allow lower level database access and optimization?
+
 from __future__ import annotations
 
 __stability__ = "stable"

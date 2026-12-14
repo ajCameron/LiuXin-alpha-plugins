@@ -233,7 +233,6 @@ class MacrosAPI[DatabaseContextT = object](
         ...
 
     # Todo: This seems to be an interface weirdness
-
     @abc.abstractmethod
     def get_foreign_key_replacement_trigger(
         self,
@@ -293,6 +292,7 @@ class MacrosAPI[DatabaseContextT = object](
 
         ...
 
+    # Todo: As we know the structure of the database, can we do better with protocols? We should know the data types of most columns after all...
     @abc.abstractmethod
     def get_unique_values(self, table: str, column: str) -> set[Any]:
         """
@@ -365,6 +365,7 @@ class MacrosAPI[DatabaseContextT = object](
 
         ...
 
+    # Todo: Be good to have a means of enumerating and analyzing these temp tables
     @abc.abstractmethod
     def insert_values_into_temp_table(
         self, temp_table: str, values: Iterable[Any], conn: SQLConnection | None = None
@@ -409,7 +410,6 @@ class MacrosAPI[DatabaseContextT = object](
         Example:
             macros.make_generic_link(link_table, left_column, right_column,
             priority_column, 1, 10)
-
 
         :param link_table: Trusted link table.
         :param left_link_col: Left/source endpoint column.
@@ -617,6 +617,7 @@ class MacrosAPI[DatabaseContextT = object](
 
         ...
 
+    # Todo: Should be possible to do better for new_value with protocols...
     @abc.abstractmethod
     def update_column_in_table(
         self, table: str, column: str, table_id_col: str, item_id: int, new_value: Any

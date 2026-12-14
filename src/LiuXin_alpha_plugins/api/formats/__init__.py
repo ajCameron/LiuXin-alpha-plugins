@@ -1,4 +1,6 @@
-"""Public authoring contracts. Importing performs no discovery or assembly."""
+"""
+Public authoring contracts. Importing performs no discovery or assembly.
+"""
 
 __stability__ = "stable"
 

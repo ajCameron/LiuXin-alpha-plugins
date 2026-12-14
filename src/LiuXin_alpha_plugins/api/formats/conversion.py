@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from LiuXin_alpha_plugins.api.formats.html import HTMLBook
 
 
+# Todo: Can some Providers be both Importer and Exporter? Such as Providers which transform html to pdf in one shot with no intermediary steps?
 class Importer(Provider):
     """
     Group the providers that read a source file into an intermediate book.
@@ -89,12 +90,12 @@ class Transform(Provider):
     """
 
 
+# Todo: Worth explaining - due to the calibre heritage - why this is it's own thing?
 class OEBImporter[OEBBookT = object](Importer):
     """
     Read a source file into an OEB book.
 
-    A subclass sets ``oeb_source_formats`` to the formats it can read and
-    implements :meth:`import_oeb`.
+    A subclass sets ``oeb_source_formats`` to the formats it can read and implements :meth:`import_oeb`.
 
     Example:
         >>> class TextImporter(OEBImporter):
@@ -297,6 +298,7 @@ class OEBExporter[OEBBookT = object](Exporter):
         """
 
 
+# Todo: Okay, so we have HTML and OEB intermediary formats. This makes sense. Any others?
 class HTMLExporter(Exporter):
     """
     Write an HTML book out in a target format.
@@ -563,6 +565,7 @@ class HTMLTransform(Transform):
         """
 
 
+# Todo: Seems to be a lot of code in this api... might want a formats top level. API stays here. This base class goes into it.
 class Converter(Provider):
     """
     Convert a file in one format straight to a file in another.

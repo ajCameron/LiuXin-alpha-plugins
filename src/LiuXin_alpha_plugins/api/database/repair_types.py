@@ -1,4 +1,6 @@
-"""Encode database scalar values losslessly in versioned Catalog repair receipts."""
+"""
+Encode database scalar values losslessly in versioned Catalog repair receipts.
+"""
 
 __stability__ = "stable"
 

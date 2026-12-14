@@ -17,7 +17,6 @@ class DBOutputFormat:
     """
     Passive format declaration; no registration or exporter execution.
 
-
     :ivar id: Stable format selector, for example sqlite-sql.
     :ivar media_type: Output media type.
     :ivar suffix: Suggested filename suffix including the dot.
@@ -46,7 +45,6 @@ class DBOutputOptions:
 class DBOutputResult:
     """
     Exporter completion, distinct from host publication.
-
 
     :ivar format_id: Completed output format.
     :ivar bytes_written: Number of bytes accepted by the sink.
@@ -96,6 +94,7 @@ class SQLStatementIterator(Protocol):
 class DumpSource(Protocol):
     """
     Borrowed snapshot source. The host creates and owns the read session.
+
     No exporter may commit, roll back or close that session.
     """
 
@@ -103,7 +102,6 @@ class DumpSource(Protocol):
     def backend(self) -> str:
         """
         Return the SQL dialect/backend selector.
-
 
         :return: Backend selector.
         """
@@ -113,7 +111,6 @@ class DumpSource(Protocol):
     def view(self) -> Literal["committed-snapshot", "caller-snapshot"]:
         """
         Describe the deliberately acquired source view.
-
 
         :return: Snapshot view; never inferred from a bare connection.
         """
@@ -141,11 +138,11 @@ class DBOutputPlugin[SourceT](Protocol):
         """
         Describe format and supported source capabilities.
 
-
         :return: Passive format declaration.
         """
         ...
 
+    # Todo: Support multiple binary sinks in the same export command?
     def export(
         self,
         source: SourceT,
@@ -155,9 +152,9 @@ class DBOutputPlugin[SourceT](Protocol):
     ) -> DBOutputResult:
         """
         Write incrementally without closing the borrowed source or sink.
+
         Reject unsupported formats/backends before writing. Failures may leave bytes in
         the sink; only the host can stage and publish output. Return only after completion.
-
 
         :param source: Borrowed source providing the declared capabilities.
         :param sink: Borrowed binary output; partial writes must be handled.

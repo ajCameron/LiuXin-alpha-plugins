@@ -75,6 +75,7 @@ class LinkKind(str, Enum):
     TYPED_PRIORITY = "typed_priority"
 
 
+# Todo: Any other extra types we want to include on everything? ("provenance" or something?)
 @dataclass(frozen=True, slots=True)
 class LinkCapabilities:
     """
@@ -246,9 +247,12 @@ class StorageIndexSpec:
     valid: bool = True
 
 
+# Todo: Need more info as to what this is and what it does?
 @dataclass(frozen=True, slots=True)
 class StorageForeignKeySpec:
-    """Ordered local and referenced columns, preserving composite constraints."""
+    """
+    Ordered local and referenced columns, preserving composite constraints.
+    """
 
     name: str | None
     columns: tuple[str, ...]
@@ -263,7 +267,9 @@ class StorageForeignKeySpec:
 
 @dataclass(frozen=True, slots=True)
 class PhysicalTableSpec:
-    """Native schema facts, independent of bibliographic or naming conventions."""
+    """
+    Native schema facts, independent of bibliographic or naming conventions.
+    """
 
     name: str
     relation_kind: RelationKind
@@ -308,6 +314,7 @@ class StorageTableSpec:
     is_intralink_table: bool = False
 
     linked_tables: tuple[str, ...] = ()
+    # Todo: Any can be replaced with all SQL data types?
     extra: Mapping[str, Any] = field(default_factory=dict)
     primary_key: tuple[str, ...] = ()
     indexes: tuple[StorageIndexSpec, ...] = ()
@@ -399,9 +406,11 @@ def build_row_dataclass_for_table(spec: StorageTableSpec) -> type:
     runtime value validators. Unknown nullability also produces Optional. Nullability
     alone does not give a default. Only supplied literal defaults (has_default with
     no default_sql or identity) pass default_value to dataclasses. Native SQL defaults
-    and identity generation stay server-side; fields are not reordered. Invalid/duplicate field names, unsuitable defaults and required
-    fields following defaulted ones propagate factory errors. The generated class has no
-    database connection or persistence methods.
+    and identity generation stay server-side; fields are not reordered.
+    Invalid/duplicate field names, unsuitable defaults and required
+    fields following defaulted ones propagate factory errors.
+
+    The generated class has no database connection or persistence methods.
 
     Example:
         >>> spec = StorageTableSpec(
