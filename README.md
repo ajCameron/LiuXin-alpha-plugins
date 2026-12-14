@@ -89,6 +89,7 @@ python -m venv .venv
 .venv/bin/python -m pytest -q
 .venv/bin/python scripts/check_boundaries.py
 .venv/bin/python scripts/check_stability.py
+.venv/bin/python scripts/check_api_purity.py
 .venv/bin/python -m ruff check .
 .venv/bin/python -m ruff format --check .
 .venv/bin/python -m basedpyright
