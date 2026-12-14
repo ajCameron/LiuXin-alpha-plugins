@@ -120,7 +120,7 @@ def check_media_type(headers: HttpHeaders, expected: str | None) -> None:
         >>> check_media_type({"Content-Type": "application/epub+zip; charset=binary"}, "application/epub+zip")
         >>> check_media_type({"Content-Type": "text/html"}, "application/epub+zip")
         Traceback (most recent call last):
-        LiuXin_alpha_plugins.providers.api.errors.ProviderUnavailable: Source returned a different asset media type.
+        LiuXin_alpha_plugins.api.providers.errors.ProviderUnavailable: Source returned a different asset media type.
 
 
     :param headers: Response headers.

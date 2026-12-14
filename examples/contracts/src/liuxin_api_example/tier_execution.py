@@ -13,9 +13,9 @@ from LiuXin_alpha_plugins.api.execution import (
 from LiuXin_alpha_plugins.api.file_hooks import FileProcessor, FileProcessResult
 from LiuXin_alpha_plugins.api.jobs.models import JobProgressUpdate
 from LiuXin_alpha_plugins.api.preferences import (
-    PluginPreferencesClient,
     PreferenceScope,
 )
+from LiuXin_alpha_plugins.preferences import PluginPreferencesClient
 
 
 class SettingsTransport:

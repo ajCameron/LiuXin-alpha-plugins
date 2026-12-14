@@ -30,7 +30,7 @@ def mapping(value: Any) -> dict[str, Any]:
     Example:
         >>> mapping([])
         Traceback (most recent call last):
-        LiuXin_alpha_plugins.providers.api.errors.ProviderUnavailable: Source metadata has an invalid object.
+        LiuXin_alpha_plugins.api.providers.errors.ProviderUnavailable: Source metadata has an invalid object.
 
 
     :param value: Decoded JSON value.
@@ -69,7 +69,7 @@ def string(value: Any) -> str:
         'Emma'
         >>> string("")
         Traceback (most recent call last):
-        LiuXin_alpha_plugins.providers.api.errors.ProviderUnavailable: Source metadata has an invalid string.
+        LiuXin_alpha_plugins.api.providers.errors.ProviderUnavailable: Source metadata has an invalid string.
 
 
     :param value: Decoded JSON value.
@@ -92,7 +92,7 @@ def natural(value: Any) -> int:
         (3, 42)
         >>> natural(True)
         Traceback (most recent call last):
-        LiuXin_alpha_plugins.providers.api.errors.ProviderUnavailable: Source metadata has an invalid count.
+        LiuXin_alpha_plugins.api.providers.errors.ProviderUnavailable: Source metadata has an invalid count.
 
 
     :param value: Decoded JSON value.

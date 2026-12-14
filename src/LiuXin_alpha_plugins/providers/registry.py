@@ -53,7 +53,7 @@ def _run_provider[T](call: Callable[[], T]) -> T:
     Example:
         >>> _run_provider(lambda: 1 / 0)
         Traceback (most recent call last):
-        LiuXin_alpha_plugins.providers.api.errors.ProviderUnavailable: Provider operation failed.
+        LiuXin_alpha_plugins.api.providers.errors.ProviderUnavailable: Provider operation failed.
 
 
     :param call: Zero-argument callable that invokes the adapter.
@@ -110,7 +110,7 @@ class _CheckedReader:
             b'hello'
             >>> reader.read(10)
             Traceback (most recent call last):
-            LiuXin_alpha_plugins.providers.api.errors.ProviderUnavailable: Source asset length differs from its description.
+            LiuXin_alpha_plugins.api.providers.errors.ProviderUnavailable: Source asset length differs from its description.
 
 
         :param size: Positive maximum number of bytes to return.
@@ -226,7 +226,7 @@ class ProviderRegistry:
         Example:
             >>> ProviderRegistry().describe("missing")
             Traceback (most recent call last):
-            LiuXin_alpha_plugins.providers.api.errors.ProviderNotFound: Provider instance is not configured.
+            LiuXin_alpha_plugins.api.providers.errors.ProviderNotFound: Provider instance is not configured.
 
 
         :param provider_id: Configured provider ID.

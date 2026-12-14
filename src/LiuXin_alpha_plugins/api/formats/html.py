@@ -41,6 +41,7 @@ class HTMLBookPathError(HTMLBookError):
     Report a member path that could name a file outside the root folder.
 
     Example:
+        >>> from LiuXin_alpha_plugins.formats.html import member_path
         >>> try:
         ...     member_path("../secret.txt")
         ... except HTMLBookPathError as error:
@@ -62,42 +63,7 @@ class HTMLBookStructureError(HTMLBookError):
     """
 
 
-def member_path(text: str) -> PurePosixPath:
-    """
-    Turn text into a member path, refusing anything that is not one.
-
-    Use this for text that comes from a file, an archive or a manifest. A
-    member path is relative, uses ``/`` between segments, and has no empty,
-    ``.`` or ``..`` segment, no drive, no backslash and no NUL character. The
-    text is checked as written, before any tidying could hide a problem.
-
-    Example:
-        >>> member_path("images/cover.jpg")
-        PurePosixPath('images/cover.jpg')
-        >>> try:
-        ...     member_path("text//page.html")
-        ... except HTMLBookPathError as error:
-        ...     print(error)
-        member path 'text//page.html' has an empty segment
-
-
-    :param text: The path as written in its source.
-    :return: The same path as a :class:`~pathlib.PurePosixPath`.
-    :raises HTMLBookPathError: If the text is not a member path.
-    """
-    if not text:
-        raise HTMLBookPathError("a member path must not be empty")
-    segments = text.split("/")
-    if text.startswith("/"):
-        raise HTMLBookPathError(f"member path {text!r} is not relative")
-    if "" in segments:
-        raise HTMLBookPathError(f"member path {text!r} has an empty segment")
-    if "." in segments:
-        raise HTMLBookPathError(f"member path {text!r} has a '.' segment")
-    return checked_member_path(PurePosixPath(text), "member path")
-
-
-def checked_member_path(value: object, what: str) -> PurePosixPath:
+def _checked_member_path(value: object, what: str) -> PurePosixPath:
     """
     Check that a value already held as a path is a member path.
 
@@ -108,10 +74,10 @@ def checked_member_path(value: object, what: str) -> PurePosixPath:
     subclass, so that the same value is accepted on every platform.
 
     Example:
-        >>> checked_member_path(PurePosixPath("text/page.html"), "page")
+        >>> _checked_member_path(PurePosixPath("text/page.html"), "page")
         PurePosixPath('text/page.html')
         >>> try:
-        ...     checked_member_path(PurePosixPath("C:/page.html"), "page")
+        ...     _checked_member_path(PurePosixPath("C:/page.html"), "page")
         ... except HTMLBookPathError as error:
         ...     print(error)
         page 'C:/page.html' has a drive
@@ -140,12 +106,12 @@ def checked_member_path(value: object, what: str) -> PurePosixPath:
     return value
 
 
-def has_visible_character(text: str) -> bool:
+def _has_visible_character(text: str) -> bool:
     """
     Say whether text would show something when displayed.
 
     Example:
-        >>> has_visible_character("Chapter 1"), has_visible_character(" \\t\\u200b")
+        >>> _has_visible_character("Chapter 1"), _has_visible_character(" \\t\\u200b")
         (True, False)
 
 
@@ -264,7 +230,7 @@ class HTMLPage:
         :raises HTMLBookStructureError: If ``encoding`` is unknown or is not
             written under its registry name.
         """
-        checked_member_path(self.path, "page path")
+        _checked_member_path(self.path, "page path")
         encoding = _text(self.encoding, "page encoding")
         try:
             registered = codecs.lookup(encoding).name
@@ -324,12 +290,12 @@ class HTMLTocEntry:
             ``children`` is not a tuple of entries.
         """
         label = _text(self.label, "a table-of-contents label")
-        if not has_visible_character(label):
+        if not _has_visible_character(label):
             raise HTMLBookStructureError(
                 "a table-of-contents label must contain a visible character, "
                 f"got {label!r}"
             )
-        checked_member_path(self.page, "table-of-contents page")
+        _checked_member_path(self.page, "table-of-contents page")
         _tuple_of(self.children, HTMLTocEntry, "table-of-contents children")
 
     def walk(self: Self) -> tuple[HTMLTocEntry, ...]:
@@ -420,7 +386,7 @@ class HTMLBook:
         :raises HTMLBookStructureError: If any other invariant is broken.
         """
         _absolute_folder(self.root)
-        entry = checked_member_path(self.entry, "entry")
+        entry = _checked_member_path(self.entry, "entry")
         pages = _tuple_of(self.pages, HTMLPage, "pages")
         if not pages:
             raise HTMLBookStructureError("a book must have at least one page")
@@ -431,7 +397,7 @@ class HTMLBook:
             )
         resources = _tuple_of(self.resources, PurePosixPath, "resources")
         for resource in resources:
-            checked_member_path(resource, "resource")
+            _checked_member_path(resource, "resource")
         self._check_members_are_distinct()
         self._check_cover_and_metadata()
         self._check_table_of_contents()
@@ -478,13 +444,13 @@ class HTMLBook:
         :raises HTMLBookStructureError: If either is in the wrong place.
         """
         if self.cover is not None:
-            cover = checked_member_path(self.cover, "cover")
+            cover = _checked_member_path(self.cover, "cover")
             if cover not in self.resources:
                 raise HTMLBookStructureError(
                     f"cover {str(cover)!r} must be one of the resources"
                 )
         if self.metadata is not None:
-            metadata = checked_member_path(self.metadata, "metadata")
+            metadata = _checked_member_path(self.metadata, "metadata")
             if metadata in self.resources or metadata in self.page_paths:
                 raise HTMLBookStructureError(
                     f"metadata {str(metadata)!r} must not also be a page or a resource"

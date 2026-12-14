@@ -46,6 +46,10 @@ from LiuXin_alpha_plugins.api.providers import (
 from LiuXin_alpha_plugins.api.storage.drivers import StorageDriverAPI
 from LiuXin_alpha_plugins.api.database import DatabaseDriverAPI
 from LiuXin_alpha_plugins.registry import PluginRegistry
+
+# Default implementations to subclass live in the domain modules.
+from LiuXin_alpha_plugins.databases import DatabaseDriverBase
+from LiuXin_alpha_plugins.storage import StorageDriverBase, StoreBase
 ```
 
 See [authoring](https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/docs/authoring.md)
@@ -55,8 +59,10 @@ plugin installation. Installing this SDK does not install the LiuXin application
 
 The SDK holds both contracts and plugin-agnostic helpers shared by the host and
 this project's plugin repositories. Helpers that need heavy libraries go behind
-optional extras. See [package scope](docs/package-scope.md) for what belongs here
-and when a split into separate distributions would be worth it.
+optional extras. `api` holds contracts only; default implementations are the
+`...Base` classes in the domain modules (`storage`, `databases`, `formats` and so
+on). See [package scope](docs/package-scope.md) for what belongs here and when a
+split into separate distributions would be worth it.
 
 See the [API catalogue](docs/api.md) for storage, database, format, maintenance,
 terminal, job, discovery and shared authoring contracts, with explicit host
@@ -89,6 +95,7 @@ python -m venv .venv
 .venv/bin/python -m pytest -q
 .venv/bin/python scripts/check_boundaries.py
 .venv/bin/python scripts/check_stability.py
+.venv/bin/python scripts/check_api_purity.py
 .venv/bin/python -m ruff check .
 .venv/bin/python -m ruff format --check .
 .venv/bin/python -m basedpyright

@@ -24,6 +24,7 @@ jobs:
       - run: python -m basedpyright
       - run: python scripts/check_boundaries.py
       - run: python scripts/check_stability.py
+      - run: python scripts/check_api_purity.py
       - run: python -m build --outdir release/dist
       - run: python -m twine check --strict release/dist/*
       - run: python scripts/release_checks.py artifacts --dist release/dist --evidence release

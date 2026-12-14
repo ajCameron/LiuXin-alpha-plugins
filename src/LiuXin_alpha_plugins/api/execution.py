@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Protocol
 
 from LiuXin_alpha_plugins.api.jobs.models import JobProgressUpdate
-from LiuXin_alpha_plugins.api.preferences import PluginPreferencesClient
+from LiuXin_alpha_plugins.api.preferences import PluginPreferencesClientAPI
 
 
 class OperationCancelled(RuntimeError):
@@ -28,7 +28,7 @@ class InvocationContext(Protocol):
     """
 
     @property
-    def preferences(self) -> PluginPreferencesClient:
+    def preferences(self) -> PluginPreferencesClientAPI:
         """
         Return preferences scoped to the admitted contribution.
 

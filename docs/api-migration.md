@@ -67,3 +67,41 @@ use `contract_` instead of `draft_`; the old `liuxin_api_example.drafts` module 
 now `liuxin_api_example.family_examples`. Reinstall the local example wheel
 alongside the SDK wheel before following the new recipes. No package publication,
 version bump, application runtime integration or host SDK pin change is included.
+
+## Pure `api` and domain modules (14 December 2026)
+
+`api` now holds contracts only. Every `...API` class is abstract; the defaults it
+used to carry are in a `...Base` subclass in a top-level domain module. Subclass
+the Base to keep the old behaviour; subclassing the API class directly now means
+implementing every method. There are no compatibility aliases inside `api`; the
+older non-`api` paths listed in the [authoring guide](authoring.md) still re-export.
+
+| Previously | Now |
+| --- | --- |
+| Subclass `api.storage.drivers.StorageDriverAPI` | Subclass `storage.StorageDriverBase` |
+| Subclass `api.storage.stores.StoreAPI` | Subclass `storage.StoreBase` |
+| `api.storage.drivers.StorageDriverConvenienceBase`, `StorageDriverObjectAddressBase` | `storage.StorageDriverConvenienceBase`, `storage.StorageDriverObjectAddressBase` |
+| `api.storage.drivers.StorageDriverObjectAddressContract` | `api.storage.drivers.StorageDriverObjectAddressAPI` |
+| `api.storage.stores.StoreFileBase`, `StoreConvenienceBase` | `storage.StoreFileBase`, `storage.StoreConvenienceBase` |
+| `api.storage.placement_hints_api.derive_storage_hints` | `storage.derive_storage_hints` |
+| `storage.constants.DEFAULT_STORAGE_CHUNK_SIZE` | Defined in `api.storage.constants`; the old path re-exports |
+| Subclass `api.database.DatabaseDriverAPI` | Subclass `databases.DatabaseDriverBase` |
+| `api.database.freeze_column_options`, `repair_json_scalar`, `build_row_dataclass_for_table` | `databases.freeze_column_options`, `databases.repair_json_scalar`, `databases.build_row_dataclass_for_table` |
+| Subclass `api.formats.OEBImporter`, `Converter`, `CalibreMetadataReader` ... | Subclass `formats.OEBImporterBase`, `formats.ConverterBase`, `formats.CalibreMetadataReaderBase` ... |
+| `api.formats.ConversionEdgeRegistry`, `direct_edge`, `external_tool_edge`, `legacy_oeb_edge`, `build_legacy_oeb_edges`, `plugin_name` | `formats.` same names |
+| `api.formats.normalize_format_name`, `is_format_name`, `declared*`, `provider_id_from_name`, `validate_provider_class` | `formats.` same names |
+| `api.formats.member_path`, `checked_member_path`, `has_visible_character` | `formats.` same names |
+| `api.formats.frozen_json`, `thawed_json`, `frozen_fields` | `formats.` same names |
+| `api.formats.ensure_conversion_report`, `stage_position` | `formats.` same names |
+| `api.providers.BaseProvider` | `providers.base.BaseProvider` |
+| `api.preferences.CapturedPluginPreferences`, `PluginPreferencesClient` | `preferences.` same names; type against `api.preferences.CapturedPluginPreferencesAPI`, `PluginPreferencesClientAPI` |
+| `api.extensions.ExtensionBinding`, `bind_extensions`, `discover_extensions` | `registry.extensions.` same names |
+| `api.extensions.extension_declaration` | `preferences.extensions.extension_declaration` |
+| `api.maintenance.MaintenancePluginBase` | `maintenance.MaintenancePluginBase` |
+| Subclass `api.jobs.JobHandlerAPI` | Subclass `jobs.JobHandlerBase` |
+| Subclass `api.discovery.DiscoverySourceAPI` | Subclass `discovery.DiscoverySourceBase` |
+| Subclass `api.terminal.TerminalLifecyclePluginAPI` | Subclass `terminal.TerminalLifecyclePluginBase` |
+
+The provider, preference, extension and CLI contracts that used to live outside
+`api` are now defined there: `providers.api.*`, `providers.plugin`,
+`preferences.models`, `preferences.schema` and `cli` re-export them unchanged.

@@ -9,6 +9,29 @@
 
 ## 0.2.0 — unreleased
 
+### Pure `api`, default implementations in domain modules
+
+- `api` holds contracts only: protocols, abstract classes, values, enums and
+  errors. Each `...API` class is abstract; its former defaults are in a `...Base`
+  subclass in a new top-level domain module: `storage` (`StorageDriverBase`,
+  `StoreBase` and per-surface bases), `databases` (`DatabaseDriverBase`),
+  `formats` (`ProviderBase` and one base per provider family), `jobs`,
+  `maintenance`, `discovery` and `terminal`.
+- The storage API/Base pairs are reversed: `StoreFileBase`, `StoreConvenienceBase`
+  and `StorageDriverConvenienceBase` subclass their APIs.
+  `StorageDriverObjectAddressContract` is now `StorageDriverObjectAddressAPI`.
+- Public helper functions moved out of `api`: `derive_storage_hints`,
+  `ConversionEdgeRegistry` and the edge builders, the `declared_*` and format-name
+  helpers, `member_path`, `ensure_conversion_report`, `stage_position`,
+  `freeze_column_options`, `repair_json_scalar`, `build_row_dataclass_for_table`.
+- The provider, preference, extension and CLI contracts are now defined in `api`;
+  their old modules re-export. `BaseProvider`, the concrete preference clients and
+  extension discovery/binding stay outside `api`. New `CapturedPluginPreferencesAPI`
+  and `PluginPreferencesClientAPI` protocols describe the clients.
+- `scripts/check_api_purity.py` (in CI) enforces the rules, and every module's
+  docstring examples now run in the tests. See the
+  [migration guide](docs/api-migration.md#pure-api-and-domain-modules-14-december-2026).
+
 ### Absolute imports
 
 - All 102 relative imports in the SDK and the bundled examples are now absolute.
@@ -22,8 +45,6 @@
   `api.formats` and `api.terminal` do. `stability.stability_of` reports an object's
   level from its defining module. `scripts/check_stability.py` enforces the markers
   against `api/coverage.json` and runs in CI. See [stability levels](docs/stability.md).
-- `api.formats.normalize_format_name` now lives in the stable `formats.base`; the
-  experimental `formats.edges` re-exports the same function.
 
 ### Errors
 

@@ -17,10 +17,6 @@ __stability__ = "stable"
 import abc
 from typing import Protocol, runtime_checkable
 
-from LiuXin_alpha_plugins.api.storage.errors import (
-    StoreInvalidLocation,
-    StoreUnsupportedOperation,
-)
 from LiuXin_alpha_plugins.api.storage.models import Digest, Location, StoreUUID
 from LiuXin_alpha_plugins.api.storage.placement_hints_api import StoragePlacementHints
 
@@ -134,6 +130,7 @@ class StoreIdentityAPI(abc.ABC):
         ...
 
     @property
+    @abc.abstractmethod
     def store_ref(self) -> StoreUUID:
         """
         Return the configured store's durable UUID.
@@ -144,8 +141,9 @@ class StoreIdentityAPI(abc.ABC):
 
         :return: configuration.store_uuid as supplied, without generating a new identity.
         """
-        return self.configuration.store_uuid
+        ...
 
+    @abc.abstractmethod
     def owns_location(self, location: Location) -> bool:
         """
         Return whether a routed location belongs to this configured store.
@@ -161,8 +159,9 @@ class StoreIdentityAPI(abc.ABC):
         :param location: Routed Location whose Store UUID is compared with this configuration.
         :return: Whether the UUIDs compare equal; key validity and physical existence are not inspected.
         """
-        return location.store_ref == self.store_ref
+        ...
 
+    @abc.abstractmethod
     def require_location(self, location: Location) -> Location:
         """
         Return an owned location or raise ``StoreInvalidLocation``.
@@ -182,12 +181,7 @@ class StoreIdentityAPI(abc.ABC):
         :param location: Location that must name this configured Store before backend dispatch.
         :return: The same Location object when owned; a foreign Store UUID raises StoreInvalidLocation.
         """
-        if not self.owns_location(location):
-            raise StoreInvalidLocation(
-                f"location belongs to store {location.store_ref!r}, "
-                f"not {self.store_ref!r}."
-            )
-        return location
+        ...
 
     @abc.abstractmethod
     def location(self, *tokens: str) -> Location:
@@ -203,6 +197,7 @@ class StoreIdentityAPI(abc.ABC):
         """
         ...
 
+    @abc.abstractmethod
     def locate(self, identifier: str | Location) -> Location:
         """
         Resolve a persisted key or validate an existing routed location.
@@ -217,10 +212,9 @@ class StoreIdentityAPI(abc.ABC):
         :param identifier: Existing Location to check or persisted key passed as one location token.
         :return: Owned existing Location or the concrete location builder result.
         """
-        if isinstance(identifier, Location):
-            return self.require_location(identifier)
-        return self.location(identifier)
+        ...
 
+    @abc.abstractmethod
     def location_from_uri(self, uri: str) -> Location:
         """
         Resolve an external URI owned by this Store when supported.
@@ -240,12 +234,9 @@ class StoreIdentityAPI(abc.ABC):
         :param uri: External object URI whose endpoint ownership a supporting Store must validate.
         :return: Owned Location in an override; this default always raises StoreUnsupportedOperation.
         """
+        ...
 
-        _ = uri
-        raise StoreUnsupportedOperation(
-            f"{type(self).__name__} does not resolve external object URIs."
-        )
-
+    @abc.abstractmethod
     def location_uri(self, location: Location) -> str | None:
         """
         Return a credential-free external URI for an owned Location, if any.
@@ -260,10 +251,9 @@ class StoreIdentityAPI(abc.ABC):
         :param location: Owned Location whose external representation is requested.
         :return: None after ownership validation in this default; supporting overrides may return a credential-free URI.
         """
+        ...
 
-        _ = self.require_location(location)
-        return None
-
+    @abc.abstractmethod
     def allocate_location(
         self,
         *,
@@ -297,9 +287,7 @@ class StoreIdentityAPI(abc.ABC):
         :param placement_hints: Optional advisory library metadata; ordinary Stores may ignore it.
         :return: Driver-selected Location in a supporting override; this default raises StoreUnsupportedOperation.
         """
-        raise StoreUnsupportedOperation(
-            f"{type(self).__name__} does not support driver-selected locations."
-        )
+        ...
 
 
 __all__ = ["StoreConfigurationAPI", "StoreIdentityAPI"]

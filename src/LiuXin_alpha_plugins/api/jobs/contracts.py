@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __stability__ = "stable"
 
+import abc
 import dataclasses
 import time
 from abc import ABC, abstractmethod
@@ -54,6 +55,7 @@ class JobHandlerAPI(ABC):
 
     guarded_execution = False
 
+    @abc.abstractmethod
     def admission_reason(self, payload_json: str) -> str | None:
         """
         Return a persistent hold reason, or None to admit new execution.
@@ -61,15 +63,17 @@ class JobHandlerAPI(ABC):
         This hook must be bounded and side-effect free. It is rechecked before
         execution; a hold does not consume an attempt or cancel admitted work.
         """
-        return None
+        ...
 
+    @abc.abstractmethod
     def execution_key(self, payload_json: str) -> str | None:
         """Optionally exclude different commands operating on one durable domain object."""
-        return None
+        ...
 
+    @abc.abstractmethod
     def can_resume(self, payload_json: str) -> bool:
         """Return true only when repeating captured intent is safe for this domain."""
-        return False
+        ...
 
     @abstractmethod
     def validate_payload(self, payload_json: str) -> None:

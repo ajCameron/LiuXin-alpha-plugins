@@ -103,8 +103,9 @@ class MaintenancePluginAPI(Protocol):
     name identifies the installed implementation, dependencies precede priority,
     and enabled_by_default supplies its initial persisted setting. The legacy
     queue adapter treats that setting as advisory. Plugins may implement this shape
-    without subclassing this protocol. Default hooks do nothing, accept every event and
-    preserve every event separately.
+    without subclassing this protocol. ``MaintenancePluginBase`` in
+    ``LiuXin_alpha_plugins.maintenance`` supplies default hooks that do nothing, accept
+    every event and preserve every event separately.
 
     mode declares LAZY or PROMPT consistency independently of priority. Install
     physical-table subscriptions with MaintenanceRuntime for transactional prompt
@@ -144,8 +145,7 @@ class MaintenancePluginAPI(Protocol):
         :param context: Maintenance context containing the database and optional logger.
         :return: None; this default creates no resources.
         """
-
-        return None
+        ...
 
     def shutdown(self, context: MaintenancePluginContext) -> None:
         """
@@ -161,8 +161,7 @@ class MaintenancePluginAPI(Protocol):
         :param context: Maintenance context containing the database and optional logger.
         :return: None; this default releases no resources.
         """
-
-        return None
+        ...
 
     def wants_event(self, event: MaintenanceEvent) -> bool:
         """
@@ -179,8 +178,7 @@ class MaintenancePluginAPI(Protocol):
         :param event: Event considered for this plugin’s batch.
         :return: True in this default implementation.
         """
-
-        return True
+        ...
 
     def coalesce_key(self, event: MaintenanceEvent) -> Hashable | None:
         """
@@ -198,8 +196,7 @@ class MaintenancePluginAPI(Protocol):
         :param event: Interested event being considered for duplicate collapse.
         :return: None to preserve this event, or an override’s hashable grouping key.
         """
-
-        return None
+        ...
 
     @abc.abstractmethod
     def handle_events(

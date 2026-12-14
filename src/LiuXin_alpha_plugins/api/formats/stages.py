@@ -55,18 +55,3 @@ class HTMLStage(StrEnum):
 
     NORMALISE = "normalise"
     """Make the book consistent after import, for example by re-encoding."""
-
-
-def stage_position(stage: OEBStage | HTMLStage) -> int:
-    """
-    Give a stage's place in the run order of its own intermediate.
-
-    Example:
-        >>> stage_position(OEBStage.NORMALISE), stage_position(OEBStage.PACKAGE)
-        (0, 5)
-
-
-    :param stage: A stage of either intermediate.
-    :return: Zero for the first stage to run, counting up in definition order.
-    """
-    return list(type(stage)).index(stage)

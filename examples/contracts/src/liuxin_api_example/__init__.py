@@ -8,40 +8,40 @@ from pathlib import Path
 from typing import Protocol
 
 from LiuXin_alpha_plugins.api.cli import CliCommandContext
-from LiuXin_alpha_plugins.api.database import DatabaseDriverAPI, DriverRegistration
+from LiuXin_alpha_plugins.api.database import DriverRegistration
 from LiuXin_alpha_plugins.api.discovery import (
     DiscoveredUrlCallback,
-    DiscoverySourceAPI,
     LogLineCallback,
     ObservedUrlCallback,
 )
 from LiuXin_alpha_plugins.api.formats import (
     CalibreFields,
-    CalibreMetadataReader,
-    Converter,
     ProviderContext,
 )
 from LiuXin_alpha_plugins.api.jobs import (
-    JobHandlerAPI,
     JobProgressUpdate,
     JobRunContext,
 )
 from LiuXin_alpha_plugins.api.maintenance import (
     MaintenanceEvent,
-    MaintenancePluginBase,
     MaintenancePluginContext,
     MaintenancePluginResult,
 )
 from LiuXin_alpha_plugins.api.providers import (
-    BaseProvider,
     ProviderAPI,
     ProviderDescription,
     ProviderPlugin,
 )
 from LiuXin_alpha_plugins.api.terminal import (
     TerminalCommandAPI,
-    TerminalLifecyclePluginAPI,
 )
+from LiuXin_alpha_plugins.databases import DatabaseDriverBase
+from LiuXin_alpha_plugins.discovery import DiscoverySourceBase
+from LiuXin_alpha_plugins.formats import CalibreMetadataReaderBase, ConverterBase
+from LiuXin_alpha_plugins.jobs import JobHandlerBase
+from LiuXin_alpha_plugins.maintenance import MaintenancePluginBase
+from LiuXin_alpha_plugins.providers.base import BaseProvider
+from LiuXin_alpha_plugins.terminal import TerminalLifecyclePluginBase
 
 
 class ExampleProvider(BaseProvider):
@@ -63,7 +63,7 @@ def provider_factory(
 PROVIDER = ProviderPlugin("api_example", provider_factory)
 
 
-class DatabaseDriverTemplate(DatabaseDriverAPI[object]):
+class DatabaseDriverTemplate(DatabaseDriverBase[object]):
     """
     Deliberately abstract backend template, not a complete SQL implementation.
 
@@ -75,7 +75,7 @@ class DatabaseDriverTemplate(DatabaseDriverAPI[object]):
 DATABASE = DriverRegistration("api_example", __name__, "DatabaseDriverTemplate")
 
 
-class TextMetadata(CalibreMetadataReader):
+class TextMetadata(CalibreMetadataReaderBase):
     provider_id = "example.text.metadata"
     version = "1"
     licence = "GPL-3.0-only"
@@ -89,7 +89,7 @@ class TextMetadata(CalibreMetadataReader):
         )
 
 
-class CopyText(Converter):
+class CopyText(ConverterBase):
     provider_id = "example.text.copy"
     version = "1"
     licence = "GPL-3.0-only"
@@ -116,7 +116,7 @@ class CountEvents(MaintenancePluginBase):
         return MaintenancePluginResult(handled=sum(1 for _ in events))
 
 
-class EchoJob(JobHandlerAPI):
+class EchoJob(JobHandlerBase):
     job_kind = "example.echo"
 
     def validate_payload(self, payload_json: str) -> None:
@@ -145,7 +145,7 @@ class HelloCommand(TerminalCommandAPI[TerminalHost]):
         return True
 
 
-class HelloLifecycle(TerminalLifecyclePluginAPI[TerminalHost]):
+class HelloLifecycle(TerminalLifecyclePluginBase[TerminalHost]):
     name = "example-lifecycle"
 
     def on_startup(self, browser: TerminalHost) -> None:
@@ -155,7 +155,7 @@ class HelloLifecycle(TerminalLifecyclePluginAPI[TerminalHost]):
         browser.write("Example stopped: " + reason)
 
 
-class FixedDiscovery(DiscoverySourceAPI):
+class FixedDiscovery(DiscoverySourceBase):
     def startup(self) -> None:
         pass
 

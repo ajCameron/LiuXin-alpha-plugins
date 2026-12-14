@@ -23,13 +23,15 @@ class TerminalLifecyclePluginAPI[BrowserT](abc.ABC):  # noqa: B024
     enforced here. Instances are usable without overriding either hook.
 
     Example:
-        >>> plugin = TerminalLifecyclePluginAPI[object]()
+        >>> from LiuXin_alpha_plugins.terminal import TerminalLifecyclePluginBase
+        >>> plugin = TerminalLifecyclePluginBase[object]()
         >>> plugin.on_startup(object()) is None
         True
     """
 
     name: str = ""
 
+    @abc.abstractmethod
     def on_startup(self, browser: BrowserT) -> None:
         """
         Accept a session-start notification without changing the supplied host.
@@ -38,15 +40,17 @@ class TerminalLifecyclePluginAPI[BrowserT](abc.ABC):  # noqa: B024
         and does not track whether a startup notification has already occurred.
 
         Example:
-            >>> TerminalLifecyclePluginAPI[object]().on_startup(object()) is None
+            >>> from LiuXin_alpha_plugins.terminal import TerminalLifecyclePluginBase
+            >>> TerminalLifecyclePluginBase[object]().on_startup(object()) is None
             True
 
 
         :param browser: Caller-owned host for the session being started.
         :return: ``None``; the base hook has no effect.
         """
-        return None
+        ...
 
+    @abc.abstractmethod
     def on_shutdown(self, browser: BrowserT, *, reason: str) -> None:
         """
         Accept a session-end notification without releasing or modifying host resources.
@@ -55,7 +59,8 @@ class TerminalLifecyclePluginAPI[BrowserT](abc.ABC):  # noqa: B024
         the reason nor requires a preceding startup call.
 
         Example:
-            >>> plugin = TerminalLifecyclePluginAPI[object]()
+            >>> from LiuXin_alpha_plugins.terminal import TerminalLifecyclePluginBase
+            >>> plugin = TerminalLifecyclePluginBase[object]()
             >>> plugin.on_shutdown(object(), reason="command:quit") is None
             True
 
@@ -64,4 +69,4 @@ class TerminalLifecyclePluginAPI[BrowserT](abc.ABC):  # noqa: B024
         :param reason: Caller-provided explanation of the shutdown, passed by keyword.
         :return: ``None``; the base hook has no effect.
         """
-        return None
+        ...

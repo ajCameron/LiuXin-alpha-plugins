@@ -14,25 +14,30 @@ plugin repositories, share. There must be no application imports and no required
 third-party dependencies; heavy libraries go behind optional extras and are imported
 inside functions. See [package scope](package-scope.md).
 
+`api` holds contracts only. Type your plugin against the `...API` classes there and
+subclass the matching `...Base` class from the domain module (`storage`,
+`databases`, `formats` and so on) for the default implementations.
+
 ## Public imports
 
-New plugins should import their domain from `LiuXin_alpha_plugins.api`. The
-[API catalogue](api.md) covers every supported authoring family, its resource
-ownership, examples and current registration mechanism. Existing paths below
-remain supported compatibility imports.
+New plugins should import contracts from `LiuXin_alpha_plugins.api` and default
+implementations from the domain modules. The [API catalogue](api.md) covers every
+supported authoring family, its resource ownership, examples and current
+registration mechanism. The paths below hold helpers and implementations; where
+they also name a contract, it is a re-export of the `api` definition.
 
 
 | Module | Responsibility |
 | --- | --- |
-| `LiuXin_alpha_plugins.cli` | `CliCommandContext`, `CommandCoreClient`, and the context contract identifier |
-| `LiuXin_alpha_plugins.preferences` | Captured settings, live preference clients, scopes, snapshots, declarations, and errors |
+| `LiuXin_alpha_plugins.cli` | Re-exports `api.cli` |
+| `LiuXin_alpha_plugins.preferences` | `CapturedPluginPreferences` and `PluginPreferencesClient`; re-exports the `api.preferences` values |
 | `LiuXin_alpha_plugins.preferences.extensions` | Preference declarations from passive CLI contributions |
 | `LiuXin_alpha_plugins.registry` | Immutable registrations, explicit discovery, snapshots, and attachments |
-| `LiuXin_alpha_plugins.registry.extensions` | Declarative extension points and binding |
+| `LiuXin_alpha_plugins.registry.extensions` | Extension discovery and binding (`ExtensionBinding`) |
 | `LiuXin_alpha_plugins.registry.resources` | Resources owned by installed distributions |
-| `LiuXin_alpha_plugins.providers.api` | Provider protocols, models, errors, and byte streams |
-| `LiuXin_alpha_plugins.providers.plugin` | Passive `ProviderPlugin` and `ProviderFactory` specifications |
-| `LiuXin_alpha_plugins.providers` | HTTP, paging, JSON, remote-provider, index, snapshot, serialization, registry, and guarded-access helpers |
+| `LiuXin_alpha_plugins.providers.api` | Re-exports `api.providers`, plus `BaseProvider` |
+| `LiuXin_alpha_plugins.providers.plugin` | Re-exports `ProviderPlugin` and `ProviderFactory` from `api.providers` |
+| `LiuXin_alpha_plugins.providers` | `BaseProvider` (`providers.base`); HTTP, paging, JSON, remote-provider, index, snapshot, serialization, registry, and guarded-access helpers |
 | `LiuXin_alpha_plugins.availability` | Bounded process-local lifecycle observations |
 | `LiuXin_alpha_plugins.secret_references` | Literal credential-reference validation without secret resolution |
 

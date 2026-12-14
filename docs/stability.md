@@ -25,16 +25,17 @@ Check a level at runtime with `stability_of`, which reports the module that
 
 ```python
 from LiuXin_alpha_plugins.stability import stability_of
-from LiuXin_alpha_plugins.api.formats import ConversionEdgeRegistry, Provider
+from LiuXin_alpha_plugins.api.formats import ConversionEdge, Provider
 
 stability_of(Provider)  # Stability.STABLE
-stability_of(ConversionEdgeRegistry)  # Stability.EXPERIMENTAL
+stability_of(ConversionEdge)  # Stability.EXPERIMENTAL
 ```
 
 ## Current assignment
 
 Assigned on 13 December 2026 from what the host imports, host implementations and
-the provider and calibre-port repositories.
+the provider and calibre-port repositories. Each domain module (14 December 2026)
+has the same level as the `api` module it implements.
 
 **Stable**
 
@@ -47,12 +48,17 @@ the provider and calibre-port repositories.
   the host's database layer settles.
 - Formats: `api.formats.base`, `api.formats.metadata`, `api.formats.report`.
 - `api.jobs`, `api.terminal.commands`, `api.maintenance`, `api.discovery`.
+- Domain modules: `storage`, `databases`, `formats.base`, `formats.metadata`,
+  `formats.report`, `providers` (including `providers.base`), `preferences`,
+  `registry`, `jobs`, `maintenance`, `discovery`.
 
 **Experimental**
 
 - Formats conversion pieces: `api.formats.conversion`, `.edges`, `.html`, `.stages`
   (the host uses its own edges; the authoring path is not wired into the pipeline).
-- `api.terminal.lifecycle`.
+- `api.terminal.lifecycle` and its default, the `terminal` module.
+- `formats.conversion`, `formats.edges`, `formats.html` and `formats.stages`, the
+  defaults for the experimental format contracts.
 - Used by the calibre ports, no host adapter yet: `api.metadata_sources`,
   `api.execution`, `api.library`, `api.editor`, `api.file_hooks`.
 - Contract only: `api.application`, `api.application_ui`, `api.conversion`,

@@ -25,7 +25,6 @@ from LiuXin_alpha_plugins.api.database.normalization import (
 )
 
 
-# Todo: This is not feeling like an API thing. Probably we just need a stub with NotImplementedError
 def _freeze_column_option_value(
     value: object,
     *,
@@ -85,8 +84,7 @@ def _freeze_column_option_value(
     raise TypeError(f"{path} contains unsupported value type {type(value).__name__!r}")
 
 
-# Todo: Likewise stub. NotImplementedError
-def freeze_column_options(
+def _freeze_column_options(
     options: object | None,
     *,
     field_name: str = "options",
@@ -100,7 +98,7 @@ def freeze_column_options(
 
     Example:
         >>> raw = {"sizes": [1, 2]}
-        >>> frozen = freeze_column_options(raw)
+        >>> frozen = _freeze_column_options(raw)
         >>> raw["sizes"].append(3)
         >>> frozen["sizes"]
         (1, 2)
@@ -182,7 +180,7 @@ class ColumnMetadata:
         object.__setattr__(
             self,
             "formatting_options",
-            freeze_column_options(
+            _freeze_column_options(
                 self.formatting_options,
                 field_name="formatting_options",
             ),
@@ -190,7 +188,7 @@ class ColumnMetadata:
         object.__setattr__(
             self,
             "display_options",
-            freeze_column_options(
+            _freeze_column_options(
                 self.display_options,
                 field_name="display_options",
             ),

@@ -22,10 +22,16 @@ type SearchIndex = Sequence[tuple[str, str, Any]]
 
 
 class MissingSearchReference(DatabaseIntegrityError):
-    """A traversed physical relationship refers to a missing endpoint."""
+    """
+    A traversed physical relationship refers to a missing endpoint.
+    """
 
     def __init__(self, table: str) -> None:
-        """Record the missing endpoint table so callers can report a dangling relationship."""
+        """
+        Record the missing endpoint table so callers can report a dangling relationship.
+
+        :param table: Physical table whose referenced row is missing.
+        """
         self.table = table
         super().__init__(f"Missing linked {table} row during predicate search")
 
@@ -46,7 +52,9 @@ class TextMatch:
 
 @dataclass(frozen=True, slots=True)
 class ValueMatch:
-    """Compare one physical column with a bound value; None means SQL NULL."""
+    """
+    Compare one physical column with a bound value; None means SQL NULL.
+    """
 
     column: str
     value: Any
@@ -80,7 +88,9 @@ class ComparisonMatch:
 
 @dataclass(frozen=True, slots=True)
 class CountMatch:
-    """Compare the number of values in a physical collection field."""
+    """
+    Compare the number of values in a physical collection field.
+    """
 
     column: str
     operator: Literal["eq", "ne", "lt", "lte", "gt", "gte"]

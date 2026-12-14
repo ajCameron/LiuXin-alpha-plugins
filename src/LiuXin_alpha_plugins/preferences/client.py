@@ -11,29 +11,17 @@ from __future__ import annotations
 __stability__ = "stable"
 
 from collections.abc import Mapping
-from typing import Any, Protocol
+from typing import Any
 from uuid import uuid4
 
-from LiuXin_alpha_plugins.preferences.models import (
+from LiuXin_alpha_plugins.api.preferences.clients import PreferenceTransport
+from LiuXin_alpha_plugins.api.preferences.models import (
     PreferenceError,
     PreferenceScope,
     PreferenceSnapshot,
-    literal_copy,
-    profile_name,
+    _literal_copy,
+    _profile_name,
 )
-
-
-class PreferenceTransport(Protocol):
-    """The named operations supplied by a host, with its established authority."""
-
-    def query(self, name: str, payload: dict[str, Any] | None = None) -> Any: ...
-    def command(
-        self,
-        name: str,
-        payload: dict[str, Any] | None = None,
-        *,
-        command_id: str | None = None,
-    ) -> Any: ...
 
 
 class CapturedPluginPreferences:
@@ -64,7 +52,7 @@ class CapturedPluginPreferences:
 
     def get(self, key: str, default: Any = None) -> Any:
         values = self._snapshot.values
-        return values[key] if key in values else literal_copy(default)
+        return values[key] if key in values else _literal_copy(default)
 
     def update(
         self, values: Mapping[str, Any], *, command_id: str | None = None
@@ -138,7 +126,7 @@ class PluginPreferencesClient(CapturedPluginPreferences):
         return self._change(
             "update",
             {
-                "values": literal_copy(dict(values)),
+                "values": _literal_copy(dict(values)),
                 "expected_revision": self._snapshot.revision,
             },
             command_id,
@@ -149,7 +137,7 @@ class PluginPreferencesClient(CapturedPluginPreferences):
     ) -> dict[str, Any]:
         return self._change(
             "reset",
-            {"keys": literal_copy(keys), "expected_revision": self._snapshot.revision},
+            {"keys": _literal_copy(keys), "expected_revision": self._snapshot.revision},
             command_id,
         )
 
@@ -172,7 +160,7 @@ class PluginPreferencesClient(CapturedPluginPreferences):
             "preferences.capture",
             {
                 **self.scope.payload(),
-                "values": literal_copy(dict(values)),
+                "values": _literal_copy(dict(values)),
                 "expected_revision": self._snapshot.revision,
                 "schema_revision": self._snapshot.document()["schema_revision"],
                 "application_revision": self._snapshot.document()[
@@ -195,7 +183,7 @@ class PluginPreferencesClient(CapturedPluginPreferences):
         return PluginPreferencesClient(
             self._transport,
             PreferenceScope(
-                self.scope.contribution, self.scope.instance, profile_name(name)
+                self.scope.contribution, self.scope.instance, _profile_name(name)
             ),
         )
 
@@ -205,8 +193,8 @@ class PluginPreferencesClient(CapturedPluginPreferences):
         return self._change(
             "profiles.create",
             {
-                "profile": profile_name(name),
-                "values": literal_copy(dict(values)),
+                "profile": _profile_name(name),
+                "values": _literal_copy(dict(values)),
                 "expected_revision": None,
             },
             command_id,
@@ -218,7 +206,7 @@ class PluginPreferencesClient(CapturedPluginPreferences):
         """Select the profile for future clients; this client's profile remains bound."""
         return self._change(
             "profiles.select",
-            {"profile": profile_name(name), "expected_revision": expected_revision},
+            {"profile": _profile_name(name), "expected_revision": expected_revision},
             command_id,
         )
 

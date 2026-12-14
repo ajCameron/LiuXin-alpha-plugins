@@ -32,8 +32,16 @@ We are **not** splitting the SDK into a contracts-only `-api` distribution plus 
 implementation distribution, or into per-family distributions such as `-conversion`.
 Families share core types (invocation contexts, preferences, `formats.base`, storage
 models), so per-family packages would all depend on a common core and have to be
-released in step. A strict rule that `api/` imports nothing outside `api/` is not
-enforced either.
+released in step.
+
+Inside the package, `api` holds contracts only (decided 14 December 2026):
+protocols, abstract classes, values, enums and errors. Default implementations
+live in top-level domain modules (`storage`, `databases`, `formats`, `providers`,
+`preferences`, `registry`, `jobs`, `maintenance`, `discovery`, `terminal`) as
+`...Base` classes and public helper functions. `api` imports nothing from those
+modules; a value's own validation helpers stay next to it as private functions,
+and the domain module publishes the public name. `scripts/check_api_purity.py`
+enforces this. See the [API catalogue](api.md#contracts-and-default-implementations).
 
 ## Rules that still apply
 

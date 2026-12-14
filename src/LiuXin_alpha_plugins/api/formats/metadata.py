@@ -28,6 +28,7 @@ from __future__ import annotations
 
 __stability__ = "stable"
 
+
 import json
 import math
 from abc import abstractmethod
@@ -40,8 +41,7 @@ from typing import ClassVar, Literal, Self, cast
 from LiuXin_alpha_plugins.api.formats.base import (
     Provider,
     ProviderContext,
-    declared_formats,
-    is_format_name,
+    _is_format_name,
 )
 
 type JSONValue = (
@@ -69,7 +69,7 @@ class MetadataFieldsError(ValueError):
     """
 
 
-def frozen_json(value: object, where: str) -> JSONValue:
+def _frozen_json(value: object, where: str) -> JSONValue:
     """
     Check that a value is JSON-compatible and make an unchangeable copy of it.
 
@@ -79,12 +79,12 @@ def frozen_json(value: object, where: str) -> JSONValue:
     ISO 8601 form.
 
     Example:
-        >>> frozen_json(["José", "Иван"], "authors")
+        >>> _frozen_json(["José", "Иван"], "authors")
         ('José', 'Иван')
-        >>> dict(frozen_json({"isbn": "9780000000002"}, "identifiers"))
+        >>> dict(_frozen_json({"isbn": "9780000000002"}, "identifiers"))
         {'isbn': '9780000000002'}
         >>> try:
-        ...     frozen_json(float("nan"), "rating")
+        ...     _frozen_json(float("nan"), "rating")
         ... except MetadataFieldsError as error:
         ...     print(error)
         rating holds a float that is not finite
@@ -105,7 +105,7 @@ def frozen_json(value: object, where: str) -> JSONValue:
     if isinstance(value, (list, tuple)):
         items = cast("list[object] | tuple[object, ...]", value)
         return tuple(
-            frozen_json(item, f"{where}[{index}]") for index, item in enumerate(items)
+            _frozen_json(item, f"{where}[{index}]") for index, item in enumerate(items)
         )
     if isinstance(value, Mapping):
         entries = cast("Mapping[object, object]", value)
@@ -115,29 +115,29 @@ def frozen_json(value: object, where: str) -> JSONValue:
                 raise MetadataFieldsError(
                     f"{where} has a key that is not text: {key!r}"
                 )
-            copied[key] = frozen_json(item, f"{where}.{key}")
+            copied[key] = _frozen_json(item, f"{where}.{key}")
         return MappingProxyType(copied)
     raise MetadataFieldsError(
         f"{where} holds {_article(type(value).__name__)}, which JSON cannot hold"
     )
 
 
-def thawed_json(value: JSONValue) -> object:
+def _thawed_json(value: JSONValue) -> object:
     """
     Turn a frozen value back into plain lists and dictionaries for ``json``.
 
     Example:
-        >>> thawed_json(frozen_json({"tags": ["a", "b"]}, "x"))
+        >>> _thawed_json(_frozen_json({"tags": ["a", "b"]}, "x"))
         {'tags': ['a', 'b']}
 
 
-    :param value: A value made by :func:`frozen_json`.
+    :param value: A value made by :func:`_frozen_json`.
     :return: The same value with tuples as lists and mappings as dictionaries.
     """
     if isinstance(value, tuple):
-        return [thawed_json(item) for item in value]
+        return [_thawed_json(item) for item in value]
     if isinstance(value, Mapping):
-        return {key: thawed_json(item) for key, item in value.items()}
+        return {key: _thawed_json(item) for key, item in value.items()}
     return value
 
 
@@ -156,15 +156,15 @@ def _article(noun: str) -> str:
     return f"an {noun}" if noun[:1].lower() in "aeiou" else f"a {noun}"
 
 
-def frozen_fields(values: object, where: str) -> Mapping[str, JSONValue]:
+def _frozen_fields(values: object, where: str) -> Mapping[str, JSONValue]:
     """
     Check a mapping of field names to values and make an unchangeable copy.
 
     Example:
-        >>> dict(frozen_fields({"tags": ["a"]}, "fields"))
+        >>> dict(_frozen_fields({"tags": ["a"]}, "fields"))
         {'tags': ('a',)}
         >>> try:
-        ...     frozen_fields({"": 1}, "fields")
+        ...     _frozen_fields({"": 1}, "fields")
         ... except MetadataFieldsError as error:
         ...     print(error)
         a field name in fields must be non-empty text, got ''
@@ -185,7 +185,7 @@ def frozen_fields(values: object, where: str) -> Mapping[str, JSONValue]:
             raise MetadataFieldsError(
                 f"a field name in {where} must be non-empty text, got {name!r}"
             )
-        frozen[name] = frozen_json(value, name)
+        frozen[name] = _frozen_json(value, name)
     return MappingProxyType(frozen)
 
 
@@ -197,14 +197,14 @@ def _document(value: JSONValue) -> str:
     always gives the same document.
 
     Example:
-        >>> _document(frozen_json({"b": 1, "a": "世界"}, "x"))
+        >>> _document(_frozen_json({"b": 1, "a": "世界"}, "x"))
         '{"a": "世界", "b": 1}'
 
 
-    :param value: A value made by :func:`frozen_json`.
+    :param value: A value made by :func:`_frozen_json`.
     :return: The JSON text.
     """
-    return json.dumps(thawed_json(value), ensure_ascii=False, sort_keys=True)
+    return json.dumps(_thawed_json(value), ensure_ascii=False, sort_keys=True)
 
 
 def _object_document(document: str) -> dict[str, object]:
@@ -274,7 +274,7 @@ class CalibreFields:
             cannot be held by JSON.
         """
         object.__setattr__(
-            self, "values", frozen_fields(cast(object, self.values), "calibre fields")
+            self, "values", _frozen_fields(cast(object, self.values), "calibre fields")
         )
 
     def to_document(self: Self) -> str:
@@ -371,7 +371,7 @@ class WEMIFields:
                     f"{level!r} is not a WEMI level; use one of "
                     + ", ".join(WEMI_LEVELS)
                 )
-            frozen[level] = frozen_fields(fields, f"{level} fields")
+            frozen[level] = _frozen_fields(fields, f"{level} fields")
         object.__setattr__(self, "levels", MappingProxyType(frozen))
 
     def to_document(self: Self) -> str:
@@ -444,7 +444,7 @@ class CoverImage:
         data = cast(object, self.data)
         if not isinstance(data, bytes) or not data:
             raise ValueError("a cover image must have bytes")
-        if not is_format_name(self.image_format):
+        if not _is_format_name(self.image_format):
             raise ValueError(
                 "a cover image format must be a lower-case name without a "
                 f"leading dot, got {self.image_format!r}"
@@ -475,7 +475,8 @@ class CalibreMetadataReader(MetadataReader):
     :meth:`read_calibre_metadata`.
 
     Example:
-        >>> class TitleReader(CalibreMetadataReader):
+        >>> from LiuXin_alpha_plugins.formats.metadata import CalibreMetadataReaderBase
+        >>> class TitleReader(CalibreMetadataReaderBase):
         ...     provider_id = "txt.title-reader.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -488,32 +489,6 @@ class CalibreMetadataReader(MetadataReader):
     """
 
     calibre_read_formats: ClassVar[frozenset[str]]
-
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record and the formats this reader reads.
-
-        Example:
-            >>> from LiuXin_alpha_plugins.api.formats.base import (
-            ...     ProviderDefinitionError,
-            ... )
-            >>> class Bad(CalibreMetadataReader):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.calibre_read_formats must be set
-
-
-        :return: None when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        declared_formats(cls, "calibre_read_formats")
 
     @abstractmethod
     def read_calibre_metadata(
@@ -548,7 +523,8 @@ class WEMIMetadataReader(MetadataReader):
     reading of the same file.
 
     Example:
-        >>> class OpfReader(WEMIMetadataReader):
+        >>> from LiuXin_alpha_plugins.formats.metadata import WEMIMetadataReaderBase
+        >>> class OpfReader(WEMIMetadataReaderBase):
         ...     provider_id = "opf.wemi-reader.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -559,33 +535,6 @@ class WEMIMetadataReader(MetadataReader):
     """
 
     wemi_read_formats: ClassVar[frozenset[str]]
-
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record and the formats this reader reads.
-
-        Example:
-            >>> from LiuXin_alpha_plugins.api.formats.base import (
-            ...     ProviderDefinitionError,
-            ... )
-            >>> class Bad(WEMIMetadataReader):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            ...     wemi_read_formats = frozenset({".OPF"})
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.wemi_read_formats must hold lower-case format names with no leading dot, got '.OPF'
-
-
-        :return: None when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        declared_formats(cls, "wemi_read_formats")
 
     @abstractmethod
     def read_wemi_metadata(
@@ -638,7 +587,8 @@ class CalibreMetadataWriter(MetadataWriter):
     :meth:`write_calibre_metadata`.
 
     Example:
-        >>> class Noop(CalibreMetadataWriter):
+        >>> from LiuXin_alpha_plugins.formats.metadata import CalibreMetadataWriterBase
+        >>> class Noop(CalibreMetadataWriterBase):
         ...     provider_id = "txt.noop-writer.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -649,33 +599,6 @@ class CalibreMetadataWriter(MetadataWriter):
     """
 
     calibre_write_formats: ClassVar[frozenset[str]]
-
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record and the formats this writer writes.
-
-        Example:
-            >>> from LiuXin_alpha_plugins.api.formats.base import (
-            ...     ProviderDefinitionError,
-            ... )
-            >>> class Bad(CalibreMetadataWriter):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            ...     calibre_write_formats = frozenset({".EPUB"})
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.calibre_write_formats must hold lower-case format names with no leading dot, got '.EPUB'
-
-
-        :return: None when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        declared_formats(cls, "calibre_write_formats")
 
     @abstractmethod
     def write_calibre_metadata(
@@ -710,7 +633,8 @@ class WEMIMetadataWriter(MetadataWriter):
     :meth:`write_wemi_metadata`.
 
     Example:
-        >>> class Noop(WEMIMetadataWriter):
+        >>> from LiuXin_alpha_plugins.formats.metadata import WEMIMetadataWriterBase
+        >>> class Noop(WEMIMetadataWriterBase):
         ...     provider_id = "opf.noop-writer.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -721,32 +645,6 @@ class WEMIMetadataWriter(MetadataWriter):
     """
 
     wemi_write_formats: ClassVar[frozenset[str]]
-
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record and the formats this writer writes.
-
-        Example:
-            >>> from LiuXin_alpha_plugins.api.formats.base import (
-            ...     ProviderDefinitionError,
-            ... )
-            >>> class Bad(WEMIMetadataWriter):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.wemi_write_formats must be set
-
-
-        :return: None when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        declared_formats(cls, "wemi_write_formats")
 
     @abstractmethod
     def write_wemi_metadata(
@@ -782,7 +680,8 @@ class CoverExtractor(Provider):
     this class as well as its reader class.
 
     Example:
-        >>> class NoCover(CoverExtractor):
+        >>> from LiuXin_alpha_plugins.formats.metadata import CoverExtractorBase
+        >>> class NoCover(CoverExtractorBase):
         ...     provider_id = "txt.no-cover.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -795,33 +694,6 @@ class CoverExtractor(Provider):
     """
 
     cover_source_formats: ClassVar[frozenset[str]]
-
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record and the formats this extractor reads.
-
-        Example:
-            >>> class Bad(CoverExtractor):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            ...     cover_source_formats = frozenset()
-            >>> from LiuXin_alpha_plugins.api.formats.base import (
-            ...     ProviderDefinitionError,
-            ... )
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.cover_source_formats must be a non-empty frozenset of format names, got frozenset()
-
-
-        :return: None when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        declared_formats(cls, "cover_source_formats")
 
     @abstractmethod
     def extract_cover(

@@ -1,21 +1,30 @@
-"""Public authoring contracts. Importing performs no discovery or assembly."""
+"""
+Extension declarations: the entry-point group and extension point identifiers.
+
+Discovery and binding (``discover_extensions``, ``bind_extensions`` and their
+``ExtensionBinding`` results) are in ``LiuXin_alpha_plugins.registry.extensions``; ``extension_declaration`` is in
+``LiuXin_alpha_plugins.preferences.extensions``.
+"""
+
+from __future__ import annotations
 
 __stability__ = "stable"
 
-from LiuXin_alpha_plugins.preferences.extensions import extension_declaration
-from LiuXin_alpha_plugins.registry.extensions import (
-    GROUP,
-    ExtensionBinding,
-    ExtensionPoint,
-    bind_extensions,
-    discover_extensions,
-)
+from dataclasses import dataclass
+
+GROUP = "liuxin.extensions"
+"""Entry-point group that extension packages register under."""
+
+
+@dataclass(frozen=True, slots=True)
+class ExtensionPoint:
+    """An exact contract identifier, including its version, at a named point."""
+
+    id: str
+    contract: str
+
 
 __all__ = [
-    "ExtensionBinding",
-    "ExtensionPoint",
     "GROUP",
-    "bind_extensions",
-    "discover_extensions",
-    "extension_declaration",
+    "ExtensionPoint",
 ]
