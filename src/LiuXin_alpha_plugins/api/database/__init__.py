@@ -12,7 +12,6 @@ from LiuXin_alpha_plugins.api.database.column_types import (
 )
 from LiuXin_alpha_plugins.api.database.columns import (
     ColumnMetadata,
-    freeze_column_options,
 )
 from LiuXin_alpha_plugins.api.database.driver.driver_api import (
     ConnectionT,
@@ -83,7 +82,6 @@ from LiuXin_alpha_plugins.api.database.query_types import (
 from LiuXin_alpha_plugins.api.database.registration import DriverRegistration
 from LiuXin_alpha_plugins.api.database.repair_types import (
     PhysicalReference,
-    repair_json_scalar,
 )
 from LiuXin_alpha_plugins.api.database.schema import (
     LinkCapabilities,
@@ -97,7 +95,6 @@ from LiuXin_alpha_plugins.api.database.schema import (
     StorageLinkSpec,
     StorageSchemaSpec,
     StorageTableSpec,
-    build_row_dataclass_for_table,
 )
 
 __all__ = [
@@ -171,7 +168,4 @@ __all__ = [
     "UnreferencedRowsSpec",
     "UnsetLinkType",
     "ValueMatch",
-    "build_row_dataclass_for_table",
-    "freeze_column_options",
-    "repair_json_scalar",
 ]

@@ -797,6 +797,7 @@ class DriverDatabasePropertiesMixinAPI(abc.ABC):
         :return: None after the flag write commits.
         """
 
+    @abc.abstractmethod
     def direct_is_column_case_sensitive(self, table: str, column: str) -> bool:
         """
         Forward to the canonical case-sensitivity getter.
@@ -821,9 +822,9 @@ class DriverDatabasePropertiesMixinAPI(abc.ABC):
             headings.
         :return: The case-sensitivity boolean from the resolved policy.
         """
+        ...
 
-        return self.direct_get_case_sensitivity(table, column)
-
+    @abc.abstractmethod
     def direct_set_column_case_sensitive(
         self,
         table: str,
@@ -856,8 +857,7 @@ class DriverDatabasePropertiesMixinAPI(abc.ABC):
         :param case_sensitive: Exact bool controlling case-sensitive equality.
         :return: None after the delegated write commits.
         """
-
-        self.direct_set_case_sensitivity(table, column, case_sensitive)
+        ...
 
     @abc.abstractmethod
     def direct_get_declared_types_for_table(self, table: str) -> dict[str, str]:

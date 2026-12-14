@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Protocol
 
 from LiuXin_alpha_plugins.api.cli import CliCommandContext
-from LiuXin_alpha_plugins.api.database import DatabaseDriverAPI, DriverRegistration
+from LiuXin_alpha_plugins.api.database import DriverRegistration
 from LiuXin_alpha_plugins.api.discovery import (
     DiscoveredUrlCallback,
     LogLineCallback,
@@ -38,6 +38,7 @@ from LiuXin_alpha_plugins.api.providers import (
 from LiuXin_alpha_plugins.api.terminal import (
     TerminalCommandAPI,
 )
+from LiuXin_alpha_plugins.databases import DatabaseDriverBase
 from LiuXin_alpha_plugins.discovery import DiscoverySourceBase
 from LiuXin_alpha_plugins.jobs import JobHandlerBase
 from LiuXin_alpha_plugins.maintenance import MaintenancePluginBase
@@ -63,7 +64,7 @@ def provider_factory(
 PROVIDER = ProviderPlugin("api_example", provider_factory)
 
 
-class DatabaseDriverTemplate(DatabaseDriverAPI[object]):
+class DatabaseDriverTemplate(DatabaseDriverBase[object]):
     """
     Deliberately abstract backend template, not a complete SQL implementation.
 
