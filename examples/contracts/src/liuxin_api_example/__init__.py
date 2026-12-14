@@ -11,7 +11,6 @@ from LiuXin_alpha_plugins.api.cli import CliCommandContext
 from LiuXin_alpha_plugins.api.database import DatabaseDriverAPI, DriverRegistration
 from LiuXin_alpha_plugins.api.discovery import (
     DiscoveredUrlCallback,
-    DiscoverySourceAPI,
     LogLineCallback,
     ObservedUrlCallback,
 )
@@ -22,13 +21,11 @@ from LiuXin_alpha_plugins.api.formats import (
     ProviderContext,
 )
 from LiuXin_alpha_plugins.api.jobs import (
-    JobHandlerAPI,
     JobProgressUpdate,
     JobRunContext,
 )
 from LiuXin_alpha_plugins.api.maintenance import (
     MaintenanceEvent,
-    MaintenancePluginBase,
     MaintenancePluginContext,
     MaintenancePluginResult,
 )
@@ -40,8 +37,11 @@ from LiuXin_alpha_plugins.api.providers import (
 )
 from LiuXin_alpha_plugins.api.terminal import (
     TerminalCommandAPI,
-    TerminalLifecyclePluginAPI,
 )
+from LiuXin_alpha_plugins.discovery import DiscoverySourceBase
+from LiuXin_alpha_plugins.jobs import JobHandlerBase
+from LiuXin_alpha_plugins.maintenance import MaintenancePluginBase
+from LiuXin_alpha_plugins.terminal import TerminalLifecyclePluginBase
 
 
 class ExampleProvider(BaseProvider):
@@ -116,7 +116,7 @@ class CountEvents(MaintenancePluginBase):
         return MaintenancePluginResult(handled=sum(1 for _ in events))
 
 
-class EchoJob(JobHandlerAPI):
+class EchoJob(JobHandlerBase):
     job_kind = "example.echo"
 
     def validate_payload(self, payload_json: str) -> None:
@@ -145,7 +145,7 @@ class HelloCommand(TerminalCommandAPI[TerminalHost]):
         return True
 
 
-class HelloLifecycle(TerminalLifecyclePluginAPI[TerminalHost]):
+class HelloLifecycle(TerminalLifecyclePluginBase[TerminalHost]):
     name = "example-lifecycle"
 
     def on_startup(self, browser: TerminalHost) -> None:
@@ -155,7 +155,7 @@ class HelloLifecycle(TerminalLifecyclePluginAPI[TerminalHost]):
         browser.write("Example stopped: " + reason)
 
 
-class FixedDiscovery(DiscoverySourceAPI):
+class FixedDiscovery(DiscoverySourceBase):
     def startup(self) -> None:
         pass
 

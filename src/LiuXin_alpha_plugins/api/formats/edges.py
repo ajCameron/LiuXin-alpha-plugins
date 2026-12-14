@@ -33,6 +33,7 @@ class ConversionEdgeKind(StrEnum):
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
     """
+
     # Todo: What does OEB do in this context?
     OEB = "oeb"
     DIRECT = "direct"

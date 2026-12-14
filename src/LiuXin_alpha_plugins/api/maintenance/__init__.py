@@ -25,7 +25,6 @@ from LiuXin_alpha_plugins.api.maintenance.modes import (
     RebuildCheckpoint,
 )
 from LiuXin_alpha_plugins.api.maintenance.plugins import (
-    MaintenancePluginBase,
     MaintenancePluginContext,
     MaintenancePluginResult,
     MaintenancePluginUpgrade,
@@ -43,7 +42,6 @@ __all__ = [
     "MaintenanceObligation",
     "MaintenanceObligationStatus",
     "MaintenancePluginAPI",
-    "MaintenancePluginBase",
     "MaintenancePluginContext",
     "MaintenancePluginResult",
     "MaintenancePluginUpgrade",

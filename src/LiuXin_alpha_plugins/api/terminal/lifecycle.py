@@ -30,6 +30,7 @@ class TerminalLifecyclePluginAPI[BrowserT](abc.ABC):  # noqa: B024
 
     name: str = ""
 
+    @abc.abstractmethod
     def on_startup(self, browser: BrowserT) -> None:
         """
         Accept a session-start notification without changing the supplied host.
@@ -45,8 +46,9 @@ class TerminalLifecyclePluginAPI[BrowserT](abc.ABC):  # noqa: B024
         :param browser: Caller-owned host for the session being started.
         :return: ``None``; the base hook has no effect.
         """
-        return None
+        ...
 
+    @abc.abstractmethod
     def on_shutdown(self, browser: BrowserT, *, reason: str) -> None:
         """
         Accept a session-end notification without releasing or modifying host resources.
@@ -64,4 +66,4 @@ class TerminalLifecyclePluginAPI[BrowserT](abc.ABC):  # noqa: B024
         :param reason: Caller-provided explanation of the shutdown, passed by keyword.
         :return: ``None``; the base hook has no effect.
         """
-        return None
+        ...

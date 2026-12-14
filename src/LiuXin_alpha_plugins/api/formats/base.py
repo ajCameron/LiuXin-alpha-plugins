@@ -363,6 +363,7 @@ def is_format_name(value: object) -> bool:
         isinstance(value, str) and bool(value) and normalize_format_name(value) == value
     )
 
+
 # Todo: Shouldn't this be a function of the Provider class?
 def declared_formats(provider: type[Provider], name: str) -> frozenset[str]:
     """

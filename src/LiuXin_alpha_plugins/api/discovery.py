@@ -31,22 +31,8 @@ class DiscoverySourceAPI(abc.ABC):
         >>> source.discover_urls(force=False)  # doctest: +SKIP
     """
 
-    _url: str
-
-    def __init__(self, url: str) -> None:
-        """
-        Retain the discovery root as text without normalization or probing.
-
-        Example:
-            >>> super().__init__(url='https://example.test/books/')  # doctest: +SKIP
-
-
-        :param url: Root selector converted using str; validation belongs to the concrete source.
-        :return: None after assigning the private URL field.
-        """
-        self._url = str(url)
-
     @property
+    @abc.abstractmethod
     def url(self) -> str:
         """
         Expose the stored discovery root without recomputing or validating it.
@@ -58,7 +44,7 @@ class DiscoverySourceAPI(abc.ABC):
 
         :return: Root text recorded by the base initializer.
         """
-        return self._url
+        ...
 
     @abc.abstractmethod
     def startup(self) -> None:
