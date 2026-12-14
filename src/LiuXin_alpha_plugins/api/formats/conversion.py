@@ -23,23 +23,17 @@ from __future__ import annotations
 
 __stability__ = "experimental"
 
+import abc
 from abc import abstractmethod
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, Self, cast
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from LiuXin_alpha_plugins.api.formats.base import (
-    PROVIDER_ID_PATTERN,
     Provider,
     ProviderContext,
-    ProviderDefinitionError,
-    declared,
-    declared_formats,
-    is_format_name,
 )
 from LiuXin_alpha_plugins.api.formats.edges import (
     ConversionEdge,
-    direct_edge,
-    external_tool_edge,
 )
 from LiuXin_alpha_plugins.api.formats.stages import HTMLStage, OEBStage
 
@@ -98,7 +92,8 @@ class OEBImporter[OEBBookT = object](Importer):
     A subclass sets ``oeb_source_formats`` to the formats it can read and implements :meth:`import_oeb`.
 
     Example:
-        >>> class TextImporter(OEBImporter):
+        >>> from LiuXin_alpha_plugins.formats.conversion import OEBImporterBase
+        >>> class TextImporter(OEBImporterBase):
         ...     provider_id = "txt.oeb-importer.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -111,30 +106,6 @@ class OEBImporter[OEBBookT = object](Importer):
     """
 
     oeb_source_formats: ClassVar[frozenset[str]]
-
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record and the formats this importer reads.
-
-        Example:
-            >>> class Bad(OEBImporter):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            ...     oeb_source_formats = frozenset({".EPUB"})
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.oeb_source_formats must hold lower-case format names with no leading dot, got '.EPUB'
-
-
-        :return: ``None`` when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        declared_formats(cls, "oeb_source_formats")
 
     @abstractmethod
     def import_oeb(
@@ -164,7 +135,8 @@ class HTMLImporter(Importer):
     implements :meth:`import_html`.
 
     Example:
-        >>> class PdfImporter(HTMLImporter):
+        >>> from LiuXin_alpha_plugins.formats.conversion import HTMLImporterBase
+        >>> class PdfImporter(HTMLImporterBase):
         ...     provider_id = "pdf.html-importer.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -177,29 +149,6 @@ class HTMLImporter(Importer):
     """
 
     html_source_formats: ClassVar[frozenset[str]]
-
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record and the formats this importer reads.
-
-        Example:
-            >>> class Bad(HTMLImporter):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.html_source_formats must be set
-
-
-        :return: ``None`` when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        declared_formats(cls, "html_source_formats")
 
     @abstractmethod
     def import_html(
@@ -232,7 +181,8 @@ class OEBExporter[OEBBookT = object](Exporter):
     that the runner applies them and the exporter does not call them itself.
 
     Example:
-        >>> class TextExporter(OEBExporter):
+        >>> from LiuXin_alpha_plugins.formats.conversion import OEBExporterBase
+        >>> class TextExporter(OEBExporterBase):
         ...     provider_id = "txt.oeb-exporter.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -246,32 +196,6 @@ class OEBExporter[OEBBookT = object](Exporter):
 
     oeb_target_formats: ClassVar[frozenset[str]]
     required_oeb_transforms: ClassVar[tuple[str, ...]] = ()
-
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record, the target formats and the required transforms.
-
-        Example:
-            >>> class Bad(OEBExporter):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            ...     oeb_target_formats = frozenset({"txt"})
-            ...     required_oeb_transforms = ("Split Pages",)
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.required_oeb_transforms must be a tuple of provider ids, got ('Split Pages',)
-
-
-        :return: ``None`` when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        declared_formats(cls, "oeb_target_formats")
-        declared_provider_ids(cls, "required_oeb_transforms")
 
     @abstractmethod
     def export_oeb(
@@ -309,7 +233,8 @@ class HTMLExporter(Exporter):
     before this exporter is called.
 
     Example:
-        >>> class PdfExporter(HTMLExporter):
+        >>> from LiuXin_alpha_plugins.formats.conversion import HTMLExporterBase
+        >>> class PdfExporter(HTMLExporterBase):
         ...     provider_id = "pdf.html-exporter.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -323,31 +248,6 @@ class HTMLExporter(Exporter):
 
     html_target_formats: ClassVar[frozenset[str]]
     required_html_transforms: ClassVar[tuple[str, ...]] = ()
-
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record, the target formats and the required transforms.
-
-        Example:
-            >>> class Bad(HTMLExporter):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            ...     html_target_formats = frozenset()
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.html_target_formats must be a non-empty frozenset of format names, got frozenset()
-
-
-        :return: ``None`` when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        declared_formats(cls, "html_target_formats")
-        declared_provider_ids(cls, "required_html_transforms")
 
     @abstractmethod
     def export_html(
@@ -384,7 +284,8 @@ class OEBTransform[OEBBookT = object](Transform):
     first.
 
     Example:
-        >>> class Tidy(OEBTransform):
+        >>> from LiuXin_alpha_plugins.formats.conversion import OEBTransformBase
+        >>> class Tidy(OEBTransformBase):
         ...     provider_id = "oeb.tidy.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -398,34 +299,7 @@ class OEBTransform[OEBBookT = object](Transform):
 
     oeb_stage: ClassVar[OEBStage]
 
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record and the stage this transform runs in.
-
-        Example:
-            >>> class Bad(OEBTransform):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            ...     oeb_stage = "structure"
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.oeb_stage must be a member of OEBStage, got 'structure'
-
-
-        :return: ``None`` when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        stage = declared(cls, "oeb_stage")
-        if not isinstance(stage, OEBStage):
-            raise ProviderDefinitionError(
-                f"{cls.__name__}.oeb_stage must be a member of OEBStage, got {stage!r}"
-            )
-
+    @abc.abstractmethod
     def applies_to_oeb(self: Self, book: OEBBookT, context: ProviderContext) -> bool:
         """
         Decide whether this transform has anything to do for this call.
@@ -445,7 +319,7 @@ class OEBTransform[OEBBookT = object](Transform):
         :param context: Options, log, report and scratch folder for this call.
         :return: ``True`` if :meth:`transform_oeb` should be called.
         """
-        return True
+        ...
 
     @abstractmethod
     def transform_oeb(self: Self, book: OEBBookT, context: ProviderContext) -> OEBBookT:
@@ -477,7 +351,8 @@ class HTMLTransform(Transform):
     first.
 
     Example:
-        >>> class Reencode(HTMLTransform):
+        >>> from LiuXin_alpha_plugins.formats.conversion import HTMLTransformBase
+        >>> class Reencode(HTMLTransformBase):
         ...     provider_id = "html.reencode.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -491,35 +366,7 @@ class HTMLTransform(Transform):
 
     html_stage: ClassVar[HTMLStage]
 
-    @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record and the stage this transform runs in.
-
-        Example:
-            >>> class Bad(HTMLTransform):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            ...     html_stage = OEBStage.NORMALISE
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.html_stage must be a member of HTMLStage, got <OEBStage.NORMALISE: 'normalise'>
-
-
-        :return: ``None`` when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        stage = declared(cls, "html_stage")
-        if not isinstance(stage, HTMLStage):
-            raise ProviderDefinitionError(
-                f"{cls.__name__}.html_stage must be a member of HTMLStage, "
-                f"got {stage!r}"
-            )
-
+    @abc.abstractmethod
     def applies_to_html(self: Self, book: HTMLBook, context: ProviderContext) -> bool:
         """
         Decide whether this transform has anything to do for this call.
@@ -539,7 +386,7 @@ class HTMLTransform(Transform):
         :param context: Options, log, report and scratch folder for this call.
         :return: ``True`` if :meth:`transform_html` should be called.
         """
-        return True
+        ...
 
     @abstractmethod
     def transform_html(
@@ -565,7 +412,6 @@ class HTMLTransform(Transform):
         """
 
 
-# Todo: Seems to be a lot of code in this api... might want a formats top level. API stays here. This base class goes into it.
 class Converter(Provider):
     """
     Convert a file in one format straight to a file in another.
@@ -582,7 +428,8 @@ class Converter(Provider):
     the source held; leave it ``None`` when that is not known.
 
     Example:
-        >>> class Compress(Converter):
+        >>> from LiuXin_alpha_plugins.formats.conversion import ConverterBase
+        >>> class Compress(ConverterBase):
         ...     provider_id = "pdf.compress.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -600,41 +447,7 @@ class Converter(Provider):
     lossless: ClassVar[bool | None] = None
 
     @classmethod
-    def validate_declaration(cls: type[Self]) -> None:
-        """
-        Check the shared record and the conversions this converter offers.
-
-        Example:
-            >>> class Bad(Converter):
-            ...     provider_id = "bad.example"
-            ...     version = "1"
-            ...     licence = "GPL-3.0-only"
-            ...     conversions = frozenset({("pdf", "HTML")})
-            >>> try:
-            ...     Bad.validate_declaration()
-            ... except ProviderDefinitionError as error:
-            ...     print(error)
-            Bad.conversions must hold (source, target) pairs of lower-case format names, got ('pdf', 'HTML')
-
-
-        :return: ``None`` when the declaration is well formed.
-        :raises ProviderDefinitionError: If an attribute is missing or malformed.
-        """
-        super().validate_declaration()
-        declared_conversions(cls)
-        tool = declared(cls, "external_tool")
-        if tool is not None and not (isinstance(tool, str) and tool.strip()):
-            raise ProviderDefinitionError(
-                f"{cls.__name__}.external_tool must be None or a non-empty "
-                f"string, got {tool!r}"
-            )
-        lossless = declared(cls, "lossless")
-        if lossless is not None and not isinstance(lossless, bool):
-            raise ProviderDefinitionError(
-                f"{cls.__name__}.lossless must be None, True or False, got {lossless!r}"
-            )
-
-    @classmethod
+    @abc.abstractmethod
     def edges(cls: type[Self]) -> tuple[ConversionEdge, ...]:
         """
         Describe each conversion this converter offers as a conversion edge.
@@ -648,7 +461,8 @@ class Converter(Provider):
         provider priority.
 
         Example:
-            >>> class Tool(Converter):
+            >>> from LiuXin_alpha_plugins.formats.conversion import ConverterBase
+            >>> class Tool(ConverterBase):
             ...     provider_id = "pdf.pdftohtml.example"
             ...     version = "1"
             ...     licence = "GPL-3.0-only"
@@ -664,26 +478,7 @@ class Converter(Provider):
         :return: One edge per declared pair, ordered by source then target.
         :raises ProviderDefinitionError: If the declaration is malformed.
         """
-        cls.validate_declaration()
-        provider_id = cls.provider_id
-        found: list[ConversionEdge] = []
-        for source, target in sorted(cls.conversions):
-            name = f"{provider_id}:{source}->{target}"
-            if cls.external_tool is None:
-                found.append(
-                    direct_edge(source, target, name=name, lossless=cls.lossless)
-                )
-            else:
-                found.append(
-                    external_tool_edge(
-                        source,
-                        target,
-                        external_tool=cls.external_tool,
-                        name=name,
-                        lossless=cls.lossless,
-                    )
-                )
-        return tuple(found)
+        ...
 
     @abstractmethod
     def convert(
@@ -714,94 +509,3 @@ class Converter(Provider):
         :param context: Options, log, report and scratch folder for this call.
         :return: ``None``.
         """
-
-
-def declared_provider_ids(provider: type[Provider], name: str) -> tuple[str, ...]:
-    """
-    Read a record attribute that must be a tuple of provider ids.
-
-    Example:
-        >>> class Demo(Provider):
-        ...     required_oeb_transforms = ("oeb.split.builtin",)
-        >>> declared_provider_ids(Demo, "required_oeb_transforms")
-        ('oeb.split.builtin',)
-
-
-    :param provider: The provider class being checked.
-    :param name: The attribute to read.
-    :return: The declared ids, in the order given.
-    :raises ProviderDefinitionError: If it is unset, not a tuple, or holds
-        something that is not a provider id.
-    """
-    value = declared(provider, name)
-    if isinstance(value, tuple):
-        items = cast("tuple[object, ...]", value)
-        ids = tuple(
-            item
-            for item in items
-            if isinstance(item, str) and PROVIDER_ID_PATTERN.fullmatch(item)
-        )
-        if len(ids) == len(items):
-            return ids
-    raise ProviderDefinitionError(
-        f"{provider.__name__}.{name} must be a tuple of provider ids, got {value!r}"
-    )
-
-
-def declared_conversions(provider: type[Provider]) -> frozenset[tuple[str, str]]:
-    """
-    Read the ``conversions`` a converter class declares.
-
-    Example:
-        >>> class Demo(Provider):
-        ...     conversions = frozenset({("pdf", "html"), ("pdf", "pdf")})
-        >>> sorted(declared_conversions(Demo))
-        [('pdf', 'html'), ('pdf', 'pdf')]
-
-
-    :param provider: The provider class being checked.
-    :return: The declared ``(source, target)`` pairs.
-    :raises ProviderDefinitionError: If it is unset, not a frozen set, empty,
-        or holds something that is not a pair of format names.
-    """
-    value = declared(provider, "conversions")
-    if not isinstance(value, frozenset) or not value:
-        raise ProviderDefinitionError(
-            f"{provider.__name__}.conversions must be a non-empty frozenset of "
-            f"(source, target) pairs, got {value!r}"
-        )
-    pairs: set[tuple[str, str]] = set()
-    for item in cast("frozenset[object]", value):
-        pair = _format_pair(item)
-        if pair is None:
-            raise ProviderDefinitionError(
-                f"{provider.__name__}.conversions must hold (source, target) "
-                f"pairs of lower-case format names, got {item!r}"
-            )
-        pairs.add(pair)
-    return frozenset(pairs)
-
-
-def _format_pair(value: object) -> tuple[str, str] | None:
-    """
-    Read a value as a pair of format names, if it is one.
-
-    Example:
-        >>> _format_pair(("pdf", "html")), _format_pair(("pdf",)), _format_pair("ab")
-        (('pdf', 'html'), None, None)
-
-
-    :param value: The candidate, of any type.
-    :return: The pair, or ``None`` if the value is not two format names.
-    """
-    if not isinstance(value, tuple):
-        return None
-    items = cast("tuple[object, ...]", value)
-    if len(items) != 2:
-        return None
-    source, target = items
-    if not isinstance(source, str) or not isinstance(target, str):
-        return None
-    if not is_format_name(source) or not is_format_name(target):
-        return None
-    return source, target

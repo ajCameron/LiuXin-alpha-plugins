@@ -26,7 +26,7 @@ class TerminalLifecyclePluginBase[BrowserT](
         and does not track whether a startup notification has already occurred.
 
         Example:
-            >>> TerminalLifecyclePluginAPI[object]().on_startup(object()) is None
+            >>> TerminalLifecyclePluginBase[object]().on_startup(object()) is None
             True
 
 
@@ -43,7 +43,7 @@ class TerminalLifecyclePluginBase[BrowserT](
         the reason nor requires a preceding startup call.
 
         Example:
-            >>> plugin = TerminalLifecyclePluginAPI[object]()
+            >>> plugin = TerminalLifecyclePluginBase[object]()
             >>> plugin.on_shutdown(object(), reason="command:quit") is None
             True
 

@@ -32,7 +32,7 @@ class DriverDatabasePropertiesMixinBase(DriverDatabasePropertiesMixinAPI, abc.AB
             >>> host = SimpleNamespace(
             ...     direct_get_case_sensitivity=lambda table, column: False
             ... )
-            >>> DriverDatabasePropertiesMixinAPI.direct_is_column_case_sensitive(
+            >>> DriverDatabasePropertiesMixinBase.direct_is_column_case_sensitive(
             ...     host, "works", "work_title"
             ... )
             False
@@ -65,7 +65,7 @@ class DriverDatabasePropertiesMixinBase(DriverDatabasePropertiesMixinAPI, abc.AB
             >>> host = SimpleNamespace(
             ...     direct_set_case_sensitivity=lambda *args: calls.append(args)
             ... )
-            >>> DriverDatabasePropertiesMixinAPI.direct_set_column_case_sensitive(
+            >>> DriverDatabasePropertiesMixinBase.direct_set_column_case_sensitive(
             ...     host, "works", "work_title", False
             ... )
             >>> calls

@@ -16,8 +16,6 @@ from LiuXin_alpha_plugins.api.discovery import (
 )
 from LiuXin_alpha_plugins.api.formats import (
     CalibreFields,
-    CalibreMetadataReader,
-    Converter,
     ProviderContext,
 )
 from LiuXin_alpha_plugins.api.jobs import (
@@ -40,6 +38,7 @@ from LiuXin_alpha_plugins.api.terminal import (
 )
 from LiuXin_alpha_plugins.databases import DatabaseDriverBase
 from LiuXin_alpha_plugins.discovery import DiscoverySourceBase
+from LiuXin_alpha_plugins.formats import CalibreMetadataReaderBase, ConverterBase
 from LiuXin_alpha_plugins.jobs import JobHandlerBase
 from LiuXin_alpha_plugins.maintenance import MaintenancePluginBase
 from LiuXin_alpha_plugins.terminal import TerminalLifecyclePluginBase
@@ -76,7 +75,7 @@ class DatabaseDriverTemplate(DatabaseDriverBase[object]):
 DATABASE = DriverRegistration("api_example", __name__, "DatabaseDriverTemplate")
 
 
-class TextMetadata(CalibreMetadataReader):
+class TextMetadata(CalibreMetadataReaderBase):
     provider_id = "example.text.metadata"
     version = "1"
     licence = "GPL-3.0-only"
@@ -90,7 +89,7 @@ class TextMetadata(CalibreMetadataReader):
         )
 
 
-class CopyText(Converter):
+class CopyText(ConverterBase):
     provider_id = "example.text.copy"
     version = "1"
     licence = "GPL-3.0-only"

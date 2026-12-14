@@ -811,7 +811,8 @@ class DriverDatabasePropertiesMixinAPI(abc.ABC):
             >>> host = SimpleNamespace(
             ...     direct_get_case_sensitivity=lambda table, column: False
             ... )
-            >>> DriverDatabasePropertiesMixinAPI.direct_is_column_case_sensitive(
+            >>> from LiuXin_alpha_plugins.databases import DriverDatabasePropertiesMixinBase
+            >>> DriverDatabasePropertiesMixinBase.direct_is_column_case_sensitive(
             ...     host, "works", "work_title"
             ... )
             False
@@ -844,7 +845,8 @@ class DriverDatabasePropertiesMixinAPI(abc.ABC):
             >>> host = SimpleNamespace(
             ...     direct_set_case_sensitivity=lambda *args: calls.append(args)
             ... )
-            >>> DriverDatabasePropertiesMixinAPI.direct_set_column_case_sensitive(
+            >>> from LiuXin_alpha_plugins.databases import DriverDatabasePropertiesMixinBase
+            >>> DriverDatabasePropertiesMixinBase.direct_set_column_case_sensitive(
             ...     host, "works", "work_title", False
             ... )
             >>> calls

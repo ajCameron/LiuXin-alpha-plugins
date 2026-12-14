@@ -11,20 +11,20 @@ from __future__ import annotations
 
 __stability__ = "stable"
 
-import inspect
+import abc
 import logging
 import re
 from abc import ABC
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, Self, cast
+from typing import TYPE_CHECKING, ClassVar, Self
 
 if TYPE_CHECKING:
     from LiuXin_alpha_plugins.api.formats.report import ConversionReport
 
 
-def normalize_format_name(format_name: str) -> str:
+def _normalize_format_name(format_name: str) -> str:
     """
     Return the canonical spelling of a format name: trimmed, lower case, no leading dot.
 
@@ -32,7 +32,7 @@ def normalize_format_name(format_name: str) -> str:
     this form.
 
     Example:
-        >>> normalize_format_name(" .EPUB ")
+        >>> _normalize_format_name(" .EPUB ")
         'epub'
 
     :param format_name: A format name or file extension, with or without a dot.
@@ -43,8 +43,6 @@ def normalize_format_name(format_name: str) -> str:
 
 PROVIDER_ID_PATTERN = re.compile(r"[a-z0-9]+(?:[._-][a-z0-9]+)*")
 """A lower-case dotted name: letters and digits joined by ``.``, ``_`` or ``-``."""
-
-_UNSET = object()
 
 
 # Todo: What is a Provider class? This is not inherently obvious. Providing what? If it is a more generic class it shouldn't be here
@@ -188,7 +186,8 @@ class Provider(ABC):
     is descriptive, and :meth:`availability` is what decides.
 
     Example:
-        >>> class Demo(Provider):
+        >>> from LiuXin_alpha_plugins.formats.base import ProviderBase
+        >>> class Demo(ProviderBase):
         ...     provider_id = "demo.example"
         ...     version = "1"
         ...     licence = "GPL-3.0-only"
@@ -203,6 +202,7 @@ class Provider(ABC):
     requires: ClassVar[tuple[str, ...]] = ()
 
     @classmethod
+    @abc.abstractmethod
     def availability(cls: type[Self]) -> ProviderAvailability:
         """
         Report whether this provider can run in the current environment.
@@ -212,7 +212,8 @@ class Provider(ABC):
         should be cheap and must not raise for an ordinary absence.
 
         Example:
-            >>> class Demo(Provider):
+            >>> from LiuXin_alpha_plugins.formats.base import ProviderBase
+            >>> class Demo(ProviderBase):
             ...     provider_id = "demo.example"
             ...     version = "1"
             ...     licence = "GPL-3.0-only"
@@ -222,9 +223,10 @@ class Provider(ABC):
 
         :return: Whether the provider is usable, with a reason when it is not.
         """
-        return ProviderAvailability.ready()
+        ...
 
     @classmethod
+    @abc.abstractmethod
     def validate_declaration(cls: type[Self]) -> None:
         """
         Check the attributes this class declares for the shared record.
@@ -234,7 +236,8 @@ class Provider(ABC):
         capabilities is therefore checked for every one of them.
 
         Example:
-            >>> class Demo(Provider):
+            >>> from LiuXin_alpha_plugins.formats.base import ProviderBase
+            >>> class Demo(ProviderBase):
             ...     provider_id = "Demo Provider"
             ...     version = "1"
             ...     licence = "GPL-3.0-only"
@@ -248,111 +251,20 @@ class Provider(ABC):
         :return: ``None`` when the shared record is well formed.
         :raises ProviderDefinitionError: If an attribute is missing or malformed.
         """
-        provider_id = declared_text(cls, "provider_id")
-        if PROVIDER_ID_PATTERN.fullmatch(provider_id) is None:
-            raise ProviderDefinitionError(
-                f"{cls.__name__}.provider_id must be a lower-case dotted name, "
-                f"got {provider_id!r}"
-            )
-        declared_text(cls, "version")
-        declared_text(cls, "licence")
-        priority = declared(cls, "priority")
-        if isinstance(priority, bool) or not isinstance(priority, int):
-            raise ProviderDefinitionError(
-                f"{cls.__name__}.priority must be an integer, got {priority!r}"
-            )
-        requires = declared(cls, "requires")
-        if not isinstance(requires, tuple) or not all(
-            isinstance(item, str) and item.strip()
-            for item in cast("tuple[object, ...]", requires)
-        ):
-            raise ProviderDefinitionError(
-                f"{cls.__name__}.requires must be a tuple of non-empty strings, "
-                f"got {requires!r}"
-            )
-
-
-# Todo: Shouuulldd there be some way of enforcing/checking this correspondance?
-def provider_id_from_name(name: str, prefix: str) -> str:
-    """
-    Make a provider id from a human-readable name.
-
-    Example:
-        >>> provider_id_from_name("Read EPUB metadata", "calibre")
-        'calibre.read-epub-metadata'
-
-
-    :param name: The name, for example a plugin's.
-    :param prefix: The first segment of the id.
-    :return: ``prefix``, a dot, and the name in lower case with each run of
-        other characters replaced by one hyphen.
-    :raises ProviderDefinitionError: If the name has no letters or digits.
-    """
-    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-    if not slug:
-        raise ProviderDefinitionError(
-            f"{name!r} has no letters or digits to make a provider id from"
-        )
-    return f"{prefix}.{slug}"
-
-
-def declared(provider: type[Provider], name: str) -> object:
-    """
-    Read a record attribute from a provider class, insisting that it is set.
-
-    Example:
-        >>> class Demo(Provider):
-        ...     version = "2"
-        >>> declared(Demo, "version")
-        '2'
-
-
-    :param provider: The provider class being checked.
-    :param name: The attribute to read.
-    :return: The attribute's value, with no assumption about its type.
-    :raises ProviderDefinitionError: If the class does not set the attribute.
-    """
-    value: object = getattr(provider, name, _UNSET)
-    if value is _UNSET:
-        raise ProviderDefinitionError(f"{provider.__name__}.{name} must be set")
-    return value
-
-
-def declared_text(provider: type[Provider], name: str) -> str:
-    """
-    Read a record attribute that must be a non-blank string.
-
-    Example:
-        >>> class Demo(Provider):
-        ...     licence = "GPL-3.0-only"
-        >>> declared_text(Demo, "licence")
-        'GPL-3.0-only'
-
-
-    :param provider: The provider class being checked.
-    :param name: The attribute to read.
-    :return: The attribute's value.
-    :raises ProviderDefinitionError: If it is unset, not a string, or blank.
-    """
-    value = declared(provider, name)
-    if not isinstance(value, str) or not value.strip():
-        raise ProviderDefinitionError(
-            f"{provider.__name__}.{name} must be a non-empty string, got {value!r}"
-        )
-    return value
+        ...
 
 
 # Todo: Typing is a bit general here - we can guess what will probably be fed into this function
-def is_format_name(value: object) -> bool:
+def _is_format_name(value: object) -> bool:
     """
     Say whether a value is a format name in its normal form.
 
-    The normal form is the one :func:`normalize_format_name` produces: lower
+    The normal form is the one :func:`_normalize_format_name` produces: lower
     case with no leading dot. Declarations must already be in that form, so a
     record reads the same everywhere it is shown.
 
     Example:
-        >>> is_format_name("epub"), is_format_name(".EPUB"), is_format_name("")
+        >>> _is_format_name("epub"), _is_format_name(".EPUB"), _is_format_name("")
         (True, False, False)
 
 
@@ -360,81 +272,7 @@ def is_format_name(value: object) -> bool:
     :return: ``True`` for a non-empty string that normalising leaves unchanged.
     """
     return (
-        isinstance(value, str) and bool(value) and normalize_format_name(value) == value
+        isinstance(value, str)
+        and bool(value)
+        and _normalize_format_name(value) == value
     )
-
-
-# Todo: Shouldn't this be a function of the Provider class?
-def declared_formats(provider: type[Provider], name: str) -> frozenset[str]:
-    """
-    Read a record attribute that must be a non-empty frozen set of format names.
-
-    Example:
-        >>> class Demo(Provider):
-        ...     oeb_source_formats = frozenset({"epub", "kepub"})
-        >>> sorted(declared_formats(Demo, "oeb_source_formats"))
-        ['epub', 'kepub']
-
-
-    :param provider: The provider class being checked.
-    :param name: The attribute to read.
-    :return: The declared format names.
-    :raises ProviderDefinitionError: If it is unset, not a frozen set, empty,
-        or holds a name that is not in normal form.
-    """
-    value = declared(provider, name)
-    if not isinstance(value, frozenset) or not value:
-        raise ProviderDefinitionError(
-            f"{provider.__name__}.{name} must be a non-empty frozenset of "
-            f"format names, got {value!r}"
-        )
-    formats: set[str] = set()
-    for item in cast("frozenset[object]", value):
-        if not isinstance(item, str) or not is_format_name(item):
-            raise ProviderDefinitionError(
-                f"{provider.__name__}.{name} must hold lower-case format names "
-                f"with no leading dot, got {item!r}"
-            )
-        formats.add(item)
-    return frozenset(formats)
-
-
-# Todo: Again, this should be possible to type pretty narrowly (it should be a Provider or subclass thereof)
-def validate_provider_class(provider: object) -> type[Provider]:
-    """
-    Check that an object is a complete, well-declared provider class.
-
-    A complete provider implements every abstract method of the capabilities
-    it subclasses, and its declared record passes
-    :meth:`Provider.validate_declaration` for each of them. Nothing is created
-    or registered. The argument may be anything, because this is the check
-    made on what a plugin hands in.
-
-    Example:
-        >>> class Demo(Provider):
-        ...     provider_id = "demo.example"
-        ...     version = "1"
-        ...     licence = "GPL-3.0-only"
-        >>> validate_provider_class(Demo) is Demo
-        True
-        >>> try:
-        ...     validate_provider_class("demo.example")
-        ... except ProviderDefinitionError as error:
-        ...     print(error)
-        'demo.example' is not a Provider subclass
-
-
-    :param provider: The candidate.
-    :return: The candidate, known to be a provider class.
-    :raises ProviderDefinitionError: If it is not a provider class, still has
-        abstract methods, or declares a malformed record.
-    """
-    if not isinstance(provider, type) or not issubclass(provider, Provider):
-        raise ProviderDefinitionError(f"{provider!r} is not a Provider subclass")
-    if inspect.isabstract(provider):
-        missing = ", ".join(sorted(provider.__abstractmethods__))
-        raise ProviderDefinitionError(
-            f"{provider.__name__} does not implement: {missing}"
-        )
-    provider.validate_declaration()
-    return provider

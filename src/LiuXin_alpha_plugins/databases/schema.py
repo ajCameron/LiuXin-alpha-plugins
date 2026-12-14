@@ -29,6 +29,11 @@ def build_row_dataclass_for_table(spec: StorageTableSpec) -> type:
     The generated class has no database connection or persistence methods.
 
     Example:
+        >>> from LiuXin_alpha_plugins.api.database.schema import (
+        ...     RelationKind,
+        ...     StorageColumnSpec,
+        ...     StorageTableSpec,
+        ... )
         >>> spec = StorageTableSpec(
         ...     "work_values",
         ...     RelationKind.TABLE,
