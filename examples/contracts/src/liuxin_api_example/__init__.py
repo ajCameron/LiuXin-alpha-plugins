@@ -28,7 +28,6 @@ from LiuXin_alpha_plugins.api.maintenance import (
     MaintenancePluginResult,
 )
 from LiuXin_alpha_plugins.api.providers import (
-    BaseProvider,
     ProviderAPI,
     ProviderDescription,
     ProviderPlugin,
@@ -41,6 +40,7 @@ from LiuXin_alpha_plugins.discovery import DiscoverySourceBase
 from LiuXin_alpha_plugins.formats import CalibreMetadataReaderBase, ConverterBase
 from LiuXin_alpha_plugins.jobs import JobHandlerBase
 from LiuXin_alpha_plugins.maintenance import MaintenancePluginBase
+from LiuXin_alpha_plugins.providers.base import BaseProvider
 from LiuXin_alpha_plugins.terminal import TerminalLifecyclePluginBase
 
 

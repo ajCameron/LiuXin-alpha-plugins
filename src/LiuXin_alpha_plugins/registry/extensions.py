@@ -14,6 +14,8 @@ from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 from importlib import metadata
 
+from LiuXin_alpha_plugins.api.extensions import GROUP as GROUP
+from LiuXin_alpha_plugins.api.extensions import ExtensionPoint as ExtensionPoint
 from LiuXin_alpha_plugins.registry.models import PluginDescription, plugin_id
 from LiuXin_alpha_plugins.registry.registry import (
     ImplementationReference,
@@ -21,20 +23,6 @@ from LiuXin_alpha_plugins.registry.registry import (
     RegistrySnapshot,
 )
 from LiuXin_alpha_plugins.registry.resources import PackageResources
-
-GROUP = "liuxin.extensions"
-_NAME = re.compile(r"[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*\Z")
-_OBJECT = re.compile(
-    r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\Z", re.ASCII
-)
-
-
-@dataclass(frozen=True, slots=True)
-class ExtensionPoint:
-    """An exact contract identifier, including its version, at a named point."""
-
-    id: str
-    contract: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +32,12 @@ class ExtensionBinding:
     registration: PluginRegistration
     owner_id: str | None = None
     reason: str | None = None
+
+
+_NAME = re.compile(r"[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*\Z")
+_OBJECT = re.compile(
+    r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\Z", re.ASCII
+)
 
 
 def _name(value: object) -> bool:

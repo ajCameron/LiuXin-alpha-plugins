@@ -62,7 +62,7 @@ def check_cursor(
         >>> cursor = ProviderCursor("opds", None, "search", request_scope("Austen"), "2")
         >>> check_cursor(cursor, provider_id="opds", operation="search", scope=request_scope("Brontë"))
         Traceback (most recent call last):
-        LiuXin_alpha_plugins.providers.api.errors.ProviderCursorError: Continuation does not belong to this request or snapshot.
+        LiuXin_alpha_plugins.api.providers.errors.ProviderCursorError: Continuation does not belong to this request or snapshot.
 
 
     :param cursor: Incoming continuation, or None.

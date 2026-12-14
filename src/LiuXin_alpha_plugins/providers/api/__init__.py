@@ -1,5 +1,5 @@
 """
-Version one of the public, source-neutral Provider contract.
+Version one of the Provider contract, re-exported from ``api.providers``.
 
 External Provider packages import from here. The contract depends on no other
 LiuXin package, so a Provider can be built and tested on its own.
@@ -12,7 +12,7 @@ Example:
 
 __stability__ = "stable"
 
-from LiuXin_alpha_plugins.providers.api.errors import (
+from LiuXin_alpha_plugins.api.providers.errors import (
     ProviderAssetNotFound,
     ProviderContractError,
     ProviderCursorError,
@@ -22,7 +22,7 @@ from LiuXin_alpha_plugins.providers.api.errors import (
     ProviderUnavailable,
     ProviderUnsupported,
 )
-from LiuXin_alpha_plugins.providers.api.models import (
+from LiuXin_alpha_plugins.api.providers.models import (
     API_VERSION,
     MAX_PAGE_SIZE,
     ClaimValue,
@@ -43,15 +43,15 @@ from LiuXin_alpha_plugins.providers.api.models import (
     RecordRelation,
     SourceRecord,
 )
+from LiuXin_alpha_plugins.api.providers.streams import (
+    AssetProviderAPI,
+    ProviderAssetStream,
+    ProviderByteReader,
+)
 from LiuXin_alpha_plugins.providers.api.provider_api import (
     BaseProvider,
     ProviderAPI,
     ProviderBrowseAPI,
-)
-from LiuXin_alpha_plugins.providers.api.streams import (
-    AssetProviderAPI,
-    ProviderAssetStream,
-    ProviderByteReader,
 )
 
 __all__ = [

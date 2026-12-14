@@ -21,7 +21,7 @@ from LiuXin_alpha_plugins.api.editor import (
     EditorTool,
 )
 from LiuXin_alpha_plugins.api.execution import InvocationContext
-from LiuXin_alpha_plugins.api.preferences import PluginPreferencesClient
+from LiuXin_alpha_plugins.api.preferences import PluginPreferencesClientAPI
 from liuxin_api_example.tier_execution import Context
 
 
@@ -104,7 +104,7 @@ class SelectedTitles:
 class Settings:
     """Demonstrate validation, scoped persistence and explicit snapshot refresh."""
 
-    def __init__(self, client: PluginPreferencesClient) -> None:
+    def __init__(self, client: PluginPreferencesClientAPI) -> None:
         self.client = client
         self.pending: str | None = None
 
