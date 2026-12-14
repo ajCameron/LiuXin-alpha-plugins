@@ -30,7 +30,7 @@ class MissingSearchReference(DatabaseIntegrityError):
         """
         Record the missing endpoint table so callers can report a dangling relationship.
 
-        :param table:
+        :param table: Physical table whose referenced row is missing.
         """
         self.table = table
         super().__init__(f"Missing linked {table} row during predicate search")

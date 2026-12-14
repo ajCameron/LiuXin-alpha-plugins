@@ -144,7 +144,8 @@ def test_contract_fields_match_signatures_and_declaration_attributes():
                 node.name,
                 fields,
             )
-            assert "\n\n\n:" in doc, (source.name, node.name)
+            # Field lists follow a blank line (one or more).
+            assert "\n\n:" in doc, (source.name, node.name)
 
 
 @pytest.mark.parametrize(
