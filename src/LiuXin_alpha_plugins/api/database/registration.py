@@ -7,6 +7,7 @@ __stability__ = "stable"
 from dataclasses import dataclass
 
 
+# Todo: Rename to DatabaseDriverRegistration? We might have multiple things which could be called drivers in the end
 @dataclass(frozen=True)
 class DriverRegistration:
     """

@@ -1,4 +1,6 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Shared plugin contract values; no host assembly.
+"""
 
 __stability__ = "stable"
 

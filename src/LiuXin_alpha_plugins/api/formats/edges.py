@@ -26,14 +26,14 @@ from LiuXin_alpha_plugins.api.formats.base import (
 
 class ConversionEdgeKind(StrEnum):
     """
-    Provide the conversionedgekind contract for validated ebook processing.
+    Provide the ConversionEdgeKind contract for validated ebook processing.
 
     Example:
         Exercise ConversionEdgeKind through a regression in the LiuXin-alpha repository::
 
             python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
     """
-
+    # Todo: What does OEB do in this context?
     OEB = "oeb"
     DIRECT = "direct"
     EXTERNAL = "external"
@@ -42,7 +42,7 @@ class ConversionEdgeKind(StrEnum):
 @dataclass(frozen=True, slots=True)
 class ConversionEdge:
     """
-    Carry normalized conversionedge data across the conversion pipeline.
+    Carry normalized ConversionEdge data across the conversion pipeline.
 
     Example:
         Exercise ConversionEdge through a regression in the LiuXin-alpha repository::
@@ -111,10 +111,12 @@ class ConversionEdge:
         }
 
 
+# Todo: Is this an API thing? This seems to be a complete and functional class?
+# Todo: This should be a singleton?
 @dataclass(slots=True)
 class ConversionEdgeRegistry:
     """
-    Provide the conversionedgeregistry contract for validated ebook processing.
+    Provide the ConversionEdgeRegistry contract for validated ebook processing.
 
     Example:
         Exercise ConversionEdgeRegistry through a regression in the LiuXin-alpha repository::
@@ -251,6 +253,7 @@ def plugin_name(plugin: object | None) -> str | None:
     return getattr(plugin, "name", None)
 
 
+# Todo: Should this be here? This feels like a testing problem...
 def legacy_oeb_edge(
     source_format: str,
     target_format: str,
