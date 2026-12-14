@@ -25,7 +25,6 @@ from LiuXin_alpha_plugins.api.storage.drivers import (
     DriverObjectInfo,
     DriverStatus,
     ScopedDriverObjectAddressChecker,
-    StorageDriverAPI,
 )
 from LiuXin_alpha_plugins.api.storage.placement_hints_api import StoragePlacementHints
 from LiuXin_alpha_plugins.api.storage.stores import (
@@ -35,9 +34,10 @@ from LiuXin_alpha_plugins.api.storage.stores import (
     StoreConstructionContext,
     WriteSessionAPI,
 )
+from LiuXin_alpha_plugins.storage import StorageDriverBase, StoreBase
 
 
-class MemoryDriver(StorageDriverAPI[DriverObjectAddress]):
+class MemoryDriver(StorageDriverBase[DriverObjectAddress]):
     def __init__(self, data: dict[str, bytes]) -> None:
         self.data = dict(data)
         self._checker = ScopedDriverObjectAddressChecker(DriverObjectAddress, uuid4())
@@ -111,7 +111,7 @@ class MemoryDriver(StorageDriverAPI[DriverObjectAddress]):
         )
 
 
-class MemoryStore(StoreAPI):
+class MemoryStore(StoreBase):
     def __init__(self, configuration: StoreConfiguration) -> None:
         self._configuration = configuration
         self.driver = MemoryDriver({"book.txt": b"An example book"})

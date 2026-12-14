@@ -20,17 +20,10 @@ from __future__ import annotations
 __stability__ = "stable"
 
 import abc
-import hashlib
-import io
 from collections.abc import Iterator
 from types import TracebackType
 from typing import BinaryIO, Protocol, runtime_checkable
 
-from LiuXin_alpha_plugins.api.storage.errors import (
-    StoreError,
-    StoreNotFound,
-    StoreUnsupportedOperation,
-)
 from LiuXin_alpha_plugins.api.storage.models import (
     Digest,
     FileInfo,
@@ -364,19 +357,16 @@ class StoreCoreAPI(Protocol):
         ...
 
 
-class StoreFileBase(StoreCoreAPI, abc.ABC):
+class StoreFileAPI(StoreCoreAPI, abc.ABC):
     """
-    Nominal configured-store byte API with safe convenience operations.
+    Declare a configured Store's byte API: core primitives plus convenience reads and writes.
 
-    These methods add no independent Location-ownership check or committed-result validation;
-    concrete primitives retain those responsibilities. Iteration and optional accelerators remain
-    subject to backend support.
-
-    Example:
-        >>> def read_header(store: StoreFileAPI, location: Location) -> bytes:
-        ...     return store.read_bytes(location, length=16)
+    ``StoreCoreAPI`` defines the required primitives. ``StoreFileAPI`` in
+    ``LiuXin_alpha_plugins.storage`` implements the buffered reads, staged writes,
+    digesting, copying, moving and try-style helpers over them.
     """
 
+    @abc.abstractmethod
     def try_stat(self, location: Location) -> FileInfo | None:
         """
         Return ``None`` only when the store reports genuine absence.
@@ -391,11 +381,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param location: Routed object Location belonging to this configured Store.
         :return: stat result unchanged, or None only when stat raises StoreNotFound.
         """
-        try:
-            return self.stat(location)
-        except StoreNotFound:
-            return None
+        ...
 
+    @abc.abstractmethod
     def exists(self, location: Location) -> bool:
         """
         Test existence without masking permission or availability errors.
@@ -408,8 +396,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param location: Routed object Location belonging to this configured Store.
         :return: Whether try_stat returns non-None; other stat failures propagate.
         """
-        return self.try_stat(location) is not None
+        ...
 
+    @abc.abstractmethod
     def file_size(self, location: Location) -> int:
         """
         Return one object's authoritative byte size.
@@ -421,8 +410,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param location: Routed object Location belonging to this configured Store.
         :return: size from a fresh stat result, measured in logical bytes.
         """
-        return self.stat(location).size
+        ...
 
+    @abc.abstractmethod
     def try_file_size(self, location: Location) -> int | None:
         """
         Return an object's byte size, or None only for genuine absence.
@@ -431,10 +421,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param location: Routed object Location belonging to this configured Store.
         :return: Current logical size, or None when stat reports StoreNotFound.
         """
+        ...
 
-        info = self.try_stat(location)
-        return None if info is None else info.size
-
+    @abc.abstractmethod
     def get(
         self,
         location: Location,
@@ -459,12 +448,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param if_version: Optional opaque stat version used as a read precondition when supported.
         :return: open_read stream owned and closed by the caller.
         """
-        if if_version is None:
-            return self.open_read(location, offset=offset, length=length)
-        return self.open_read(
-            location, offset=offset, length=length, if_version=if_version
-        )
+        ...
 
+    @abc.abstractmethod
     def try_get(
         self,
         location: Location,
@@ -482,17 +468,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
 
         :return: Open reader, or None when get raises StoreNotFound.
         """
+        ...
 
-        try:
-            return self.get(
-                location,
-                offset=offset,
-                length=length,
-                if_version=if_version,
-            )
-        except StoreNotFound:
-            return None
-
+    @abc.abstractmethod
     def read_bytes(
         self,
         location: Location,
@@ -518,19 +496,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param if_version: Optional opaque stat version used as a read precondition when supported.
         :return: source.read() result after stream cleanup, without an additional bytes-type check.
         """
-        reader = (
-            self.open_read(location, offset=offset, length=length)
-            if if_version is None
-            else self.open_read(
-                location,
-                offset=offset,
-                length=length,
-                if_version=if_version,
-            )
-        )
-        with reader as source:
-            return source.read()
+        ...
 
+    @abc.abstractmethod
     def try_read_bytes(
         self,
         location: Location,
@@ -547,17 +515,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
 
         :return: Materialized bytes, or None when read_bytes raises StoreNotFound.
         """
+        ...
 
-        try:
-            return self.read_bytes(
-                location,
-                offset=offset,
-                length=length,
-                if_version=if_version,
-            )
-        except StoreNotFound:
-            return None
-
+    @abc.abstractmethod
     def put(
         self,
         location: Location,
@@ -594,49 +554,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param chunk_size: Positive maximum requested bytes per read; 1 MiB by default.
         :return: session.commit() result without a separate metadata or Location validation pass.
         """
-        if chunk_size < 1:
-            raise ValueError("chunk_size must be at least one byte.")
-        if expected_size is not None and expected_size < 0:
-            raise ValueError("expected_size must not be negative.")
+        ...
 
-        session = (
-            self.begin_write(
-                location,
-                mode=mode,
-                expected_size=expected_size,
-                expected_digest=expected_digest,
-            )
-            if placement_hints is None or not self.capabilities.placement_hints
-            else self.begin_write(
-                location,
-                mode=mode,
-                expected_size=expected_size,
-                expected_digest=expected_digest,
-                placement_hints=placement_hints,
-            )
-        )
-        with session:
-            while True:
-                chunk = source.read(chunk_size)
-                if not chunk:
-                    break
-                if not isinstance(chunk, bytes):
-                    raise TypeError("source must be a binary stream returning bytes.")
-                view = memoryview(chunk)
-                written = 0
-                while written < len(view):
-                    accepted = session.write(view[written:].tobytes())
-                    if accepted <= 0:
-                        raise StoreError(
-                            "write session accepted no bytes and made no progress."
-                        )
-                    if accepted > len(view) - written:
-                        raise StoreError(
-                            "write session accepted more bytes than supplied."
-                        )
-                    written += accepted
-            return session.commit()
-
+    @abc.abstractmethod
     def write_bytes(
         self,
         location: Location,
@@ -663,15 +583,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param placement_hints: Optional advisory placement metadata; unsupported Stores may ignore it.
         :return: Committed destination metadata returned by put.
         """
-        return self.put(
-            location,
-            io.BytesIO(data),
-            mode=mode,
-            expected_size=len(data),
-            expected_digest=expected_digest,
-            placement_hints=placement_hints,
-        )
+        ...
 
+    @abc.abstractmethod
     def iter_file_infos(
         self,
         *,
@@ -690,9 +604,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param prefix: Optional owned prefix forwarded to iter_locations.
         :return: Lazy sequence of stat results in enumeration order.
         """
-        for location in self.iter_locations(prefix=prefix):
-            yield self.stat(location)
+        ...
 
+    @abc.abstractmethod
     def iter_inventory_entries(
         self,
         *,
@@ -714,10 +628,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param prefix: Optional owned prefix forwarded to iter_file_infos.
         :return: Lazy inventory-entry projections of the default per-object FileInfo results.
         """
+        ...
 
-        for info in self.iter_file_infos(prefix=prefix):
-            yield info.as_inventory_entry()
-
+    @abc.abstractmethod
     def inventory_page(
         self,
         *,
@@ -742,12 +655,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param snapshot_token: Optional backend snapshot identity used for continuation.
         :return: StoreInventoryPage in a supporting override; this default raises StoreUnsupportedOperation.
         """
+        ...
 
-        _ = prefix, cursor, limit, snapshot_token
-        raise StoreUnsupportedOperation(
-            f"{type(self).__name__} does not support resumable inventory pages."
-        )
-
+    @abc.abstractmethod
     def compute_digest(
         self,
         location: Location,
@@ -776,27 +686,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param chunk_size: Positive maximum bytes requested per source read; 1 MiB by default.
         :return: Normalized Digest of bytes observed through the opened stream.
         """
-        if chunk_size < 1:
-            raise ValueError("chunk_size must be at least one byte.")
-        try:
-            digest = hashlib.new(algorithm)
-        except ValueError as exc:
-            available = ", ".join(sorted(hashlib.algorithms_available))
-            raise StoreUnsupportedOperation(
-                f"digest algorithm is not supported: {algorithm!r}; "
-                f"available algorithms: {available}"
-            ) from exc
+        ...
 
-        with self.open_read(location) as source:
-            while True:
-                chunk = source.read(chunk_size)
-                if not chunk:
-                    break
-                if not isinstance(chunk, bytes):
-                    raise TypeError("store read stream must return bytes.")
-                digest.update(chunk)
-        return Digest(algorithm=algorithm, value=digest.hexdigest())
-
+    @abc.abstractmethod
     def try_compute_digest(
         self,
         location: Location,
@@ -813,16 +705,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
 
         :return: Computed Digest, or None when compute_digest raises StoreNotFound.
         """
+        ...
 
-        try:
-            return self.compute_digest(
-                location,
-                algorithm,
-                chunk_size=chunk_size,
-            )
-        except StoreNotFound:
-            return None
-
+    @abc.abstractmethod
     def copy(
         self,
         source: Location,
@@ -849,21 +734,9 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param mode: Destination collision policy; CREATE_ONLY unless explicitly overridden.
         :return: Destination metadata returned by put after source-stream cleanup.
         """
-        source_info = self.stat(source)
-        reader = (
-            self.open_read(source, if_version=source_info.version)
-            if self.capabilities.conditional_read and source_info.version is not None
-            else self.open_read(source)
-        )
-        with reader as source_stream:
-            return self.put(
-                destination,
-                source_stream,
-                mode=mode,
-                expected_size=source_info.size,
-                expected_digest=source_info.digest,
-            )
+        ...
 
+    @abc.abstractmethod
     def move(
         self,
         source: Location,
@@ -892,29 +765,7 @@ class StoreFileBase(StoreCoreAPI, abc.ABC):
         :param mode: Destination collision policy; CREATE_ONLY unless explicitly overridden.
         :return: Copy result after conditional source deletion succeeds.
         """
-        source_info = self.stat(source)
-        if not self.capabilities.conditional_delete:
-            raise StoreUnsupportedOperation(
-                "safe fallback move requires conditional deletion."
-            )
-        if source_info.version is None:
-            raise StoreUnsupportedOperation(
-                "safe fallback move requires a source version for "
-                + "conditional deletion."
-            )
-        result = self.copy(source, destination, mode=mode)
-        self.delete(source, if_version=source_info.version)
-        return result
-
-
-class StoreFileAPI(StoreFileBase, abc.ABC):
-    """
-    Preserve the established public file-surface name over its implementation base.
-
-    ``StoreCoreAPI`` defines the required primitives, while ``StoreFileBase`` implements the
-    reusable buffered reads, staged writes, digesting, copying, moving, and try-style helpers.
-    Existing subclasses continue to use this name unchanged.
-    """
+        ...
 
 
 @runtime_checkable
@@ -1085,7 +936,7 @@ __all__ = [
     "NativeImportStoreAPI",
     "NativeCopyStoreAPI",
     "NativeMoveStoreAPI",
-    "StoreFileBase",
+    "StoreFileAPI",
     "StoreFileAPI",
     "WriteSessionAPI",
 ]

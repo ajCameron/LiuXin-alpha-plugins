@@ -23,7 +23,26 @@ from uuid import UUID
 
 from LiuXin_alpha_plugins.api.storage.errors import StorageInvalidAddress
 from LiuXin_alpha_plugins.api.storage.models import Digest, EnumerationCompleteness
-from LiuXin_alpha_plugins.storage.validation import require_unique_metadata
+
+
+def _require_unique_metadata(metadata: tuple[tuple[str, str], ...]) -> None:
+    """
+    Reject duplicate native metadata keys while preserving the supplied sequence.
+
+    Empty keys and declared string types are intentionally not validated here. Pair-unpacking and
+    key-hashing errors propagate to expose malformed producer values.
+
+    Example:
+        >>> _require_unique_metadata((("kind", "file"),))
+
+
+    :param metadata: Ordered native key/value pairs whose keys must be unique.
+    :return: None when keys are unique; duplicate keys raise ValueError.
+    """
+
+    keys = tuple(key for key, _value in metadata)
+    if len(keys) != len(set(keys)):
+        raise ValueError("driver metadata keys must be unique.")
 
 
 @dataclasses.dataclass(slots=True, frozen=True)
@@ -250,7 +269,7 @@ class DriverObjectHints:
             raise ValueError("suggested_filename must not be empty.")
         if self.media_type == "":
             raise ValueError("media_type must not be empty.")
-        require_unique_metadata(self.metadata)
+        _require_unique_metadata(self.metadata)
 
 
 @dataclasses.dataclass(slots=True, frozen=True)
@@ -672,7 +691,7 @@ class DriverStatus:
         ):
             raise ValueError("free_bytes must not exceed total_bytes.")
         _require_aware_datetime(self.checked_at, "checked_at")
-        require_unique_metadata(self.details)
+        _require_unique_metadata(self.details)
 
 
 def _require_aware_datetime(value: datetime | None, field_name: str) -> None:

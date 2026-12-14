@@ -15,24 +15,15 @@ from __future__ import annotations
 __stability__ = "stable"
 
 import abc
-import hashlib
-from typing import BinaryIO, Generic, cast
+from typing import BinaryIO, Generic
 
-from LiuXin_alpha_plugins.api.storage.drivers.accelerators_api import (
-    NativeDigestStorageDriverAPI,
-)
+from LiuXin_alpha_plugins.api.storage.constants import DEFAULT_STORAGE_CHUNK_SIZE
 from LiuXin_alpha_plugins.api.storage.drivers.models import (
     DriverCapabilities,
     DriverObjectAddressT,
     DriverObjectInfo,
 )
-from LiuXin_alpha_plugins.api.storage.errors import (
-    StorageIntegrityError,
-    StorageNotFound,
-    StorageUnsupportedOperation,
-)
 from LiuXin_alpha_plugins.api.storage.models import Digest
-from LiuXin_alpha_plugins.storage.constants import DEFAULT_STORAGE_CHUNK_SIZE
 
 
 class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
@@ -150,6 +141,7 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         """
         ...
 
+    @abc.abstractmethod
     def try_stat(
         self,
         object_address: DriverObjectAddressT,
@@ -168,12 +160,9 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         :param object_address: Typed object address expected to belong to this configured driver.
         :return: Validated current metadata, or None only for StorageNotFound caught around stat/result validation.
         """
-        checked = self.check_object_address(object_address)
-        try:
-            return self.require_object_info(checked, self.stat(checked))
-        except StorageNotFound:
-            return None
+        ...
 
+    @abc.abstractmethod
     def require_object_info(
         self,
         expected_address: DriverObjectAddressT,
@@ -197,19 +186,9 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         :param info: Returned metadata whose address and digest-advertisement rule are checked.
         :return: Original info object after checks; a mismatched address or unadvertised digest raises StorageIntegrityError.
         """
-        expected = self.require_canonical_object_address(expected_address)
-        actual = self.require_canonical_object_address(info.object_address)
-        if actual != expected:
-            raise StorageIntegrityError(
-                "driver returned metadata for another object address."
-            )
-        if info.digest is not None and not self.capabilities.stat_digest_authoritative:
-            raise StorageIntegrityError(
-                "driver returned a stat digest without advertising "
-                + "stat_digest_authoritative."
-            )
-        return info
+        ...
 
+    @abc.abstractmethod
     def exists(self, object_address: DriverObjectAddressT) -> bool:
         """
         Test existence without concealing backend failures.
@@ -222,8 +201,9 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         :param object_address: Typed object address expected to belong to this configured driver.
         :return: Whether try_stat returns metadata; other errors propagate.
         """
-        return self.try_stat(object_address) is not None
+        ...
 
+    @abc.abstractmethod
     def file_size(self, object_address: DriverObjectAddressT) -> int | None:
         """
         Return an authoritative byte size, or ``None`` when unknown.
@@ -236,9 +216,9 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         :param object_address: Typed object address expected to belong to this configured driver.
         :return: Validated stat size in bytes, preserving None for unknown size; absence still raises.
         """
-        checked = self.check_object_address(object_address)
-        return self.require_object_info(checked, self.stat(checked)).size
+        ...
 
+    @abc.abstractmethod
     def try_file_size(
         self,
         object_address: DriverObjectAddressT,
@@ -253,10 +233,9 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         :param object_address: Typed object address expected to belong to this driver.
         :return: Reported byte size, or None for absence/unknown size.
         """
+        ...
 
-        info = self.try_stat(object_address)
-        return None if info is None else info.size
-
+    @abc.abstractmethod
     def get(
         self,
         object_address: DriverObjectAddressT,
@@ -282,13 +261,9 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         :param if_version: Optional opaque stat version token requiring conditional-read support.
         :return: Open read stream owned by the caller; all backend errors propagate.
         """
-        checked = self.check_object_address(object_address)
-        if if_version is None:
-            return self.open_read(checked, offset=offset, length=length)
-        return self.open_read(
-            checked, offset=offset, length=length, if_version=if_version
-        )
+        ...
 
+    @abc.abstractmethod
     def try_get(
         self,
         object_address: DriverObjectAddressT,
@@ -310,17 +285,9 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         :param if_version: Optional version precondition forwarded to get.
         :return: Open reader, or None when opening raises StorageNotFound.
         """
+        ...
 
-        try:
-            return self.get(
-                object_address,
-                offset=offset,
-                length=length,
-                if_version=if_version,
-            )
-        except StorageNotFound:
-            return None
-
+    @abc.abstractmethod
     def read_bytes(
         self,
         object_address: DriverObjectAddressT,
@@ -347,23 +314,9 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         :param if_version: Optional opaque stat version token requiring conditional-read support.
         :return: Complete bytes read from the selected stream, after closing it; non-bytes results raise TypeError.
         """
-        checked = self.check_object_address(object_address)
-        reader = (
-            self.open_read(checked, offset=offset, length=length)
-            if if_version is None
-            else self.open_read(
-                checked,
-                offset=offset,
-                length=length,
-                if_version=if_version,
-            )
-        )
-        with reader as source:
-            payload = source.read()
-        if not isinstance(payload, bytes):
-            raise TypeError("driver read stream must return bytes.")
-        return payload
+        ...
 
+    @abc.abstractmethod
     def try_read_bytes(
         self,
         object_address: DriverObjectAddressT,
@@ -382,17 +335,9 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
 
         :return: Materialized bytes, or None when read_bytes raises StorageNotFound.
         """
+        ...
 
-        try:
-            return self.read_bytes(
-                object_address,
-                offset=offset,
-                length=length,
-                if_version=if_version,
-            )
-        except StorageNotFound:
-            return None
-
+    @abc.abstractmethod
     def compute_digest(
         self,
         object_address: DriverObjectAddressT,
@@ -417,35 +362,9 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         :param chunk_size: Positive read chunk size in bytes; validated even for native digest delegation.
         :return: Native result unchanged or a Digest built from streamed bytes; there is no fallback after a native failure.
         """
-        object_address = self.check_object_address(object_address)
-        if chunk_size < 1:
-            raise ValueError("chunk_size must be at least one byte.")
-        if self.capabilities.native_digest:
-            if not isinstance(self, NativeDigestStorageDriverAPI):
-                raise StorageUnsupportedOperation(
-                    "driver advertises native_digest but does not "
-                    + "implement native_compute_digest()."
-                )
-            native_driver = cast(
-                NativeDigestStorageDriverAPI[DriverObjectAddressT], self
-            )
-            return native_driver.native_compute_digest(object_address, algorithm)
-        try:
-            digest = hashlib.new(algorithm)
-        except ValueError as exc:
-            raise StorageUnsupportedOperation(
-                f"digest algorithm is not supported: {algorithm!r}"
-            ) from exc
-        with self.open_read(object_address) as source:
-            while True:
-                chunk = source.read(chunk_size)
-                if not chunk:
-                    break
-                if not isinstance(chunk, bytes):
-                    raise TypeError("driver read stream must return bytes.")
-                digest.update(chunk)
-        return Digest(algorithm=algorithm, value=digest.hexdigest())
+        ...
 
+    @abc.abstractmethod
     def try_compute_digest(
         self,
         object_address: DriverObjectAddressT,
@@ -462,15 +381,7 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
 
         :return: Computed/native Digest, or None when compute_digest raises StorageNotFound.
         """
-
-        try:
-            return self.compute_digest(
-                object_address,
-                algorithm,
-                chunk_size=chunk_size,
-            )
-        except StorageNotFound:
-            return None
+        ...
 
 
 __all__ = ["ReadableStorageDriverAPI"]

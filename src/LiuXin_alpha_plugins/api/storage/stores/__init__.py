@@ -27,7 +27,6 @@ from LiuXin_alpha_plugins.api.storage.characteristics_api import (
 )
 from LiuXin_alpha_plugins.api.storage.stores.convenience_api import (
     StoreConvenienceAPI,
-    StoreConvenienceBase,
     StoreFileIdentifier,
     StoreSource,
 )
@@ -39,7 +38,6 @@ from LiuXin_alpha_plugins.api.storage.stores.file_api import (
     NativeMoveStoreAPI,
     StoreCoreAPI,
     StoreFileAPI,
-    StoreFileBase,
     WriteSessionAPI,
 )
 from LiuXin_alpha_plugins.api.storage.stores.identity_api import (
@@ -69,10 +67,8 @@ __all__ = [
     "IngestSourceStoreAPI",
     "PreparedIngestObject",
     "StoreCoreAPI",
-    "StoreConvenienceBase",
     "StoreConvenienceAPI",
     "StoreFileIdentifier",
-    "StoreFileBase",
     "StoreSource",
     "NativeCopyStoreAPI",
     "NativeImportStoreAPI",
@@ -128,10 +124,8 @@ __all__ = [
     "StoreConfigurationAPI",
     "StoreConstructionContext",
     "StoreConvenienceAPI",
-    "StoreConvenienceBase",
     "StoreCoreAPI",
     "StoreFileAPI",
-    "StoreFileBase",
     "StoreFileIdentifier",
     "StoreIdentityAPI",
     "StoreLifecycleAPI",

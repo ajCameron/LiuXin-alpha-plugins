@@ -72,6 +72,7 @@ class StoreLifecycleAPI(abc.ABC):
         ...
 
     @property
+    @abc.abstractmethod
     def available(self) -> bool:
         """
         Return current availability without concealing status failures.
@@ -84,9 +85,10 @@ class StoreLifecycleAPI(abc.ABC):
 
         :return: The available field returned by status() with its default refresh policy.
         """
-        return self.status().available
+        ...
 
     @property
+    @abc.abstractmethod
     def writable(self) -> bool:
         """
         Return whether current store status permits writes.
@@ -100,7 +102,7 @@ class StoreLifecycleAPI(abc.ABC):
 
         :return: The writable field returned by status(), without an additional availability or capability test here.
         """
-        return self.status().writable
+        ...
 
     @abc.abstractmethod
     def close(self) -> None:

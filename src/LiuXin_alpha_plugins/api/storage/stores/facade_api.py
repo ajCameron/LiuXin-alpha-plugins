@@ -45,6 +45,7 @@ class StoreAPI(
         ...     return store.read_file(key)
     """
 
+    @abc.abstractmethod
     def __enter__(self) -> StoreAPI:
         """
         Enter the configured-store lifetime and return this store.
@@ -58,8 +59,9 @@ class StoreAPI(
 
         :return: This Store unchanged; startup, probing, and availability checks are not performed.
         """
-        return self
+        ...
 
+    @abc.abstractmethod
     def __exit__(
         self,
         exc_type: type[BaseException] | None,
@@ -81,7 +83,7 @@ class StoreAPI(
         :param traceback: Body exception traceback, or None; ignored by this method.
         :return: None after close returns, leaving any body exception unsuppressed.
         """
-        self.close()
+        ...
 
 
 __all__ = ["StoreAPI"]

@@ -18,34 +18,18 @@ from __future__ import annotations
 
 __stability__ = "stable"
 
+import abc
 import os
 from collections.abc import Iterable, Mapping
-from pathlib import Path
-from typing import BinaryIO, Generic, TypeAlias, TypeVar, cast
+from typing import BinaryIO, Generic, TypeAlias, TypeVar
 
 from LiuXin_alpha_plugins.api.storage.drivers.models import (
     DriverObjectAddress,
     DriverObjectAddressInput,
     DriverObjectAddressT,
-    DriverObjectHints,
     DriverObjectInfo,
 )
-from LiuXin_alpha_plugins.api.storage.drivers.object_address_api import (
-    StorageDriverObjectAddressAPI,
-)
-from LiuXin_alpha_plugins.api.storage.drivers.optional_api import (
-    DeletableStorageDriverAPI,
-    ObjectAddressAllocatorStorageDriverAPI,
-)
-from LiuXin_alpha_plugins.api.storage.drivers.readable_api import (
-    ReadableStorageDriverAPI,
-)
-from LiuXin_alpha_plugins.api.storage.errors import (
-    StorageIntegrityError,
-    StorageUnsupportedOperation,
-)
 from LiuXin_alpha_plugins.api.storage.models import Digest, WriteMode
-from LiuXin_alpha_plugins.storage.streams import bytes_stream
 
 StorageDriverSource: TypeAlias = (
     bytes | bytearray | memoryview | BinaryIO | str | os.PathLike[str]
@@ -61,21 +45,15 @@ DriverFileIdentifier: TypeAlias = (
 )
 
 
-class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
+class StorageDriverConvenienceAPI(Generic[DriverObjectAddressT], abc.ABC):
     """
-    Familiar file operations layered over optional driver protocols.
+    Declare the familiar file operations a complete driver offers over its object API.
 
-    An explicit address may be supplied as its typed value or persisted string. Omitting it asks a
-    driver advertising object-address allocation to choose one. Native string metadata stays
-    Store-neutral and backend-facing.
-
-    Example:
-        >>> info = driver.store_bytes(  # doctest: +SKIP
-        ...     b"book", name="book.epub",
-        ...     metadata={"content-type": "application/epub+zip"},
-        ... )
+    ``StorageDriverConvenienceAPI`` in ``LiuXin_alpha_plugins.storage`` implements them
+    over the driver's optional protocols.
     """
 
+    @abc.abstractmethod
     def open_file(
         self,
         identifier: DriverFileIdentifier[DriverObjectAddressT],
@@ -111,22 +89,9 @@ class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
         :param if_version: Optional opaque version requirement forwarded to the read operation.
         :return: Caller-owned read-only binary stream returned by reader.get; close it to release resources.
         """
+        ...
 
-        reader = cast(
-            ReadableStorageDriverAPI[DriverObjectAddressT],
-            cast(object, self),
-        )
-        address_api = cast(
-            StorageDriverObjectAddressAPI[DriverObjectAddressT],
-            cast(object, self),
-        )
-        return reader.get(
-            _driver_file_address(address_api, identifier),
-            offset=offset,
-            length=length,
-            if_version=if_version,
-        )
-
+    @abc.abstractmethod
     def get_file(
         self,
         identifier: DriverFileIdentifier[DriverObjectAddressT],
@@ -149,14 +114,9 @@ class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
         :param if_version: Optional opaque version requirement forwarded to the read operation.
         :return: The open_file stream, with ownership and errors unchanged.
         """
+        ...
 
-        return self.open_file(
-            identifier,
-            offset=offset,
-            length=length,
-            if_version=if_version,
-        )
-
+    @abc.abstractmethod
     def read_file(
         self,
         identifier: DriverFileIdentifier[DriverObjectAddressT],
@@ -182,15 +142,9 @@ class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
         :param if_version: Optional opaque version requirement forwarded to the read operation.
         :return: Result of source.read() after closing the stream; the binary-stream contract supplies its bytes type.
         """
+        ...
 
-        with self.open_file(
-            identifier,
-            offset=offset,
-            length=length,
-            if_version=if_version,
-        ) as source:
-            return source.read()
-
+    @abc.abstractmethod
     def stat_file(
         self,
         identifier: DriverFileIdentifier[DriverObjectAddressT],
@@ -208,18 +162,9 @@ class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
         :param identifier: Typed address, persisted relative string, or DriverObjectInfo contributing only its address.
         :return: Fresh stat result after canonical address/digest-capability validation; supplied metadata is not reused as current state.
         """
+        ...
 
-        reader = cast(
-            ReadableStorageDriverAPI[DriverObjectAddressT],
-            cast(object, self),
-        )
-        address_api = cast(
-            StorageDriverObjectAddressAPI[DriverObjectAddressT],
-            cast(object, self),
-        )
-        address = _driver_file_address(address_api, identifier)
-        return reader.require_object_info(address, reader.stat(address))
-
+    @abc.abstractmethod
     def file_exists(
         self,
         identifier: DriverFileIdentifier[DriverObjectAddressT],
@@ -238,17 +183,9 @@ class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
         :param identifier: Typed address, persisted relative string, or DriverObjectInfo contributing only its address.
         :return: Whether the readable driver finds valid metadata, hiding only its documented not-found result.
         """
+        ...
 
-        reader = cast(
-            ReadableStorageDriverAPI[DriverObjectAddressT],
-            cast(object, self),
-        )
-        address_api = cast(
-            StorageDriverObjectAddressAPI[DriverObjectAddressT],
-            cast(object, self),
-        )
-        return reader.exists(_driver_file_address(address_api, identifier))
-
+    @abc.abstractmethod
     def delete_file(
         self,
         identifier: DriverFileIdentifier[DriverObjectAddressT],
@@ -273,31 +210,9 @@ class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
         :param if_version: Optional opaque version requirement forwarded to deletion.
         :return: None after delegated deletion; missing capability/protocol support raises StorageUnsupportedOperation.
         """
+        ...
 
-        reader = cast(
-            ReadableStorageDriverAPI[DriverObjectAddressT],
-            cast(object, self),
-        )
-        if not reader.capabilities.delete or not isinstance(
-            reader, DeletableStorageDriverAPI
-        ):
-            raise StorageUnsupportedOperation(
-                f"{type(reader).__name__} does not support deletion."
-            )
-        address_api = cast(
-            StorageDriverObjectAddressAPI[DriverObjectAddressT],
-            cast(object, self),
-        )
-        deleter = cast(
-            DeletableStorageDriverAPI[DriverObjectAddressT],
-            reader,
-        )
-        deleter.delete(
-            _driver_file_address(address_api, identifier),
-            missing_ok=missing_ok,
-            if_version=if_version,
-        )
-
+    @abc.abstractmethod
     def store(
         self,
         source: StorageDriverSource,
@@ -333,46 +248,9 @@ class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
         :param mode: Compatibility collision-mode alias; supplying both mode names raises TypeError.
         :return: Committed destination metadata from the selected bytes/file/stream path.
         """
+        ...
 
-        if isinstance(source, (bytes, bytearray, memoryview)):
-            data = bytes(source)
-            if expected_size is not None and expected_size != len(data):
-                raise StorageIntegrityError(
-                    f"expected {expected_size} bytes, received {len(data)}."
-                )
-            return self.store_bytes(
-                data,
-                object_address=object_address,
-                name=name,
-                metadata=metadata,
-                write_mode=write_mode,
-                expected_digest=expected_digest,
-                mode=mode,
-            )
-        if isinstance(source, (str, os.PathLike)):
-            return self.store_file(
-                source,
-                object_address=object_address,
-                name=name,
-                metadata=metadata,
-                write_mode=write_mode,
-                expected_size=expected_size,
-                expected_digest=expected_digest,
-                mode=mode,
-            )
-        if not hasattr(source, "read"):
-            raise TypeError("source must be bytes, a binary stream, or a local path.")
-        return self.store_stream(
-            source,
-            object_address=object_address,
-            name=name,
-            metadata=metadata,
-            write_mode=write_mode,
-            expected_size=expected_size,
-            expected_digest=expected_digest,
-            mode=mode,
-        )
-
+    @abc.abstractmethod
     def store_bytes(
         self,
         data: bytes,
@@ -405,18 +283,9 @@ class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
         :param mode: Compatibility collision-mode alias; supplying both mode names raises TypeError.
         :return: Committed destination metadata after streaming the in-memory buffer.
         """
+        ...
 
-        return self.store_stream(
-            bytes_stream(data),
-            object_address=object_address,
-            name=name,
-            metadata=metadata,
-            write_mode=write_mode,
-            expected_size=len(data),
-            expected_digest=expected_digest,
-            mode=mode,
-        )
-
+    @abc.abstractmethod
     def store_stream(
         self,
         source: BinaryIO,
@@ -453,40 +322,9 @@ class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
         :param mode: Compatibility collision-mode alias; supplying both mode names raises TypeError.
         :return: Committed metadata validated by put_object against the chosen canonical destination.
         """
+        ...
 
-        reader = cast(
-            ReadableStorageDriverAPI[DriverObjectAddressT],
-            cast(object, self),
-        )
-        address_api = cast(
-            StorageDriverObjectAddressAPI[DriverObjectAddressT],
-            cast(object, self),
-        )
-        destination = _driver_object_address(
-            address_api,
-            reader,
-            object_address,
-            name=name,
-            expected_size=expected_size,
-            expected_digest=expected_digest,
-        )
-        native_metadata = _native_metadata(metadata)
-
-        from LiuXin_alpha_plugins.storage.driver import put_object
-
-        return cast(
-            DriverObjectInfo[DriverObjectAddressT],
-            put_object(
-                reader,
-                destination,
-                source,
-                mode=_write_mode_argument(write_mode, mode),
-                expected_size=expected_size,
-                expected_digest=expected_digest,
-                metadata=native_metadata,
-            ),
-        )
-
+    @abc.abstractmethod
     def store_file(
         self,
         path: str | os.PathLike[str],
@@ -522,188 +360,13 @@ class StorageDriverConvenienceBase(Generic[DriverObjectAddressT]):
         :param mode: Compatibility collision-mode alias; supplying both mode names raises TypeError.
         :return: Committed destination metadata after closing the local source handle.
         """
-
-        source_path = Path(path)
-        observed_size = source_path.stat().st_size
-        if expected_size is not None and expected_size != observed_size:
-            raise StorageIntegrityError(
-                f"expected {expected_size} bytes, found {observed_size}."
-            )
-        with source_path.open("rb") as source:
-            return self.store_stream(
-                source,
-                object_address=object_address,
-                name=source_path.name if name is None else name,
-                metadata=metadata,
-                write_mode=write_mode,
-                expected_size=observed_size,
-                expected_digest=expected_digest,
-                mode=mode,
-            )
-
-
-class StorageDriverConvenienceAPI(
-    StorageDriverConvenienceBase[DriverObjectAddressT],
-    Generic[DriverObjectAddressT],
-):
-    """
-    Preserve the original public convenience-mixin name over its implementation base.
-
-    New composition code may name ``StorageDriverConvenienceBase`` to make the implementation role
-    explicit. Existing subclasses and imports keep the API name without behavioral change.
-    """
-
-
-def _native_metadata(
-    metadata: DriverNativeMetadata,
-) -> tuple[tuple[str, str], ...]:
-    """
-    Normalize native metadata mappings or pairs and validate their keys.
-
-    Mapping iteration order is retained; pair iterables are consumed once. Validation rejects
-    duplicate keys but does not validate string types, blank keys, or backend metadata support.
-
-    Example:
-        >>> _native_metadata({"content-type": "text/plain"})
-        (('content-type', 'text/plain'),)
-
-
-    :param metadata: Mapping or ordered iterable of native key/value pairs.
-    :return: Materialized tuple after duplicate-key checks; values are not coerced to strings.
-    """
-
-    if isinstance(metadata, Mapping):
-        metadata_mapping = cast(Mapping[str, str], metadata)
-        normalized = tuple(metadata_mapping.items())
-    else:
-        normalized = tuple(metadata)
-    return DriverObjectHints(metadata=normalized).metadata
-
-
-def _driver_file_address(
-    address_api: StorageDriverObjectAddressAPI[DriverObjectAddressT],
-    identifier: DriverFileIdentifier[DriverObjectAddressT],
-) -> DriverObjectAddressT:
-    """
-    Resolve an ordinary driver-file identifier to a checked address.
-
-    The parser owns validation. The helper adds no stat, URI resolution, or reverse lookup by
-    digest.
-
-    Example:
-        >>> address = _driver_file_address(driver, stored)  # doctest: +SKIP
-
-
-    :param address_api: Driver address parser responsible for scope and canonical form.
-    :param identifier: Typed address, persisted relative string, or DriverObjectInfo contributing only its address.
-    :return: Parsed address; a DriverObjectInfo contributes only object_address, not a pinned version.
-    """
-
-    if isinstance(identifier, DriverObjectInfo):
-        return address_api.parse_object_address(identifier.object_address)
-    return address_api.parse_object_address(identifier)
-
-
-def _driver_object_address(
-    address_api: StorageDriverObjectAddressAPI[DriverObjectAddressT],
-    reader: ReadableStorageDriverAPI[DriverObjectAddressT],
-    object_address: DriverObjectAddressInput[DriverObjectAddressT] | None,
-    *,
-    name: str | None,
-    expected_size: int | None,
-    expected_digest: Digest | None,
-) -> DriverObjectAddressT:
-    """
-    Parse an ordinary address or ask an advertised allocator for one.
-
-    An explicit address bypasses capability inspection and ignores allocation hints. Otherwise call
-    the advertised allocator and require its result to round-trip canonically. No byte publication
-    or rollback of allocator effects occurs here.
-
-    Example:
-        >>> address = _driver_object_address(  # doctest: +SKIP
-        ...     driver, driver, "incoming/book.epub", name=None,
-        ...     expected_size=4, expected_digest=None,
-        ... )
-
-
-    :param address_api: Parser/canonical checker for the same configured driver.
-    :param reader: Driver whose capability and allocator protocol corroborate allocation support.
-    :param object_address: Explicit typed/persisted target, or None to request advertised backend allocation.
-    :param name: Optional name hint used only when allocating.
-    :param expected_size: Optional expected logical byte length to check before publication.
-    :param expected_digest: Optional expected content digest to check before publication.
-    :return: Parsed explicit address or canonical-checked allocator result; absent support raises StorageUnsupportedOperation.
-    """
-
-    if object_address is not None:
-        return address_api.parse_object_address(object_address)
-    if not reader.capabilities.object_address_allocation or not isinstance(
-        reader, ObjectAddressAllocatorStorageDriverAPI
-    ):
-        raise StorageUnsupportedOperation(
-            f"{type(reader).__name__} does not allocate object addresses; "
-            + "supply object_address explicitly."
-        )
-    allocator = cast(
-        ObjectAddressAllocatorStorageDriverAPI[DriverObjectAddressT],
-        reader,
-    )
-    return address_api.require_canonical_object_address(
-        allocator.allocate_object_address(
-            expected_size=expected_size,
-            expected_digest=expected_digest,
-            name_hint=name,
-        )
-    )
-
-
-def _write_mode(mode: WriteMode | str) -> WriteMode:
-    """
-    Normalize a write mode enum or its string value.
-
-    Example:
-        >>> _write_mode("create_only") is WriteMode.CREATE_ONLY
-        True
-
-
-    :param mode: WriteMode instance or exact enum value string.
-    :return: Existing enum unchanged or WriteMode conversion result; invalid values propagate ValueError/TypeError.
-    """
-
-    return mode if isinstance(mode, WriteMode) else WriteMode(mode)
-
-
-def _write_mode_argument(
-    write_mode: WriteMode | str | None,
-    mode: WriteMode | str | None,
-) -> WriteMode:
-    """
-    Select the clear write-mode name while retaining the former alias.
-
-    Even equal values supplied under both names are rejected. Strings are not stripped or
-    case-normalized.
-
-    Example:
-        >>> _write_mode_argument("replace", None) is WriteMode.REPLACE
-        True
-
-
-    :param write_mode: Preferred collision mode enum/string; None uses mode or CREATE_ONLY.
-    :param mode: Compatibility collision-mode alias; supplying both mode names raises TypeError.
-    :return: Selected normalized WriteMode, defaulting to CREATE_ONLY; dual non-None inputs raise TypeError.
-    """
-
-    if write_mode is not None and mode is not None:
-        raise TypeError("use write_mode or mode, not both.")
-    selected = write_mode if write_mode is not None else mode
-    return WriteMode.CREATE_ONLY if selected is None else _write_mode(selected)
+        ...
 
 
 __all__ = [
     "DriverFileIdentifier",
     "DriverNativeMetadata",
-    "StorageDriverConvenienceBase",
+    "StorageDriverConvenienceAPI",
     "StorageDriverConvenienceAPI",
     "StorageDriverSource",
 ]

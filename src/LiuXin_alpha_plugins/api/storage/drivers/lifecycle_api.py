@@ -76,6 +76,7 @@ class StorageDriverLifecycleAPI(abc.ABC):
         ...
 
     @property
+    @abc.abstractmethod
     def available(self) -> bool:
         """
         Return current availability without suppressing failures.
@@ -88,9 +89,10 @@ class StorageDriverLifecycleAPI(abc.ABC):
 
         :return: available from a direct status() call; any status failure propagates.
         """
-        return self.status().available
+        ...
 
     @property
+    @abc.abstractmethod
     def writable(self) -> bool:
         """
         Return whether the driver's current state permits writes.
@@ -103,8 +105,9 @@ class StorageDriverLifecycleAPI(abc.ABC):
 
         :return: writable from a direct status() call, without an additional capability or availability check.
         """
-        return self.status().writable
+        ...
 
+    @abc.abstractmethod
     def close(self) -> None:
         """
         Release backend resources; repeated closure should be safe.
@@ -120,7 +123,7 @@ class StorageDriverLifecycleAPI(abc.ABC):
 
         :return: None; this base implementation performs no cleanup.
         """
-        return None
+        ...
 
 
 __all__ = ["StorageDriverLifecycleAPI"]

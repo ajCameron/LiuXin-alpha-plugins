@@ -28,7 +28,6 @@ from LiuXin_alpha_plugins.api.storage.drivers.convenience_api import (
     DriverFileIdentifier,
     DriverNativeMetadata,
     StorageDriverConvenienceAPI,
-    StorageDriverConvenienceBase,
     StorageDriverSource,
 )
 from LiuXin_alpha_plugins.api.storage.drivers.lifecycle_api import (
@@ -50,8 +49,6 @@ from LiuXin_alpha_plugins.api.storage.drivers.models import (
 )
 from LiuXin_alpha_plugins.api.storage.drivers.object_address_api import (
     StorageDriverObjectAddressAPI,
-    StorageDriverObjectAddressBase,
-    StorageDriverObjectAddressContract,
 )
 from LiuXin_alpha_plugins.api.storage.drivers.optional_api import (
     DeletableStorageDriverAPI,
@@ -70,7 +67,7 @@ from LiuXin_alpha_plugins.api.storage.drivers.readable_api import (
 
 class StorageDriverAPI(
     StorageDriverConvenienceAPI[DriverObjectAddressT],
-    StorageDriverObjectAddressBase[DriverObjectAddressT],
+    StorageDriverObjectAddressAPI[DriverObjectAddressT],
     StorageDriverLifecycleAPI,
     ReadableStorageDriverAPI[DriverObjectAddressT],
     Generic[DriverObjectAddressT],
@@ -92,6 +89,7 @@ class StorageDriverAPI(
         >>> payload = driver.read_file("incoming/book.epub")  # doctest: +SKIP
     """
 
+    @abc.abstractmethod
     def __enter__(self) -> StorageDriverAPI[DriverObjectAddressT]:
         """
         Idempotently start the driver and return it for the managed lifetime.
@@ -105,9 +103,9 @@ class StorageDriverAPI(
 
         :return: This driver after startup returns; startup errors propagate.
         """
-        _ = self.startup()
-        return self
+        ...
 
+    @abc.abstractmethod
     def __exit__(
         self,
         exc_type: type[BaseException] | None,
@@ -128,7 +126,7 @@ class StorageDriverAPI(
         :param traceback: Body traceback, or None; ignored.
         :return: None after close, so body exceptions are not suppressed.
         """
-        self.close()
+        ...
 
 
 __all__ = [
@@ -158,12 +156,9 @@ __all__ = [
     "ScopedDriverObjectAddressChecker",
     "StorageDriverAPI",
     "StorageDriverCharacteristicsAPI",
-    "StorageDriverConvenienceBase",
     "StorageDriverConvenienceAPI",
     "StorageDriverSource",
     "StorageDriverLifecycleAPI",
     "StorageDriverObjectAddressAPI",
-    "StorageDriverObjectAddressBase",
-    "StorageDriverObjectAddressContract",
     "WritableStorageDriverAPI",
 ]
