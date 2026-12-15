@@ -1,7 +1,18 @@
-name: Release SDK to TestPyPI and PyPI
+name: Release SDK
 
+# TestPyPI is the default target. Production PyPI runs only when a maintainer
+# dispatches with target=pypi, and then only after the same artifacts have
+# passed on TestPyPI and the pypi environment has been approved.
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Furthest index to publish to
+        type: choice
+        options:
+          - testpypi
+          - pypi
+        default: testpypi
 
 permissions:
   contents: read
@@ -21,7 +32,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
-      - run: python scripts/release_checks.py guard
+      - run: python scripts/release_checks.py guard --target "$RELEASE_TARGET"
+        env:
+          RELEASE_TARGET: ${{ inputs.target }}
 
   validate:
     needs: identity
@@ -77,6 +90,7 @@ jobs:
 
   pypi:
     needs: verify-testpypi
+    if: inputs.target == 'pypi'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -106,6 +120,7 @@ jobs:
 
   verify-pypi:
     needs: pypi
+    if: inputs.target == 'pypi'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -124,6 +139,7 @@ jobs:
 
   github-release:
     needs: verify-pypi
+    if: inputs.target == 'pypi'
     runs-on: ubuntu-latest
     permissions:
       contents: write

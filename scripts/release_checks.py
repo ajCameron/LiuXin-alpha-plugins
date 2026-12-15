@@ -193,24 +193,38 @@ def verify_artifacts(directory: Path, version: str) -> dict[str, str]:
     return {path.name: digest(path.read_bytes()) for path in (wheel, sdist)}
 
 
-def check_release_identity(ref: str, event: str, repository: str, version: str) -> None:
+FINAL_VERSION = r"\d+\.\d+\.\d+"
+REHEARSAL_VERSION = FINAL_VERSION + r"(?:(?:a|b|rc)\d+)?"
+
+
+def check_release_identity(
+    ref: str, event: str, repository: str, version: str, target: str = "pypi"
+) -> None:
     require(event == "workflow_dispatch", "Releases require manual dispatch")
     require(repository == REPOSITORY, "Publishing is restricted to the SDK repository")
-    require(
-        re.fullmatch(r"\d+\.\d+\.\d+", version) is not None,
-        "Expected a final distribution version",
-    )
+    require(target in INDEXES, f"Unknown release target: {target}")
+    if target == "pypi":
+        require(
+            re.fullmatch(FINAL_VERSION, version) is not None,
+            "Expected a final distribution version",
+        )
+    else:
+        require(
+            re.fullmatch(REHEARSAL_VERSION, version) is not None,
+            "Expected a final or a, b or rc pre-release version",
+        )
     require(
         ref == f"refs/tags/v{version}", "Dispatch the tag matching the package version"
     )
 
 
-def guard_release(version: str) -> None:
+def guard_release(version: str, target: str = "pypi") -> None:
     check_release_identity(
         os.environ.get("GITHUB_REF", ""),
         os.environ.get("GITHUB_EVENT_NAME", ""),
         os.environ.get("GITHUB_REPOSITORY", ""),
         version,
+        target,
     )
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     tag = subprocess.check_output(
@@ -223,7 +237,7 @@ def guard_release(version: str) -> None:
     subprocess.run(
         ["git", "merge-base", "--is-ancestor", head, "origin/main"], check=True
     )
-    print(f"Release identity verified: v{version} at {head}")
+    print(f"Release identity verified: v{version} at {head} for {target}")
 
 
 def read_url(url: str) -> bytes:
@@ -276,7 +290,8 @@ def verify_index(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("guard")
+    guard = commands.add_parser("guard")
+    guard.add_argument("--target", choices=INDEXES, default="pypi")
     artifacts = commands.add_parser("artifacts")
     artifacts.add_argument("--dist", type=Path, required=True)
     artifacts.add_argument("--evidence", type=Path)
@@ -305,7 +320,7 @@ def main() -> None:
         return
     version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
     if args.command == "guard":
-        guard_release(version)
+        guard_release(version, args.target)
         return
     hashes = verify_artifacts(args.dist, version)
     if args.evidence:
