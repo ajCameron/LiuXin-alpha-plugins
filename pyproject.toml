@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "liuxin-alpha-plugins"
-version = "0.2.0"
+version = "0.2.0a1"
 description = "Pre-alpha LiuXin plugin authoring contracts and reusable Provider helpers"
 readme = "README.md"
 license = "GPL-3.0-only"

@@ -9,7 +9,8 @@
 
 ## Current publication status
 
-The current checkout is `0.2.0`, unreleased, with imports under `LiuXin_alpha_plugins`.
+The current checkout is `0.2.0a1`, a TestPyPI rehearsal of `0.2.0`, with imports under
+`LiuXin_alpha_plugins`.
 Version `0.1.0`, using `liuxin_alpha_plugins`, is published and verified on
 [TestPyPI](https://test.pypi.org/project/liuxin-alpha-plugins/0.1.0/). Its artifacts
 and tag are unchanged; the rename has not been published to either index.
