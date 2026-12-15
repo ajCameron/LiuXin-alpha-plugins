@@ -184,6 +184,48 @@ def test_release_identity_accepts_matching_manual_tag():
     )
 
 
+@pytest.mark.parametrize("version", ["0.2.0a1", "0.2.0b2", "0.2.0rc1"])
+def test_pre_releases_may_rehearse_on_testpypi_only(version):
+    checks.check_release_identity(
+        f"refs/tags/v{version}",
+        "workflow_dispatch",
+        checks.REPOSITORY,
+        version,
+        "testpypi",
+    )
+    with pytest.raises(ValueError, match="final distribution version"):
+        checks.check_release_identity(
+            f"refs/tags/v{version}",
+            "workflow_dispatch",
+            checks.REPOSITORY,
+            version,
+            "pypi",
+        )
+
+
+@pytest.mark.parametrize("version", ["0.2.0.dev1", "0.2.0.post1", "0.2"])
+def test_testpypi_refuses_other_version_forms(version):
+    with pytest.raises(ValueError, match="pre-release version"):
+        checks.check_release_identity(
+            f"refs/tags/v{version}",
+            "workflow_dispatch",
+            checks.REPOSITORY,
+            version,
+            "testpypi",
+        )
+
+
+def test_testpypi_still_requires_the_matching_tag():
+    with pytest.raises(ValueError, match="tag matching"):
+        checks.check_release_identity(
+            "refs/tags/v0.2.0a2",
+            "workflow_dispatch",
+            checks.REPOSITORY,
+            "0.2.0a1",
+            "testpypi",
+        )
+
+
 def test_guard_requires_tag_commit_and_main_ancestry(monkeypatch):
     for name, value in {
         "GITHUB_REF": "refs/tags/v0.1.0",

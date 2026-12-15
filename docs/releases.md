@@ -24,6 +24,11 @@ while publication is deferred.** A new explicit maintainer decision is required
 before using the production setup, publication and recovery steps below. The
 existing tag and TestPyPI artifacts remain the record of the tested release.
 
+Until then, releases go to TestPyPI only. `release.yml` takes a `target` input
+that defaults to `testpypi`: such a run validates, publishes to TestPyPI and
+verifies the downloads, and then stops. The PyPI, production verification and
+GitHub release jobs run only when a maintainer dispatches with `target=pypi`.
+
 ## Release contract
 
 The next distribution version is `0.2.0`, with the PyPI classifier
@@ -34,7 +39,11 @@ public changes require `0.3.0` and migration notes. Keep Python >=3.14, no runti
 dependencies, and the application's `>=0.2.0,<0.3` constraint.
 
 The manually dispatched `release.yml` workflow accepts only `v<VERSION>` tags
-whose commit is on `main` and whose version matches `pyproject.toml`. Ordinary
+whose commit is on `main` and whose version matches `pyproject.toml`. A
+`target=pypi` run needs a final version such as `0.2.0`. A TestPyPI rehearsal
+(the default) also accepts `a`, `b` and `rc` pre-releases such as `0.2.0a1`.
+Index filenames can never be reused, so rehearse with pre-releases and keep each
+final version for the build that goes to production. Ordinary
 pushes, pull requests and SDK-check dispatches cannot publish. A GitHub release
 is marked pre-release to make the development status visible there; the Python
 distribution uses the version declared in `pyproject.toml`.
@@ -96,11 +105,18 @@ migration. Preserve the application data submodule and unrelated stashes.
 ## Publish
 
 1. Merge the reviewed candidate into `main`; confirm SDK checks pass.
-2. Create and push the matching annotated tag, for example `v0.2.0`. Do not move a
-   release tag. Dispatch `release.yml` **on that tag**:
+2. Create and push the matching annotated tag, for example `v0.2.0a1` for a
+   rehearsal or `v0.2.0` for production. Do not move a release tag. Dispatch
+   `release.yml` **on that tag**. A rehearsal publishes to TestPyPI only:
 
    ```sh
-   gh workflow run release.yml --repo ajCameron/LiuXin-alpha-plugins --ref v0.2.0
+   gh workflow run release.yml --repo ajCameron/LiuXin-alpha-plugins --ref v0.2.0a1
+   ```
+
+   Production needs a final version and the explicit target:
+
+   ```sh
+   gh workflow run release.yml --repo ajCameron/LiuXin-alpha-plugins --ref v0.2.0 -f target=pypi
    ```
 
 3. The workflow repeats validation and retains `sdk-distributions` for 90 days.
@@ -110,7 +126,8 @@ migration. Preserve the application data submodule and unrelated stashes.
 4. TestPyPI publication is followed by downloads from TestPyPI's own API and
    file host, hash comparisons, clean installation and the full SDK tests.
    Inspect the rendered TestPyPI page and confirm the prominent warning and
-   working documentation links before approving the production environment.
+   working documentation links. A rehearsal ends here; on a `target=pypi` run,
+   do this before approving the production environment.
 5. The designated maintainer approves `pypi` in GitHub. Production uses the same
    tested artifacts and repeats the index download/install checks. The workflow
    then creates a visibly pre-alpha GitHub release with the distributions and
