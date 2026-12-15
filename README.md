@@ -14,7 +14,7 @@ application is not needed to import or test the SDK.
 
 ## Installation
 
-The current checkout is **0.2.0a1**, the TestPyPI rehearsal of 0.2.0, with the import name
+The current checkout is **0.2.0, unreleased**, with the import name
 `LiuXin_alpha_plugins`. Production PyPI publication remains deferred. Install
 from this checkout using Python 3.14 or newer:
 
