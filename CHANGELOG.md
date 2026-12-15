@@ -9,8 +9,6 @@
 
 ## 0.2.0 — unreleased
 
-Rehearsed on TestPyPI as `0.2.0a1`; the changes below are cumulative.
-
 ### Pure `api`, default implementations in domain modules
 
 - `api` holds contracts only: protocols, abstract classes, values, enums and
