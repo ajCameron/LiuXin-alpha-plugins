@@ -65,6 +65,7 @@ def test_packaged_inventory_resolves_every_contract():
         "interface-actions",
         "editor-tools",
         "database-output",
+        "database-providers",
         "conversion-profiles",
         "library-operations",
     }

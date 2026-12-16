@@ -208,3 +208,7 @@ See the [capability tier guide](plugin-tiers.md).
 - [Library operations](contracts/library.md#library-operations): `not-integrated`; `library`.
 
 - [Database output](contracts/database_output.md#database-output): `not-integrated`; `database.output`.
+
+## Complete database replacement
+
+[Database providers](contracts/database_providers.md#database-providers) replace the whole facade while retaining independent driver selection. The builtin Python provider remains the default.

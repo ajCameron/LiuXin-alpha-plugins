@@ -311,7 +311,19 @@ def database_output(root: Path) -> None:
     tier_database_output.database_output_demo(root)
 
 
+def database_providers(root: Path) -> None:
+    """Describe a lazy native factory without importing the host or extension."""
+    from LiuXin_alpha_plugins.api.database.providers import DatabaseProviderRegistration
+
+    registration = DatabaseProviderRegistration(
+        "rust", "my_rust_bridge", "open_database"
+    )
+    assert registration.canonical_name == "rust"
+    assert registration.factory_attr == "open_database"
+
+
 EXAMPLES: dict[str, Callable[[Path], None]] = {
+    "database-providers": database_providers,
     "database-output": database_output,
     "library-operations": library_operations,
     "invocation-services": invocation_services,

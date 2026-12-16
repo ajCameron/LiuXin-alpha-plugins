@@ -9,6 +9,8 @@
 
 ## 0.2.0 — unreleased
 
+- Added experimental complete Database facade and provider factory contracts, including optional public maintenance hooks.
+
 ### Remaining native authoring extraction
 
 - Move native lifecycle, file hooks, conversion/profile, source, archive/UI and

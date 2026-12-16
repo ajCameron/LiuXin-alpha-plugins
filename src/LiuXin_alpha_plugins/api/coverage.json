@@ -413,6 +413,32 @@
       "guide": "docs/contracts/database_output.md#database-output",
       "example": "liuxin_api_example.contract_walkthrough:database_output",
       "integration_requirements": "Implement host snapshot admission, staged publication and SQLite restore tests against real database drivers."
+    },
+    {
+      "id": "database-providers",
+      "host_status": "active",
+      "sdk_status": "experimental",
+      "contracts": [
+        "LiuXin_alpha_plugins.api.database.facade.database_api.DatabaseAPI",
+        "LiuXin_alpha_plugins.api.database.facade.mixins.common.DatabaseRatingMixinAPI",
+        "LiuXin_alpha_plugins.api.database.facade.mixins.common.DatabaseNullRowsMixinAPI",
+        "LiuXin_alpha_plugins.api.database.facade.mixins.dirty_records_mixin_api.DatabaseDirtiedRecordsMixinAPI",
+        "LiuXin_alpha_plugins.api.database.facade.mixins.interlink_mixin_api.DatabaseInterlinkRowsMixinAPI",
+        "LiuXin_alpha_plugins.api.database.facade.mixins.intralink_mixin_api.DatabaseIntralinkRowsMixinAPI",
+        "LiuXin_alpha_plugins.api.database.facade.mixins.linked_rows_mixin_api.DatabaseLinkedRowsMixinAPI",
+        "LiuXin_alpha_plugins.api.database.facade.mixins.metadata_mixin_api.DatabaseMetadataMixinAPI",
+        "LiuXin_alpha_plugins.api.database.facade.mixins.search_mixin_api.DatabaseSearchMixinAPI",
+        "LiuXin_alpha_plugins.api.database.facade.mixins.tree_mixin_api.DatabaseTreeMixinAPI",
+        "LiuXin_alpha_plugins.api.database.facade.mixins.triggers_mixin_api.DatabaseTriggerHelpersAPI",
+        "LiuXin_alpha_plugins.api.database.providers.DatabaseProviderRegistration",
+        "LiuXin_alpha_plugins.api.database.providers.DatabaseFactoryAPI",
+        "LiuXin_alpha_plugins.api.database.providers.DatabaseRuntimeAPI",
+        "LiuXin_alpha_plugins.api.database.providers.DatabaseMaintenanceRuntimeAPI"
+      ],
+      "source": "src/LiuXin_alpha/databases/providers.py",
+      "guide": "docs/contracts/database_providers.md#database-providers",
+      "example": "liuxin_api_example.contract_walkthrough:database_providers",
+      "integration_requirements": "Validate whole-facade semantics and native object/value compatibility; entry points must be installed in every worker environment."
     }
   ],
   "bindings": [
@@ -883,6 +909,94 @@
         "plugin_okay": "Mapping lookup only; allowlist, loading, probes and diagnostics stay host-owned."
       },
       "contract": "utilities.UtilityResolver"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/database_api.py",
+      "class": "DatabaseAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.database_api.DatabaseAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.database_api.DatabaseAPI"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/mixins/__init__.py",
+      "class": "DatabaseRatingMixinAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.mixins.common.DatabaseRatingMixinAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.mixins.common.DatabaseRatingMixinAPI"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/mixins/__init__.py",
+      "class": "DatabaseNullRowsMixinAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.mixins.common.DatabaseNullRowsMixinAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.mixins.common.DatabaseNullRowsMixinAPI"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/mixins/dirty_records_mixin_api.py",
+      "class": "DatabaseDirtiedRecordsMixinAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.mixins.dirty_records_mixin_api.DatabaseDirtiedRecordsMixinAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.mixins.dirty_records_mixin_api.DatabaseDirtiedRecordsMixinAPI"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/mixins/interlink_mixin_api.py",
+      "class": "DatabaseInterlinkRowsMixinAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.mixins.interlink_mixin_api.DatabaseInterlinkRowsMixinAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.mixins.interlink_mixin_api.DatabaseInterlinkRowsMixinAPI"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/mixins/intralink_mixin_api.py",
+      "class": "DatabaseIntralinkRowsMixinAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.mixins.intralink_mixin_api.DatabaseIntralinkRowsMixinAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.mixins.intralink_mixin_api.DatabaseIntralinkRowsMixinAPI"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/mixins/linked_rows_mixin_api.py",
+      "class": "DatabaseLinkedRowsMixinAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.mixins.linked_rows_mixin_api.DatabaseLinkedRowsMixinAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.mixins.linked_rows_mixin_api.DatabaseLinkedRowsMixinAPI"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/mixins/metadata_mixin_api.py",
+      "class": "DatabaseMetadataMixinAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.mixins.metadata_mixin_api.DatabaseMetadataMixinAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.mixins.metadata_mixin_api.DatabaseMetadataMixinAPI"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/mixins/search_mixin_api.py",
+      "class": "DatabaseSearchMixinAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.mixins.search_mixin_api.DatabaseSearchMixinAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.mixins.search_mixin_api.DatabaseSearchMixinAPI"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/mixins/tree_mixin_api.py",
+      "class": "DatabaseTreeMixinAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.mixins.tree_mixin_api.DatabaseTreeMixinAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.mixins.tree_mixin_api.DatabaseTreeMixinAPI"
+    },
+    {
+      "source": "src/LiuXin_alpha/databases/api/database_api/mixins/triggers_mixin_api.py",
+      "class": "DatabaseTriggerHelpersAPI",
+      "attributes": [],
+      "omitted_methods": {},
+      "contract": "database.facade.mixins.triggers_mixin_api.DatabaseTriggerHelpersAPI",
+      "implementation": "LiuXin_alpha_plugins.api.database.facade.mixins.triggers_mixin_api.DatabaseTriggerHelpersAPI"
     }
   ],
   "previous_modules": {
