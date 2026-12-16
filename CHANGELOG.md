@@ -41,6 +41,15 @@
   docstring examples now run in the tests. See the
   [migration guide](docs/api-migration.md#pure-api-and-domain-modules-14-december-2026).
 
+### TestPyPI-only releases by default
+
+- `release.yml` takes a `target` input that defaults to `testpypi`. Such a run
+  validates, publishes to TestPyPI and verifies, then stops; PyPI and the
+  GitHub release need `target=pypi`.
+- TestPyPI rehearsals accept `a`, `b` and `rc` pre-release versions
+  (`0.2.0a1`). Production still requires a final version. See
+  [releases](docs/releases.md).
+
 ### Absolute imports
 
 - All 102 relative imports in the SDK and the bundled examples are now absolute.
