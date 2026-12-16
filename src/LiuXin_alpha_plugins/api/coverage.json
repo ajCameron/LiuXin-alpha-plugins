@@ -421,35 +421,40 @@
       "class": "StorageCacheAPI",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "caches.StorageCache"
+      "contract": "caches.StorageCache",
+      "implementation": "LiuXin_alpha_plugins.caches.storage_cache_api.StorageCacheBase"
     },
     {
       "source": "src/LiuXin_alpha/caches/api/storage_cache_api/storage_tables_api/base_table_api.py",
       "class": "StorageCacheBaseTableAPI",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "caches.CacheTable"
+      "contract": "caches.CacheTable",
+      "implementation": "LiuXin_alpha_plugins.caches.storage_tables_api.base_table_api.StorageCacheBaseTableBase"
     },
     {
       "source": "src/LiuXin_alpha/caches/api/storage_cache_api/storage_tables_api/single_table_api.py",
       "class": "StorageCacheSingleTableAPI",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "caches.MainTable"
+      "contract": "caches.MainTable",
+      "implementation": "LiuXin_alpha_plugins.caches.storage_tables_api.single_table_api.StorageCacheSingleTableBase"
     },
     {
       "source": "src/LiuXin_alpha/caches/api/storage_cache_api/storage_fields_api/base_field_api.py",
       "class": "FieldBasicInterfaceAPI",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "caches.CacheField"
+      "contract": "caches.CacheField",
+      "implementation": "LiuXin_alpha_plugins.caches.storage_fields_api.base_field_api.FieldBasicInterfaceBase"
     },
     {
       "source": "src/LiuXin_alpha/caches/api/storage_cache_api/storage_tables_api/link_tables_api/link_table_base_api.py",
       "class": "StorageCacheLinkTableBaseAPI",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "caches.LinkTable"
+      "contract": "caches.LinkTable",
+      "implementation": "LiuXin_alpha_plugins.caches.storage_tables_api.link_tables_api.link_table_base_api.StorageCacheLinkTableBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/base.py",
@@ -469,7 +474,8 @@
         "save_settings": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports.",
         "temporary_file": "Runtime helpers, GUI configuration, ZIP resources and operation execution remain host-owned or separate optional ports."
       },
-      "contract": "application.ApplicationPlugin"
+      "contract": "application.ApplicationPlugin",
+      "implementation": "LiuXin_alpha_plugins.application.PluginBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/base.py",
@@ -491,7 +497,8 @@
         "shutdown": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned.",
         "temporary_file": "Only borrowed resource/operation ports; lifecycle and installation remain host-owned."
       },
-      "contract": "application.PluginResources"
+      "contract": "application.PluginResources",
+      "implementation": "LiuXin_alpha_plugins.application.PluginBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/base.py",
@@ -513,42 +520,96 @@
         "shutdown": "Only configuration author callbacks; user interaction and persistence stay host-owned.",
         "temporary_file": "Only configuration author callbacks; user interaction and persistence stay host-owned."
       },
-      "contract": "application.PluginSettings"
+      "contract": "application.PluginSettings",
+      "implementation": "LiuXin_alpha_plugins.application.PluginBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/file_types.py",
       "class": "FileTypePlugin",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "file_hooks.FileTypePlugin"
+      "contract": "file_hooks.FileTypePlugin",
+      "implementation": "LiuXin_alpha_plugins.file_hooks.FileTypePluginBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/file_types.py",
       "class": "_MetadataReaderPlugin",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "file_hooks.MetadataReader"
+      "contract": "file_hooks.MetadataReader",
+      "implementation": "LiuXin_alpha_plugins.file_hooks.MetadataReaderMixinBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/file_types.py",
       "class": "MetadataWriterPlugin",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "file_hooks.MetadataWriter"
+      "contract": "file_hooks.MetadataWriter",
+      "implementation": "LiuXin_alpha_plugins.file_hooks.MetadataWriterPluginBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/contracts.py",
       "class": "LXMetadataReaderPlugin",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "file_hooks.LXMetadataReader"
+      "contract": "file_hooks.LXMetadataReader",
+      "implementation": "LiuXin_alpha_plugins.native_families.LXMetadataReaderPluginBase",
+      "compatible_extensions": {
+        "get_metadata": {
+          "parameters": [
+            [
+              "self",
+              "positional",
+              true
+            ],
+            [
+              "stream",
+              "positional",
+              true
+            ],
+            [
+              "ftype",
+              "positional",
+              false
+            ],
+            [
+              "file_type",
+              "keyword-only",
+              false
+            ]
+          ],
+          "decorators": [],
+          "reason": "Retain positional and file_type keyword calls while accepting the parent reader ftype keyword. Both spellings are optional aliases on the no-op default.",
+          "contract_shape": [
+            [
+              [
+                "self",
+                "positional",
+                true
+              ],
+              [
+                "stream",
+                "positional",
+                true
+              ],
+              [
+                "file_type",
+                "positional",
+                true
+              ]
+            ],
+            []
+          ]
+        }
+      }
     },
     {
       "source": "src/LiuXin_alpha/plugins/contracts.py",
       "class": "MDInputTransform",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "file_hooks.MetadataTransform"
+      "contract": "file_hooks.MetadataTransform",
+      "implementation": "LiuXin_alpha_plugins.native_families.MetadataTransformBase"
     },
     {
       "source": "src/LiuXin_alpha/metadata/web_sources/base.py",
@@ -581,14 +642,74 @@
         "test_fields": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned.",
         "user_agent": "Browser, preferences, caches, tokenization and downloader implementations remain host-owned."
       },
-      "contract": "metadata_sources.MetadataSource"
+      "contract": "metadata_sources.MetadataSource",
+      "implementation": "LiuXin_alpha_plugins.metadata_sources.SourceBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/contracts.py",
       "class": "Archive",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "archives.Archive"
+      "contract": "archives.Archive",
+      "implementation": "LiuXin_alpha_plugins.native_families.ArchiveBase",
+      "compatible_extensions": {
+        "__exit__": {
+          "parameters": [
+            [
+              "self",
+              "positional",
+              true
+            ],
+            [
+              "exc_type",
+              "positional",
+              false
+            ],
+            [
+              "exc_val",
+              "positional",
+              false
+            ],
+            [
+              "exc_tb",
+              "positional",
+              false
+            ],
+            [
+              "args",
+              "vararg",
+              false
+            ]
+          ],
+          "decorators": [],
+          "reason": "Preserve all three named exception arguments and accept the common native base variadic exit call; extra arguments do not alter close semantics.",
+          "contract_shape": [
+            [
+              [
+                "self",
+                "positional",
+                true
+              ],
+              [
+                "exc_type",
+                "positional",
+                true
+              ],
+              [
+                "exc_val",
+                "positional",
+                true
+              ],
+              [
+                "exc_tb",
+                "positional",
+                true
+              ]
+            ],
+            []
+          ]
+        }
+      }
     },
     {
       "source": "src/LiuXin_alpha/file_formats/conversion/plugin.py",
@@ -598,7 +719,8 @@
         "__call__": "GUI configuration is a separate port; __call__ owns workspace execution in the host.",
         "gui_configuration_widget": "GUI configuration is a separate port; __call__ owns workspace execution in the host."
       },
-      "contract": "conversion.InputConversion"
+      "contract": "conversion.InputConversion",
+      "implementation": "LiuXin_alpha_plugins.conversion.InputFormatPluginBase"
     },
     {
       "source": "src/LiuXin_alpha/file_formats/conversion/plugin.py",
@@ -608,7 +730,8 @@
         "description": "GUI configuration is a separate port.",
         "gui_configuration_widget": "GUI configuration is a separate port."
       },
-      "contract": "conversion.OutputConversion"
+      "contract": "conversion.OutputConversion",
+      "implementation": "LiuXin_alpha_plugins.conversion.OutputFormatPluginBase"
     },
     {
       "source": "src/LiuXin_alpha/file_formats/conversion/plugin.py",
@@ -621,42 +744,48 @@
         "postprocess_book": "Only optional GUI author callback.",
         "specialize": "Only optional GUI author callback."
       },
-      "contract": "conversion.ConversionConfiguration"
+      "contract": "conversion.ConversionConfiguration",
+      "implementation": "LiuXin_alpha_plugins.conversion.InputFormatPluginBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/contracts.py",
       "class": "InterfaceActionBase",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "application_ui.InterfaceAction"
+      "contract": "application_ui.InterfaceAction",
+      "implementation": "LiuXin_alpha_plugins.native_families.InterfaceActionBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/contracts.py",
       "class": "PreferencesPlugin",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "application_ui.PreferencesPage"
+      "contract": "application_ui.PreferencesPage",
+      "implementation": "LiuXin_alpha_plugins.native_families.PreferencesPluginBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/contracts.py",
       "class": "StoreBase",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "application_ui.EbookStore"
+      "contract": "application_ui.EbookStore",
+      "implementation": "LiuXin_alpha_plugins.native_families.EbookStoreBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/contracts.py",
       "class": "ViewerPlugin",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "application_ui.ViewerPlugin"
+      "contract": "application_ui.ViewerPlugin",
+      "implementation": "LiuXin_alpha_plugins.native_families.ViewerPluginBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/contracts.py",
       "class": "LibraryClosedPlugin",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "application_ui.LibraryClosed"
+      "contract": "application_ui.LibraryClosed",
+      "implementation": "LiuXin_alpha_plugins.native_families.LibraryClosedPluginBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/contracts.py",
@@ -667,7 +796,8 @@
         "initialize": "Search/sort/output-field helpers and initialization remain host-owned; exporter implementations are absent.",
         "search_sort_db": "Search/sort/output-field helpers and initialization remain host-owned; exporter implementations are absent."
       },
-      "contract": "catalogues.CatalogueExporter"
+      "contract": "catalogues.CatalogueExporter",
+      "implementation": "LiuXin_alpha_plugins.native_families.CatalogPluginBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/folder_store_driver.py",
@@ -718,7 +848,8 @@
       "class": "CreatorStandardize",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "standardization.CreatorStandardizer"
+      "contract": "standardization.CreatorStandardizer",
+      "implementation": "LiuXin_alpha_plugins.standardization.CreatorStandardizerBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/builtins/standardization.py",
@@ -733,14 +864,16 @@
         "scrub_little_words": "Internal normalization and candidate helpers stay with the builtin implementation.",
         "swap_first_last": "Internal normalization and candidate helpers stay with the builtin implementation."
       },
-      "contract": "standardization.TitleFingerprint"
+      "contract": "standardization.TitleFingerprint",
+      "implementation": "LiuXin_alpha_plugins.standardization.TitleFingerprintBase"
     },
     {
       "source": "src/LiuXin_alpha/plugins/builtins/standardization.py",
       "class": "BaseNameGenerator",
       "attributes": [],
       "omitted_methods": {},
-      "contract": "standardization.NameGenerator"
+      "contract": "standardization.NameGenerator",
+      "implementation": "LiuXin_alpha_plugins.standardization.NameGeneratorBase"
     },
     {
       "source": "src/LiuXin_alpha/utils/plugins/__init__.py",

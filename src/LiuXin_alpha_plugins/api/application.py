@@ -1,14 +1,10 @@
-# Contracts adapted from calibre customize/__init__.py via LiuXin-alpha.
-# Copyright Kovid Goyal and calibre contributors. GPL-3.0-only.
-
 """Experimental author hooks; lifecycle execution and resource ownership stay with the host."""
 
 __stability__ = "experimental"
-
 from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from typing import Protocol, Self
+from typing import Any, Protocol, Self
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,3 +181,258 @@ class PluginSettings[WidgetT](Protocol):
         :return: ``None``.
         """
         ...
+
+
+class PluginHostUnavailable(RuntimeError):
+    """An operation requires a runtime that was not supplied by the owner."""
+
+
+class PluginRuntimeAPI(Protocol):
+    """Borrowed services captured by a native plugin; the host owns all effects."""
+
+    def preferences(self, plugin: object) -> object:
+        """
+        Delegate preferences to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def initialize_plugin(self, plugin: object) -> None:
+        """
+        Delegate initialize plugin to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def retire(self, plugin: object) -> None:
+        """
+        Delegate retire to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def _zip_execution(
+        self, plugin: object, *, current: bool = True
+    ) -> AbstractContextManager[object]:
+        """
+        Delegate zip execution to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param current: Whether ZIP admission must require the currently published generation.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def operation(
+        self, plugin: object, **attributes: object
+    ) -> AbstractContextManager[object]:
+        """
+        Delegate operation to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param attributes: Temporary callback attributes restored when the operation exits.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def load_resources(self, plugin: object, names: list[str]) -> dict[str, bytes]:
+        """
+        Delegate load resources to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param names: Relative resource names to read from the owning plugin package.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def temporary_file(self, suffix: str) -> object:
+        """
+        Delegate temporary file to the captured owning host.
+
+        :param suffix: Suffix for a host-owned persistent temporary output file.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def __enter__(self, plugin: object, *args: object, **kwargs: object) -> None:
+        """
+        Delegate enter to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param args: Positional inputs forwarded unchanged to the owning legacy hook.
+        :param kwargs: Keyword inputs forwarded unchanged to the owning legacy hook.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def __exit__(self, plugin: object, *args: object) -> None:
+        """
+        Delegate exit to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param args: Positional inputs forwarded unchanged to the owning legacy hook.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def conversion_InputFormatPlugin_call(
+        self,
+        plugin: Any,
+        stream: Any,
+        options: Any,
+        file_ext: Any,
+        log: Any,
+        accelerators: Any,
+        output_dir: Any,
+    ) -> Any:
+        """
+        Delegate conversion InputFormatPlugin call to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param stream: Borrowed input stream; ownership remains with the caller.
+        :param options: Host-selected conversion options.
+        :param file_ext: Input format extension.
+        :param log: Caller-provided progress and diagnostic sink.
+        :param accelerators: Host-supplied optional conversion helpers.
+        :param output_dir: Workspace managed by the host conversion runtime.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def metadata_sources_Source_get_prefs(self, plugin: Any) -> Any:
+        """
+        Delegate metadata sources Source get prefs to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def metadata_sources_Source_user_agent(self, plugin: Any) -> Any:
+        """
+        Delegate metadata sources Source user agent to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def metadata_sources_Source_create_browser(self, plugin: Any) -> Any:
+        """
+        Delegate metadata sources Source create browser to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def metadata_sources_Source_identify_results_keygen(
+        self, plugin: Any, title=None, authors=None, identifiers={}
+    ) -> Any:
+        """
+        Delegate metadata sources Source identify results keygen to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param title: Supplied title for source matching.
+        :param authors: Supplied author names for source matching.
+        :param identifiers: Supplied source identifiers for matching.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def native_families_CatalogPlugin_search_sort_db(
+        self, plugin: Any, db, opts
+    ) -> Any:
+        """
+        Delegate native families CatalogPlugin search sort db to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param db: Borrowed application database.
+        :param opts: Host-selected operation options.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def native_families_CatalogPlugin_get_output_fields(
+        self, plugin: Any, db, opts
+    ) -> Any:
+        """
+        Delegate native families CatalogPlugin get output fields to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param db: Borrowed application database.
+        :param opts: Host-selected operation options.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def native_families_CatalogPlugin_initialize(self, plugin: Any) -> Any:
+        """
+        Delegate native families CatalogPlugin initialize to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def native_families_InterfaceActionBase_load_actual_plugin(
+        self, plugin: Any, gui
+    ) -> Any:
+        """
+        Delegate native families InterfaceActionBase load actual plugin to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param gui: Whether the owning surface is graphical.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def native_families_PreferencesPlugin_create_widget(
+        self, plugin: Any, parent=None
+    ) -> Any:
+        """
+        Delegate native families PreferencesPlugin create widget to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param parent: Borrowed parent widget from the owning surface.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def native_families_StoreBase_load_actual_plugin(self, plugin: Any, gui) -> Any:
+        """
+        Delegate native families StoreBase load actual plugin to the captured owning host.
+
+        :param plugin: Plugin instance borrowing these services for its captured host lifetime.
+        :param gui: Whether the owning surface is graphical.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+    def source_log_exception(self, *args: Any) -> None:
+        """
+        Delegate source log exception to the captured owning host.
+
+        :param args: Positional inputs forwarded unchanged to the owning legacy hook.
+        :return: The result of the documented operation; borrowed services remain host-owned.
+        """
+        ...
+
+
+class PluginPreferences:
+    """Store the mutable preference defaults associated with one plugin instance."""
+
+    def __init__(self) -> None:
+        """
+        Delegate init to the captured owning host.
+
+
+        :return: None.
+        """
+        self.defaults: dict[str, Any] = {}

@@ -9,6 +9,15 @@
 
 ## 0.2.0 — unreleased
 
+### Remaining native authoring extraction
+
+- Move native lifecycle, file hooks, conversion/profile, source, archive/UI and
+  standardization bases into domain modules, with explicit borrowed host services.
+- Move the full cache child hierarchy and mutable payloads, callable-job backend
+  records, encryption key-provider protocol and Palm contracts into the SDK.
+- Preserve host adapters and old value import identities; audit aliases and
+  adapter ancestry. See [ownership and migration](docs/native-extraction.md).
+
 ### Pure `api`, default implementations in domain modules
 
 - `api` holds contracts only: protocols, abstract classes, values, enums and

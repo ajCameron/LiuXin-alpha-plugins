@@ -27,3 +27,7 @@ __all__ = [
     "JobProgressUpdate",
     "JobRunContext",
 ]
+
+from LiuXin_alpha_plugins.api.jobs.backends import JobBackend, JobExecution, JobRequest
+
+__all__ += ["JobBackend", "JobExecution", "JobRequest"]

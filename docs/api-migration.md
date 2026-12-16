@@ -105,3 +105,8 @@ older non-`api` paths listed in the [authoring guide](authoring.md) still re-exp
 The provider, preference, extension and CLI contracts that used to live outside
 `api` are now defined there: `providers.api.*`, `providers.plugin`,
 `preferences.models`, `preferences.schema` and `cli` re-export them unchanged.
+
+## Remaining native extraction (15 December 2026)
+
+See [native bases, cache types and host services](native-extraction.md) for the
+complete owner map, construction requirements and preserved legacy call forms.

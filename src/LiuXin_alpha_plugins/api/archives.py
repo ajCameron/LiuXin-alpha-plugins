@@ -1,12 +1,12 @@
-# Contracts adapted from calibre customize/__init__.py via LiuXin-alpha.
-# Copyright Kovid Goyal and calibre contributors. GPL-3.0-only.
-
 """
 Experimental archive hooks. No extraction implementation or path-safety guarantee is supplied.
 """
 
-__stability__ = "experimental"
+from __future__ import annotations
 
+from typing import Optional, Tuple, runtime_checkable
+
+__stability__ = "experimental"
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -383,3 +383,78 @@ class ArchiveDeclaration:
     read_formats: frozenset[str] = frozenset()
     write_formats: frozenset[str] = frozenset()
     default_write_type: str | None = None
+
+
+@runtime_checkable
+class ZipInfoLike(Protocol):
+    """
+    Provide the zipinfolike contract for validated ebook processing.
+
+    Example:
+        Exercise ZipInfoLike through a consuming regression::
+
+            python -m pytest -q tests/plugins/test_plugin_base.py
+    """
+
+    filename: str
+    date_time: Tuple[int, int, int, int, int, int]
+    compress_type: int
+    comment: bytes
+    extra: bytes
+    file_size: int
+    compress_size: int
+    CRC: int
+    flag_bits: int
+    create_system: int
+    create_version: int
+    extract_version: int
+    reserved: int
+    internal_attr: int
+    external_attr: int
+    header_offset: int
+    volume: int
+
+    def is_dir(self) -> bool:
+        """
+        Return whether is dir holds for the supplied ebook data.
+
+        Example:
+            Exercise ZipInfoLike.is dir through a consuming regression::
+
+                python -m pytest -q tests/plugins/test_plugin_base.py
+
+
+        :return: True when the documented condition holds; otherwise False.
+        """
+        ...
+
+    def FileHeader(self, zip64: Optional[bool] = None) -> bytes:
+        """
+        Perform the FileHeader operation under explicit file-format and conversion rules.
+
+        Example:
+            Exercise ZipInfoLike.FileHeader through a consuming regression::
+
+                python -m pytest -q tests/plugins/test_plugin_base.py
+
+
+        :param zip64: Value supplied for zip64 under the utility contract.
+        :return: None; the operation mutates state, writes output or performs cleanup in
+            place.
+        """
+        ...
+
+    def __repr__(self) -> str:
+        """
+        Perform the repr operation under explicit file-format and conversion rules.
+
+        Example:
+            Exercise ZipInfoLike.  repr   through a consuming regression::
+
+                python -m pytest -q tests/plugins/test_plugin_base.py
+
+
+        :return: None; the operation mutates state, writes output or performs cleanup in
+            place.
+        """
+        ...

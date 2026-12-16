@@ -31,7 +31,13 @@ the upstream file:
   src/LiuXin_alpha_plugins/api/metadata_sources.py  calibre ebooks/metadata/sources/base.py
 
 All are experimental calibre-compatibility families (see docs/contracts.md).
-No other module carries a calibre attribution. For where a module's LiuXin-alpha
+The extracted default implementations in application.py, file_hooks.py,
+conversion.py, profiles.py, metadata_sources.py and native_families.py retain
+the same calibre provenance. api/conversion_values.py contains the associated
+legacy option records. The Palm format interfaces in api/formats/palm_formatreader.py
+and palm_formatwriter.py derive from calibre ebooks/pdb/formatreader.py and
+formatwriter.py, Copyright (c) 2009 John Schember <john@nachtimwald.com>, GPL v3.
+The original author notices remain in these modules. For where a module's LiuXin-alpha
 original came from, LiuXin-alpha's licence-provenance record is the reference.
 
 

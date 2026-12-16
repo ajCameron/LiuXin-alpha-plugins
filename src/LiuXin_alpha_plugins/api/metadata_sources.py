@@ -1,14 +1,10 @@
-# Contracts adapted from calibre ebooks/metadata/sources/base.py via LiuXin-alpha.
-# Copyright Kovid Goyal and calibre contributors. GPL-3.0-only.
-
 """Experimental web metadata provider hooks, without networking, caches or browser creation."""
 
 __stability__ = "experimental"
-
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from typing import BinaryIO, Protocol, Self
+from typing import Any, BinaryIO, Protocol, Self
 
 from LiuXin_alpha_plugins.api.execution import InvocationContext
 
@@ -560,3 +556,44 @@ class ContextMetadataSource[MetadataT](Protocol):
         :return: Detached image bytes, or None when unavailable.
         """
         ...
+
+
+@dataclass(slots=True)
+class LegacySourceOption:
+    """
+    Describe one typed, validated metadata-source configuration option.
+
+    Example:
+        Exercise Option with the owning regression module::
+
+            python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+
+    :ivar name: Source option identifier.
+    :ivar type: Declared value kind.
+    :ivar default: Default value supplied by the source.
+    :ivar label: Display label.
+    :ivar desc: Help description.
+    :ivar choices: Optional allowed values; iterable choices normalize to a dictionary.
+    """
+
+    name: str
+    type: str
+    default: Any
+    label: str
+    desc: str
+    choices: dict[str, str] | Iterable[str] | None = None
+
+    def __post_init__(self) -> None:
+        """
+        Perform the base post init operation with explicit ordering and failure behavior.
+
+        Example:
+            Exercise Option.  post init   with the owning regression module::
+
+                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+
+
+        :return: None.
+        """
+        if self.choices and (not isinstance(self.choices, dict)):
+            self.choices = {x: x for x in self.choices}

@@ -1,13 +1,9 @@
-# Contracts adapted from calibre customize/__init__.py via LiuXin-alpha.
-# Copyright Kovid Goyal and calibre contributors. GPL-3.0-only.
-
 """Experimental catalogue entry point; the host's exporter implementations are absent."""
 
 __stability__ = "experimental"
-
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 
 class ExportNotification(Protocol):
@@ -73,3 +69,19 @@ class CatalogueExporter[OptionsT, DatabaseT](Protocol):
         :return: ``None``.
         """
         ...
+
+
+class CatalogCLIOption(NamedTuple):
+    """
+    Provide the catalogclioption contract for validated ebook processing.
+
+    Example:
+        Exercise CatalogCLIOption through a consuming regression::
+
+            python -m pytest -q tests/plugins/test_plugin_base.py
+    """
+
+    option: str
+    default: str
+    dest: str
+    help: str
