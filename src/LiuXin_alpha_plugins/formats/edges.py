@@ -17,6 +17,8 @@ from LiuXin_alpha_plugins.api.formats.edges import (
 from LiuXin_alpha_plugins.formats.base import normalize_format_name
 
 
+# Todo: We need a way to precheck that we have the right tool installed - a external tool startup called once
+
 # Todo: This should be a singleton?
 @dataclass(slots=True)
 class ConversionEdgeRegistry:
@@ -53,6 +55,8 @@ class ConversionEdgeRegistry:
         """
         Perform the extend operation under explicit file-format and conversion rules.
 
+        Add all edges in an iterable to the registry - extending it with them.
+
         Example:
             Exercise ConversionEdgeRegistry.extend through a regression in the LiuXin-alpha repository::
 
@@ -82,9 +86,10 @@ class ConversionEdgeRegistry:
                 python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
 
-        :param source_format: Value supplied for source format under the utility contract.
-        :param target_format: Value supplied for target format under the utility contract.
+        :param source_format: src format - this format will be converted
+        :param target_format: dst format - this format will be converted to.
         :param kind: Value supplied for kind under the utility contract.
+
         :return: The normalized value, metadata record, path, stream result or collection
             described above.
         """
@@ -107,7 +112,7 @@ class ConversionEdgeRegistry:
         self: _typing.Self, source_format: str, target_format: str
     ) -> ConversionEdge | None:
         """
-        Perform the preferred edge operation under explicit file-format and conversion rules.
+        Get the preferred edge for conversion from the source format to the target format.
 
         Example:
             Exercise ConversionEdgeRegistry.preferred edge through a regression in the LiuXin-alpha repository::
