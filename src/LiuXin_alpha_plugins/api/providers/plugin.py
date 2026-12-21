@@ -1,4 +1,6 @@
-"""Passive specifications exported by Provider packages and ZIP adapters."""
+"""
+Define what a package exports to offer a Provider.
+"""
 
 from __future__ import annotations
 
@@ -24,18 +26,25 @@ type ProviderFactory = Callable[
 @dataclass(frozen=True, slots=True)
 class ProviderPlugin:
     """
-    One versioned factory, exported identically by package and ZIP adapters.
+    Say how to create and refresh a Provider.
 
-    ``name`` matches the entry-point name. Construction must be passive; the
-    factory's context owns opening and closing configured source instances.
-    Options are adapter-defined, never copied into discovery descriptions.
-    An optional ``refresh(provider_id, options, destination, check)`` builds an
-    atomic local snapshot and returns its content revision. It calls ``check``
-    between bounded units of work so a worker can cancel before activation.
-    Preference-aware hosts use ``context_factory(id, options, preferences)`` and
-    ``context_refresh(id, options, destination, check, preferences)`` when supplied.
-    These receive an injected client before initialization; old factories retain
-    their explicit options contract. Standalone contexts cannot persist settings.
+    Creating this record must not open files or connections; the factories do that when
+    they are called. Hosts that support plugin preferences call the ``context_...``
+    functions when they are present, and the plain ones otherwise.
+
+
+    :ivar name: Name of the Provider. It must match the name of the entry point.
+    :ivar factory: Function that takes a Provider ID and its options, and returns a
+        context manager. Entering that opens the Provider and leaving it closes it.
+    :ivar api_version: Version of the Provider interface.
+    :ivar refresh: Function that builds a local copy of the source's data, or None if it
+        keeps none. It takes a Provider ID, options, a destination path and a function
+        to call regularly, which raises to cancel the work. It returns the revision of
+        the data.
+    :ivar context_factory: Like ``factory``, with the plugin's preferences as a third
+        argument, or None.
+    :ivar context_refresh: Like ``refresh``, with the plugin's preferences as a last
+        argument, or None.
     """
 
     name: str
@@ -67,6 +76,13 @@ class ProviderPlugin:
     ) = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
+        """
+        Check the name, version and functions.
+
+
+        :return: None.
+        :raises ValueError: If any of them is not valid.
+        """
         _token(self.name, "plugin name")
         for hook in (self.context_factory, self.context_refresh):
             if hook is not None and not callable(hook):

@@ -1,9 +1,5 @@
 """
-Specify insertion of individual rows and homogeneous row batches.
-
-Implementations resolve tables from row keys and own transaction handling. The
-shared SQL writers copy input mappings and commit a batch only on success;
-failures roll back the complete operation.
+Define how a driver inserts rows.
 """
 
 __stability__ = "stable"
@@ -14,17 +10,10 @@ from typing import Any, Iterable, Literal
 
 class DriverAddMixinAPI(abc.ABC):
     """
-    Specify insertion of individual rows and homogeneous row batches.
+    Insert rows given as dictionaries.
 
-    Implementations resolve tables from row keys and own transaction handling. The
-    shared SQL writers copy input mappings and commit a batch only on success;
-    failures roll back the complete operation. Abstract members must be implemented by
-    a backend; their empty bodies return None when called directly.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DriverAddMixinAPI)
-        True
+    The method notes describe how LiuXin's SQL drivers behave; where SQLite and
+    PostgreSQL differ, they say so.
     """
 
     @abc.abstractmethod
@@ -32,38 +21,25 @@ class DriverAddMixinAPI(abc.ABC):
         self, row_dict_list: Iterable[dict[str, Any]]
     ) -> Literal[True] | None:
         """
-        Insert a batch atomically, binding values by named column.
-
-        The shared SQL/SQLite writer requires one table, matching column sets and no
-        non-null explicit IDs. Input dictionaries may have different key orders and are
-        not mutated. Normalization and custom-column NUL handling match single inserts.
-        A failure rolls back the whole batch and closes its owned connection. PostgreSQL
-        also rolls back the full batch while retaining its primary connection.
-
-        Example:
-            A uniqueness violation on the second row leaves neither row inserted.
+        Insert several rows into one table; either all are added or none.
 
 
-        :param row_dict_list: Iterable of row mappings; shared SQL requires homogeneous
-            rows.
-        :return: True for an empty shared-SQL batch; otherwise None. PostgreSQL returns
-            True.
+        :param row_dict_list: The rows as column-to-value dictionaries. They must all
+            have the same columns and must not give an ID. The dictionaries are not
+            changed.
+        :return: No useful value: the drivers return True or None.
         """
 
     @abc.abstractmethod
     def direct_add_simple_row_dict(self, row_dict: dict[str, Any]) -> int:
         """
-        Insert a copied row mapping, deriving configured normalized identity values.
+        Insert one row.
 
-        The shared SQL/SQLite writer sanitizes NUL text in custom-column values, commits
-        only on success and always closes its connection. PostgreSQL retains its primary
-        connection. Backend exceptions propagate through this interface.
-
-        Example:
-            A work_title value of "None" remains ordinary text after insertion.
+        Columns that hold normalized keys are filled in from the values they belong to.
+        The change is committed.
 
 
-        :param row_dict: Column/value mapping, optionally including a table hint; not
-            mutated.
-        :return: The inserted row ID.
+        :param row_dict: Column values, optionally with a ``table`` entry naming the
+            table. It is not changed.
+        :return: ID of the new row.
         """

@@ -1,7 +1,5 @@
 """
-Validate literal credential references shared by settings and source owners.
-
-This helper performs no environment lookup, plugin loading or file access.
+Re-export the check that refuses secrets written out in settings.
 """
 
 __stability__ = "stable"

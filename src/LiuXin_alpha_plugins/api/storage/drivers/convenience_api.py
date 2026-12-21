@@ -47,10 +47,11 @@ DriverFileIdentifier: TypeAlias = (
 
 class StorageDriverConvenienceAPI(Generic[DriverObjectAddressT], abc.ABC):
     """
-    Declare the familiar file operations a complete driver offers over its object API.
+    Offer everyday file operations on top of a driver's objects.
 
-    ``StorageDriverConvenienceAPI`` in ``LiuXin_alpha_plugins.storage`` implements them
-    over the driver's optional protocols.
+    These accept a typed address, its text form or information returned earlier,
+    whichever is at hand. ``StorageDriverConvenienceBase`` in
+    ``LiuXin_alpha_plugins.storage`` implements them.
     """
 
     @abc.abstractmethod

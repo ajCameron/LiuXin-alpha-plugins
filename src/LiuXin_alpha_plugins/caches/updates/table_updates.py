@@ -1,13 +1,5 @@
 """
-Describe legacy main-table and association update requests and result payloads.
-
-These mutable payloads describe intentions/results only. They retain
-supplied containers, add no validation or normalization, and neither execute
-writes nor certify that a database transaction succeeded.
-
-Database identity aliases are imported only during type checking. Postponed
-annotations keep these passive requests importable without loading database
-implementations. Persistence and cache reconciliation belong to their consumers.
+Re-export the table change records from ``api``, with default result classes.
 """
 
 from __future__ import annotations
@@ -58,16 +50,9 @@ class ManyOneInterLinkTableUpdateResultsBase(
     OneManyInterLinkTableUpdateResults,
 ):
     """
-    Reuse the one-to-many result payload shape for a many-to-one operation.
+    Report the results of changing a many-to-one link table.
 
-    This distinct subclass inherits the dataclass constructor and fields
-    without adding fields, converting orientation or validating cardinality.
-    Callers must populate inherited endpoint/property maps consistently with
-    their operation; the class is not an assignment alias.
-
-    Example:
-        Construct this result with the same required endpoint and property
-        arguments as OneManyInterLinkTableUpdateResults.
+    The fields are those of :class:`OneManyInterLinkTableUpdateResults`.
     """
 
 
@@ -79,16 +64,9 @@ class ManyManyInterLinkTableUpdateResultsBase(
     OneManyInterLinkTableUpdateResults,
 ):
     """
-    Reuse the one-to-many result payload shape for a many-to-many operation.
+    Report the results of changing a many-to-many link table.
 
-    This distinct subclass inherits the dataclass constructor and fields
-    without adding fields, converting orientation or validating cardinality.
-    Callers must populate inherited endpoint/property maps consistently with
-    their operation; the class is not an assignment alias.
-
-    Example:
-        Construct this result with the same required endpoint and property
-        arguments as OneManyInterLinkTableUpdateResults.
+    The fields are those of :class:`OneManyInterLinkTableUpdateResults`.
     """
 
 

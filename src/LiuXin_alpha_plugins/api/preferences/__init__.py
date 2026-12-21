@@ -1,7 +1,8 @@
 """
-Preference declarations, values and the client protocols plugins receive.
+Define plugin preferences: their declarations, values and clients.
 
-The concrete clients are in ``LiuXin_alpha_plugins.preferences``.
+The classes that implement the client protocols are in
+``LiuXin_alpha_plugins.preferences``.
 """
 
 __stability__ = "stable"

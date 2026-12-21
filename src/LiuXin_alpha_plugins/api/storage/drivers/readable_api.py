@@ -326,14 +326,16 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         if_version: str | None = None,
     ) -> bytes | None:
         """
-        Materialize bytes or return None only when the object is genuinely absent.
+        Read an object into memory, or return None if it does not exist.
 
-        Unlike ``try_get``, the not-found guard covers both opening and reading/cleanup because the
-        complete operation occurs inside this call. Other validation, permission, version, and
-        integrity failures propagate.
+        Every other problem is raised as usual.
 
 
-        :return: Materialized bytes, or None when read_bytes raises StorageNotFound.
+        :param object_address: Address of the object.
+        :param offset: Position in bytes to start from.
+        :param length: Largest number of bytes to read, or None for the rest.
+        :param if_version: Version that the object must still have, or None for any.
+        :return: The content, or None.
         """
         ...
 
@@ -373,13 +375,15 @@ class ReadableStorageDriverAPI(Generic[DriverObjectAddressT], abc.ABC):
         chunk_size: int = DEFAULT_STORAGE_CHUNK_SIZE,
     ) -> Digest | None:
         """
-        Compute a digest or return None only for genuine absence during the operation.
+        Compute the digest of an object's content, or return None if it does not exist.
 
-        Unsupported algorithms, invalid chunk sizes, capability inconsistencies, and all other
-        backend failures remain visible.
+        Every other problem is raised as usual.
 
 
-        :return: Computed/native Digest, or None when compute_digest raises StorageNotFound.
+        :param object_address: Address of the object.
+        :param algorithm: Name of the hash algorithm.
+        :param chunk_size: Largest number of bytes to read at a time.
+        :return: The digest, or None.
         """
         ...
 

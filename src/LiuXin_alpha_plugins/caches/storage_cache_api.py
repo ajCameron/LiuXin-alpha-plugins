@@ -1,11 +1,10 @@
 """
-Define storage-backend capabilities, lifecycle contracts and common read adapters.
+Provide the starting point for storage cache backends.
 
-Backends provide table/link/field objects and their refresh policy. Common
-helpers project field values and normalize source-oriented link-row access
-across getter signatures. Application search, presentation and coordinated
-writes belong to the composed CacheAPI. This contract does not create
-connections, allocate backend registries or own database transactions.
+A storage cache holds a copy of the library's tables, links and fields for fast reading.
+Backends subclass :class:`StorageCacheBase`, which supplies the parts that do not depend
+on how data is held. Searching, display and coordinated writes belong to the public
+cache that sits on top of it.
 """
 
 from __future__ import annotations
@@ -74,20 +73,21 @@ LinkTableKey = tuple[str, str]
 
 class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
     """
-    Specify storage-cache lifecycle, directed tables, fields and dependency refresh.
+    Provide the shared parts of a storage cache backend.
 
-    Concrete plugins implement the abstract operations and initialize their
-    registries. The base retains a borrowed database reference and supplies
-    readiness, field-value and source-oriented link-row adapters. Abstract
-    method bodies supply no default loading, validation or mutation behavior.
+    Loading happens in
+    steps: :meth:`read_tables`, :meth:`initialize_tables`, :meth:`read_fields`,
+    then :meth:`initialize_fields`. :meth:`read` runs all of them. After an outside
+    change, the ``reload_...`` methods bring data up to date, while the
+    ``invalidate_...`` methods mark it as out of date.
 
-    Consult capabilities before relying on live reads or retained child objects.
-    Ordering, reference identity and refresh granularity depend on the plugin;
-    this interface adds no shared transaction or concurrency boundary.
+    The database is borrowed. No method here closes it, and none starts a transaction or
+    makes the cache safe to use from several threads.
 
-    Example:
-        Use get_cached_row_values to project several fields through a concrete
-        plugin while consulting its capabilities for external-change visibility.
+
+    :ivar plugin_name: Name used to choose this backend.
+    :ivar plugin_capabilities: What this backend can do.
+    :ivar db: Database the cache reads from, or None when detached.
     """
 
     plugin_name: ClassVar[str] = "storage_cache"
@@ -100,16 +100,10 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         self,
     ) -> Mapping[str, StorageCacheSingleTableAPI[DatabaseT, RowT, InterlinkRowT]]:
         """
-        Loaded main-table registry owned by this backend.
-
-        Treat the returned registry as read-only. This property does not copy or
-        freeze the concrete backend mapping.
-
-        Example:
-            ``storage.main_tables["works"]`` resolves a loaded main table.
+        Return the cached main tables. Do not modify the mapping.
 
 
-        :return: Backend-owned mapping from table names to main-table views.
+        :return: The backend's own mapping, keyed by table name.
         """
         raise NotImplementedError
 
@@ -121,16 +115,11 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         LinkTableKey, StorageCacheLinkTableBaseAPI[Any, DatabaseT, RowT, InterlinkRowT]
     ]:
         """
-        Loaded directed-link registry owned by this backend.
-
-        Treat the returned registry as read-only. This property does not copy or
-        freeze the concrete backend mapping.
-
-        Example:
-            A directed table pair selects its loaded association view.
+        Return the cached link tables. Do not modify the mapping.
 
 
-        :return: Backend-owned mapping of link keys to directed link-table views.
+        :return: The backend's own mapping, keyed by ``(source, destination)`` table
+            names. One database table normally appears twice, once in each direction.
         """
         raise NotImplementedError
 
@@ -140,104 +129,81 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         self,
     ) -> Mapping[FieldKey, FieldBasicInterfaceAPI[Any, DatabaseT, RowT, InterlinkRowT]]:
         """
-        Loaded field registry owned by this backend.
-
-        Treat the returned registry as read-only. This property does not copy or
-        freeze the concrete backend mapping.
-
-        Example:
-            ``storage.fields["works.work_title"]`` resolves a scalar field.
+        Return the cached fields. Do not modify the mapping.
 
 
-        :return: Backend-owned mapping from canonical keys to field views.
+        :return: The backend's own mapping, keyed by names such as ``works.work_title``.
         """
         raise NotImplementedError
 
     def query_view(self) -> StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]:
         """
-        Return the read view for one composed query.
+        Return the cache to read from while running one query.
 
-        Snapshot plugins reuse themselves. A live plugin may capture an ephemeral
-        view to avoid rebuilding state for every field read. This method adds no
-        transaction, and the caller must not close the returned borrowed view.
-
-        Example:
-            A query reuses this view for every predicate and sort-field read.
+        The default returns this cache, which is right for a backend that already holds
+        a snapshot. A backend that reads the live database can return a temporary
+        snapshot, so that one query sees consistent data without repeated reads. Do not
+        close the result.
 
 
-        :return: Borrowed snapshot backend by default; live overrides return a bounded
-            capture.
+        :return: A cache that is valid for the length of the query.
         """
         return self
 
     def __init__(self, db: Optional["DatabaseT"]) -> None:
         """
-        Retain the optional database reference for later backend initialization.
-
-        Example:
-            A concrete plugin can call this constructor before creating its own
-            empty table and field mappings.
+        Record the database without loading anything.
 
 
-        :param db: Borrowed database/catalog reference; None permits detached construction.
-        :return: None; assigns db without loading rows or allocating backend registries.
+        :param db: Database to read from, or None to attach one later.
+        :return: None.
         """
         self.db = db
 
     @property
     def catalog(self) -> Optional["DatabaseT"]:
         """
-        Expose the database reference under the public catalog alias.
-
-        Example:
-            cache.catalog and cache.db reference the same attached object.
+        Return the cache's database, under the name used by the public cache.
 
 
-        :return: The current db reference, including None when detached.
+        :return: The current database, or None when detached.
         """
         return self.db
 
     @catalog.setter
     def catalog(self, database: Optional["DatabaseT"]) -> None:
         """
-        Assign the public catalog alias directly to the database reference.
+        Replace the cache's database without loading anything.
 
-        Example:
-            Setting cache.catalog = None changes the root reference; use the
-            backend lifecycle methods when child references must also be released.
+        Tables and fields already created keep their old database. Use :meth:`detach_db`
+        to release those as well.
 
 
-        :param database: Database reference to retain, or None to detach this root reference.
-        :return: None; replaces db without validation, reload or child-reference propagation.
+        :param database: Database to use from now on, or None.
+        :return: None.
         """
         self.db = database
 
     @property
     def cache_type(self) -> str:
         """
-        Return the configured plugin name as a string.
-
-        Example:
-            A plugin declaring plugin_name="schema_backed" reports schema_backed.
+        Return the backend's name.
 
 
-        :return: str(plugin_name) without registry lookup or normalization.
+        :return: ``plugin_name`` as text.
         """
         return str(self.plugin_name)
 
     @property
     def capabilities(self) -> StorageCacheCapabilities:
         """
-        Expose the backend's declared capability value.
+        Return what this backend can do.
 
-        A backend may override this property when optional dependencies affect
-        available helpers; this base implementation performs no capability probe.
-
-        Example:
-            Read capabilities.live_child_objects before retaining a field across reloads.
+        A backend whose abilities depend on an optional library can override this to
+        report what is really available.
 
 
-        :return: The plugin_capabilities object unchanged.
+        :return: The capabilities.
         """
         return self.plugin_capabilities
 
@@ -245,46 +211,33 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
     @abc.abstractmethod
     def is_loaded(self) -> bool:
         """
-        Report whether the backend has loaded storage state.
+        Return whether the cache has loaded any data.
 
-        Abstract contract; the backend supplies this operation.
-        Loading and initialization are distinct contract states.
-
-        Example:
-            A backend may discover objects before marking them fully initialized.
+        A cache can be loaded but not yet ready; see :meth:`is_initialized`.
 
 
-        :return: Backend-defined load-state boolean.
+        :return: True once data has been loaded.
         """
 
     @property
     @abc.abstractmethod
     def is_initialized(self) -> bool:
         """
-        Report whether the backend considers itself ready for normal access.
-
-        Abstract contract; the backend supplies this operation.
-        assert_ready consults this flag without checking other state.
-
-        Example:
-            A backend should report false until its required table/field initialization finishes.
+        Return whether every loading step has finished and the cache can be used.
 
 
-        :return: Backend-defined readiness boolean.
+        :return: True when ready.
         """
 
     def assert_ready(self) -> None:
         """
-        Require the backend's initialized flag before proceeding.
+        Fail unless the cache is ready to use.
 
-        Do not independently check is_loaded, database attachment or child state.
-
-        Example:
-            A detached backend whose initialized flag remains true passes this check.
+        This checks :meth:`is_initialized` only, not whether a database is attached.
 
 
-        :return: None when is_initialized is truthy.
-        :raises RuntimeError: is_initialized is false-valued.
+        :return: None.
+        :raises RuntimeError: If the cache is not initialized.
         """
         if not self.is_initialized:
             raise RuntimeError("StorageCache is not fully initialized")
@@ -292,160 +245,121 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
     @abc.abstractmethod
     def read(self, db: Optional["DatabaseT"] = None) -> None:
         """
-        Initialize table and field state from the selected database.
-
-        Abstract contract. The backend controls schema discovery, data loading and publication of state.
-
-        Example:
-            A schema backend builds tables, populates them, constructs fields and reads projections.
+        Load everything from the database.
 
 
-        :param db: Optional database override; None requests use of the backend's current attachment.
-        :return: None; the backend performs the requested lifecycle phase.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
 
     @abc.abstractmethod
     def reload(self, db: Optional["DatabaseT"] = None) -> None:
         """
-        Reload complete storage-cache state from the selected database.
+        Load everything again, for example after changes by another program.
 
-        Abstract contract. Object reuse versus replacement and failure recovery depend on the backend.
-
-        Example:
-            Reload a snapshot backend after external writes when a full rebuild is needed.
+        The backend may replace its table and field objects, so fetch them again
+        afterwards.
 
 
-        :param db: Optional database override; None requests use of the backend's current attachment.
-        :return: None; the backend performs the requested lifecycle phase.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
 
     @abc.abstractmethod
     def clear(self) -> None:
         """
-        Drop cached state according to the backend lifecycle contract.
+        Drop the cached data but stay usable.
 
-        Abstract contract; the backend supplies this operation.
-        Attachment and previously handed-out child behavior are backend-specific.
-
-        Example:
-            A snapshot backend can discard registries while retaining its database attachment.
+        Table and field objects obtained earlier should not be used afterwards.
 
 
-        :return: None; the backend clears its owned cache state.
+        :return: None.
         """
 
     @abc.abstractmethod
     def detach_db(self) -> Optional["DatabaseT"]:
         """
-        Release backend database references and return the previous attachment.
-
-        Abstract contract; the backend supplies this operation.
-        Concrete implementations determine which held child references are released.
-
-        Example:
-            Detach can break references during teardown without closing the borrowed database.
+        Let go of the database without closing it.
 
 
-        :return: Previous database reference, or None when already detached.
+        :return: The database that was attached, or None if there was none.
         """
 
     @abc.abstractmethod
     def close(self) -> None:
         """
-        Release owned cache state and live database references.
-
-        Abstract contract; the backend supplies this operation.
-        The backend defines child cleanup and whether later reattachment is supported.
-
-        Example:
-            Snapshot plugins can implement close by clearing registries and detaching.
+        Drop the cached data and let go of the database without closing it.
 
 
-        :return: None; the backend performs its cache shutdown procedure.
+        :return: None.
         """
 
     @abc.abstractmethod
     def read_tables(self, db: Optional["DatabaseT"] = None) -> None:
         """
-        Discover and construct table objects from storage metadata.
+        Find the tables and create their cache objects, without loading rows.
 
-        Abstract contract. This build phase need not populate table rows.
-
-        Example:
-            A schema backend registers main tables and directed link views before initialization.
+        This is the first loading step.
 
 
-        :param db: Optional database override; None requests use of the backend's current attachment.
-        :return: None; the backend performs the requested lifecycle phase.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
 
     @abc.abstractmethod
     def initialize_tables(self, db: Optional["DatabaseT"] = None) -> None:
         """
-        Populate previously constructed table cache objects.
+        Load the rows of the tables created by :meth:`read_tables`.
 
-        Abstract contract. This phase uses the backend's existing table registry.
-
-        Example:
-            Read main-table and physical link rows before initializing field projections.
+        This is the second loading step.
 
 
-        :param db: Optional database override; None requests use of the backend's current attachment.
-        :return: None; the backend performs the requested lifecycle phase.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
 
     @abc.abstractmethod
     def read_fields(self, db: Optional["DatabaseT"] = None) -> None:
         """
-        Construct field objects from available table and relation metadata.
+        Create the fields that the tables and links make possible, without loading
+        values.
 
-        Abstract contract. This build phase need not populate field values.
-
-        Example:
-            A backend can construct a scalar title field and a books-to-tags projection.
+        This is the third loading step.
 
 
-        :param db: Optional database override; None requests use of the backend's current attachment.
-        :return: None; the backend performs the requested lifecycle phase.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
 
     @abc.abstractmethod
     def initialize_fields(self, db: Optional["DatabaseT"] = None) -> None:
         """
-        Populate previously constructed field objects.
+        Load the values of the fields created by :meth:`read_fields`.
 
-        Abstract contract. Underlying table data should be ready for field projection.
-
-        Example:
-            Build field value maps from the table snapshots initialized in the preceding phase.
+        This is the last loading step. It reads from the cached tables, so they must be
+        loaded.
 
 
-        :param db: Optional database override; None requests use of the backend's current attachment.
-        :return: None; the backend performs the requested lifecycle phase.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
 
     def get_cached_value(
         self, owner_id: "MainTableID", field_key: FieldKey, default_value: Any = None
     ) -> Any:
         """
-        Read one field through the first supported value accessor.
+        Return a field's value for one row.
 
-        Try callable get_value_from_id, get_value_from_src_id, then
-        get_values_from_src_id, followed by a Mapping ids_values_map. Scalar getters
-        and the mapping replace None with default_value. The plural getter returns
-        its result unchanged, even None or an empty sequence. Missing field, getter
-        and conversion errors propagate without trying a later accessor.
-
-        Example:
-            A missing scalar returns the supplied default, while an unlinked plural
-            field can return () instead of that default.
+        This works for every kind of field. A field with several values per row returns
+        a sequence, and an empty one is returned as it is: the default only replaces
+        None.
 
 
-        :param owner_id: Owner identity converted with int after field resolution.
-        :param field_key: Field key passed to get_field before ID conversion.
-        :param default_value: Fallback returned for None on scalar or mapping paths.
-        :return: Accessor result, with the fallback applied only on scalar/mapping paths.
-        :raises TypeError: The resolved field has no supported accessor or mapping.
+        :param owner_id: ID of the row.
+        :param field_key: Name of the field.
+        :param default_value: Value to return in place of None.
+        :return: The value, a sequence of values, or the default.
+        :raises TypeError: If the field has none of the known ways to look up a value.
         """
         field = self.get_field(field_key)
         row_id = int(owner_id)
@@ -475,19 +389,16 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         default_value: Any = None,
     ) -> Sequence[Any]:
         """
-        Project field keys in caller order through get_cached_value.
+        Return several fields' values for one row.
 
-        Perform no single-row snapshot or transaction across the lookups.
-        A later failure propagates after earlier fields have already been read.
-
-        Example:
-            Requesting ("title", "title") returns two values in that order.
+        The fields are read one at a time, so a change made in between can show in some
+        values and not others.
 
 
-        :param owner_id: Owner identity forwarded separately for each field lookup.
-        :param field_keys: Ordered field keys; duplicate keys cause repeated lookups.
-        :param default_value: Fallback forwarded to each cached-value lookup.
-        :return: Tuple of projected values, empty for no keys.
+        :param owner_id: ID of the row.
+        :param field_keys: Names of the fields.
+        :param default_value: Value to return in place of None.
+        :return: One result per name, in the same order.
         """
         return tuple(
             (
@@ -499,16 +410,11 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
     @abc.abstractmethod
     def has_main_table(self, name: "MainTableName") -> bool:
         """
-        Test whether the backend exposes the named main table.
-
-        Abstract contract; freshness work, if any, belongs to the backend.
-
-        Example:
-            A schema with a registered books table can answer true for books.
+        Return whether the cache has a main table.
 
 
-        :param name: Main-table name interpreted by the backend.
-        :return: Boolean table presence according to backend resolution rules.
+        :param name: Name of the table.
+        :return: True if it does.
         """
 
     @abc.abstractmethod
@@ -519,17 +425,12 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         ],
     ) -> StorageCacheSingleTableAPI[DatabaseT, RowT, InterlinkRowT]:
         """
-        Resolve a main-table name or reference through the backend.
-
-        Abstract contract. A supplied reference identifies the requested table;
-        plugins can resolve it through their registry rather than preserving identity.
-
-        Example:
-            Resolve books before inspecting its row_ids or column headings.
+        Return a cached main table.
 
 
-        :param name: Main-table name or table API reference resolved by the backend.
-        :return: Resolved main-table object.
+        :param name: Name of the table. A table object is also accepted, and the backend
+            may return its own object for that table instead.
+        :return: The table.
         """
 
     @abc.abstractmethod
@@ -537,16 +438,10 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         self,
     ) -> Iterable[StorageCacheSingleTableAPI[DatabaseT, RowT, InterlinkRowT]]:
         """
-        Iterate main-table objects exposed by this backend.
-
-        Abstract contract; the backend supplies this operation.
-        Ordering and refresh during iteration depend on the plugin.
-
-        Example:
-            Enumerate main tables to inspect their declared columns.
+        Go through every cached main table.
 
 
-        :return: Iterable of main-table cache objects.
+        :return: The tables, in an order chosen by the backend.
         """
 
     @abc.abstractmethod
@@ -554,17 +449,14 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         self, name: str
     ) -> StorageCacheBaseTableAPI[DatabaseT, RowT, InterlinkRowT]:
         """
-        Resolve a cached main or physical link table by name.
+        Return a cached table of either kind by its database name.
 
-        Abstract contract; naming collisions and selection among directed views
-        are resolved by the plugin.
-
-        Example:
-            A physical association-table name can resolve a link-table view.
+        A link table can be cached in both directions; the backend decides which view
+        this returns. Use :meth:`get_link_table` to choose.
 
 
-        :param name: Table name interpreted by the backend.
-        :return: Resolved table cache object.
+        :param name: Name of the table.
+        :return: The table.
         """
 
     @abc.abstractmethod
@@ -572,16 +464,12 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         self,
     ) -> Iterable[StorageCacheBaseTableAPI[DatabaseT, RowT, InterlinkRowT]]:
         """
-        Iterate main and link table objects exposed by this backend.
+        Go through every cached table of either kind.
 
-        Abstract contract; the backend supplies this operation.
-        Distinct directed link views may represent the same physical table.
-
-        Example:
-            A backend can expose forward and reverse association views separately.
+        A link table appears once for each direction in which it is cached.
 
 
-        :return: Iterable of table cache objects.
+        :return: The tables, in an order chosen by the backend.
         """
 
     @abc.abstractmethod
@@ -596,19 +484,13 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         table_type: Optional[TableTypes] = None,
     ) -> bool:
         """
-        Test for a directed link route with an optional cardinality requirement.
-
-        Abstract contract. Endpoint resolution and errors for unknown tables
-        belong to the backend; presence checks need not suppress all lookup errors.
-
-        Example:
-            A books-to-tags route can be requested specifically as MANY_MANY.
+        Return whether two tables are joined by a link table in this direction.
 
 
-        :param src_table: Source table name or table API reference.
-        :param dst_table: Destination table name or table API reference.
-        :param table_type: Optional required relation cardinality.
-        :return: Boolean presence of a route matching the optional cardinality.
+        :param src_table: Source table, or its name.
+        :param dst_table: Destination table, or its name.
+        :param table_type: Cardinality to require, or None for any.
+        :return: True if there is one. An unknown table may raise an error instead.
         """
 
     @abc.abstractmethod
@@ -623,19 +505,14 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         table_type: Optional[TableTypes] = None,
     ) -> StorageCacheLinkTableBaseAPI[Any, DatabaseT, RowT, InterlinkRowT]:
         """
-        Resolve a directed link route with an optional cardinality requirement.
-
-        Abstract contract. Endpoint resolution and errors for unknown tables
-        belong to the backend; presence checks need not suppress all lookup errors.
-
-        Example:
-            A books-to-tags route can be requested specifically as MANY_MANY.
+        Return the link table that joins two tables in this direction.
 
 
-        :param src_table: Source table name or table API reference.
-        :param dst_table: Destination table name or table API reference.
-        :param table_type: Optional required relation cardinality.
-        :return: Directed link-table cache object matching the requested cardinality.
+        :param src_table: Source table, or its name.
+        :param dst_table: Destination table, or its name.
+        :param table_type: Cardinality to require, or None for any.
+        :return: The link table.
+        :raises KeyError: If there is no such link table.
         """
 
     @staticmethod
@@ -648,32 +525,26 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         type_filter: Optional[str] = None,
     ) -> Sequence[Any]:
         """
-        Adapt a named link-row getter's keyword support and result shape.
+        Call one of a link table's row lookups and always return a tuple.
 
-        Reject a non-callable getter. Inspect its signature to pass named
-        require_ordering/type_filter parameters or both through ``**kwargs``; failed
-        inspection optimistically sends both. Positional-only parameters with those
-        names are still passed by keyword and can fail.
-
-        Normalize None to (), a row_dict object, dict, string or bytes to a singleton
-        tuple, and other results with tuple(). A TypeError during iteration falls
-        back to a singleton containing the original result, potentially already
-        partly consumed. Getter errors and other iteration errors propagate.
+        Backends' lookups differ in the options they accept and in whether they return
+        one row or many. Options that the lookup does not accept are left out, including
+        a type filter, so in that case the result is not filtered.
 
         Example:
             >>> from types import SimpleNamespace
             >>> table = SimpleNamespace(get_rows=lambda row_id: {"id": row_id})
-            >>> StorageCacheAPI._call_link_row_getter(table, "get_rows", 7)
+            >>> StorageCacheBase._call_link_row_getter(table, "get_rows", 7)
             ({'id': 7},)
 
 
-        :param link_table: Link object providing the named getter and a table label for errors.
-        :param getter_name: Getter attribute name resolved without a fixed allowlist.
-        :param row_id: Row identity converted with int at invocation.
-        :param require_ordering: Ordering hint sent when accepted by the discovered signature.
-        :param type_filter: Type filter sent when accepted by the discovered signature.
-        :return: Tuple of zero, one or many returned objects; no Row-type validation is added.
-        :raises AttributeError: The getter is missing/non-callable; getter-raised AttributeError also propagates.
+        :param link_table: Link table to ask.
+        :param getter_name: Name of the lookup method.
+        :param row_id: ID of the row at one end of the link.
+        :param require_ordering: Ask for rows in link order.
+        :param type_filter: Ask only for links of this type.
+        :return: The rows found; empty for None.
+        :raises AttributeError: If the link table has no such method.
         """
         getter = getattr(link_table, getter_name, None)
         if not callable(getter):
@@ -720,26 +591,26 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         type_filter: Optional[str] = None,
     ) -> Sequence[Any]:
         """
-        Try the plural side getter, falling back to its singular spelling.
+        Return the link rows at one end of a link table, however many it allows.
 
-        Any AttributeError from the plural adapter triggers singular fallback,
-        including one raised inside the getter or result normalization. An empty
-        plural result is already successful. Singular fallback uses the default
-        false ordering hint; non-AttributeError failures propagate immediately.
+        This tries ``get_link_rows_for_<side>`` and then ``get_link_row_for_<side>``.
+        The second is also tried if the first exists but raises :class:`AttributeError`
+        while running, which can hide a mistake inside it.
 
         Example:
             >>> from types import SimpleNamespace
             >>> table = SimpleNamespace(table="links", get_link_row_for_src=lambda row_id: None)
-            >>> StorageCacheAPI._call_link_rows_for_side(table, 7, side="src")
+            >>> StorageCacheBase._call_link_rows_for_side(table, 7, side="src")
             ()
 
 
-        :param link_table: Directed link object used for getter lookup.
-        :param row_id: Endpoint identity converted with int.
-        :param side: Suffix such as src or dst; no explicit validation is performed.
-        :param require_ordering: Ordering hint for the plural call only.
-        :param type_filter: Type filter forwarded to both plural and singular attempts.
-        :return: Normalized row tuple from the first successful attempt.
+        :param link_table: Link table to ask.
+        :param row_id: ID of the row at that end of the link.
+        :param side: ``"src"`` or ``"dst"``.
+        :param require_ordering: Ask for rows in link order.
+        :param type_filter: Ask only for links of this type.
+        :return: The rows found.
+        :raises AttributeError: If the link table has neither method.
         """
         plural_getter = f"get_link_rows_for_{side}"
         singular_getter = f"get_link_row_for_{side}"
@@ -771,26 +642,19 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         type_filter: Optional[str] = None,
     ) -> Sequence[Any]:
         """
-        Read raw association rows from a source toward a target in either stored orientation.
+        Return the link rows from one row towards another table.
 
-        Try the forward route first. Only its lookup KeyError or None result
-        selects reverse lookup, whose destination side represents the caller's
-        source. A successful forward lookup with no rows does not try the reverse.
-        Getter failures do not trigger route reversal. Payload columns are not
-        rewritten to a new orientation.
-
-        Example:
-            A cache storing only tags-to-books can serve a books-to-tags request
-            by selecting raw link rows for the book ID on its destination side.
+        This also works when the cache holds the link only in the opposite direction.
+        The columns of the returned rows are not renamed in that case.
 
 
-        :param source_table: Source table name or table API reference.
-        :param source_id: Source row identity converted with int after route selection.
-        :param target_table: Destination table name or table API reference.
-        :param require_ordering: Ordering hint passed to the selected side adapter.
-        :param type_filter: Optional exact link-type restriction passed through supported getter parameters.
-        :return: Normalized tuple of raw link-row objects from the selected directed view.
-        :raises KeyError: Reverse lookup fails after no forward route was selected.
+        :param source_table: Table the row belongs to, or its name.
+        :param source_id: ID of the row.
+        :param target_table: Table to look for links to, or its name.
+        :param require_ordering: Return the rows in link order.
+        :param type_filter: Only return links of this type; None allows every type.
+        :return: Link rows; empty if there are no links.
+        :raises KeyError: If the tables are not linked in either direction.
         """
         try:
             link_table = self.get_link_table(source_table, target_table)
@@ -827,18 +691,13 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         ],
     ) -> StorageCacheOneToOneLinkTable[Any, DatabaseT, RowT, InterlinkRowT]:
         """
-        Resolve a directed one-to-one link-table view.
-
-        Abstract contract; the backend resolves endpoints and rejects an
-        unavailable or incompatible route.
-
-        Example:
-            Use this accessor when the caller requires one-to-one association semantics.
+        Return the one-to-one link table that joins two tables in this direction.
 
 
-        :param src_table: Source table name or table API reference.
-        :param dst_table: Destination table name or table API reference.
-        :return: Link-table object supporting the requested cardinality API.
+        :param src_table: Source table, or its name.
+        :param dst_table: Destination table, or its name.
+        :return: The link table. The backend raises an error if there is none of this
+            kind.
         """
 
     @abc.abstractmethod
@@ -852,18 +711,13 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         ],
     ) -> StorageCacheOneToManyLinkTable[DatabaseT, RowT, InterlinkRowT]:
         """
-        Resolve a directed one-to-many link-table view.
-
-        Abstract contract; the backend resolves endpoints and rejects an
-        unavailable or incompatible route.
-
-        Example:
-            Use this accessor when the caller requires one-to-many association semantics.
+        Return the one-to-many link table that joins two tables in this direction.
 
 
-        :param src_table: Source table name or table API reference.
-        :param dst_table: Destination table name or table API reference.
-        :return: Link-table object supporting the requested cardinality API.
+        :param src_table: Source table, or its name.
+        :param dst_table: Destination table, or its name.
+        :return: The link table. The backend raises an error if there is none of this
+            kind.
         """
 
     @abc.abstractmethod
@@ -877,18 +731,13 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         ],
     ) -> StorageCacheManyToOneLinkTable[DatabaseT, RowT, InterlinkRowT]:
         """
-        Resolve a directed many-to-one link-table view.
-
-        Abstract contract; the backend resolves endpoints and rejects an
-        unavailable or incompatible route.
-
-        Example:
-            Use this accessor when the caller requires many-to-one association semantics.
+        Return the many-to-one link table that joins two tables in this direction.
 
 
-        :param src_table: Source table name or table API reference.
-        :param dst_table: Destination table name or table API reference.
-        :return: Link-table object supporting the requested cardinality API.
+        :param src_table: Source table, or its name.
+        :param dst_table: Destination table, or its name.
+        :return: The link table. The backend raises an error if there is none of this
+            kind.
         """
 
     @abc.abstractmethod
@@ -902,18 +751,13 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         ],
     ) -> StorageCacheManyToManyLinkTable[DatabaseT, RowT, InterlinkRowT]:
         """
-        Resolve a directed many-to-many link-table view.
-
-        Abstract contract; the backend resolves endpoints and rejects an
-        unavailable or incompatible route.
-
-        Example:
-            Use this accessor when the caller requires many-to-many association semantics.
+        Return the many-to-many link table that joins two tables in this direction.
 
 
-        :param src_table: Source table name or table API reference.
-        :param dst_table: Destination table name or table API reference.
-        :return: Link-table object supporting the requested cardinality API.
+        :param src_table: Source table, or its name.
+        :param dst_table: Destination table, or its name.
+        :return: The link table. The backend raises an error if there is none of this
+            kind.
         """
 
     @abc.abstractmethod
@@ -921,32 +765,23 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         self,
     ) -> Iterable[StorageCacheLinkTableBaseAPI[Any, DatabaseT, RowT, InterlinkRowT]]:
         """
-        Iterate registered directed link-table views.
+        Go through every cached link table.
 
-        Abstract contract; the backend supplies this operation.
-        Physical-table deduplication and iteration order are backend-specific.
-
-        Example:
-            Both books-to-tags and tags-to-books may be present.
+        A link table appears once for each direction in which it is cached.
 
 
-        :return: Iterable of link-table cache objects.
+        :return: The link tables, in an order chosen by the backend.
         """
 
     @abc.abstractmethod
     def has_field(self, name: FieldKey) -> bool:
         """
-        Test whether the backend resolves a storage field name.
-
-        Abstract contract. Alias support and validation of field references
-        depend on the plugin.
-
-        Example:
-            A backend may accept both books.title and an unambiguous title alias.
+        Return whether the cache has a field.
 
 
-        :param name: Field key/name interpreted by the backend.
-        :return: Boolean field presence according to backend name-resolution rules.
+        :param name: Name of the field, such as ``works.work_title``. Backends may
+            accept shorter names that are not ambiguous.
+        :return: True if it does.
         """
 
     @abc.abstractmethod
@@ -957,17 +792,12 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         ],
     ) -> FieldBasicInterfaceAPI[Any, DatabaseT, RowT, InterlinkRowT]:
         """
-        Resolve a field name or reference through the backend.
-
-        Abstract contract. Registry lookup and dependency refresh belong to the
-        backend; a supplied reference need not preserve object identity.
-
-        Example:
-            Resolve books.tags.tag_name to project tag values for source books.
+        Return a cached field.
 
 
-        :param name: Field key/name or field API reference resolved by the backend.
-        :return: Scalar or relation field object for the requested key.
+        :param name: Name of the field. A field object is also accepted, and the backend
+            may return its own object for that field instead.
+        :return: The field.
         """
 
     @abc.abstractmethod
@@ -975,16 +805,10 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         self,
     ) -> Iterable[FieldBasicInterfaceAPI[Any, DatabaseT, RowT, InterlinkRowT]]:
         """
-        Iterate the backend's storage field objects.
-
-        Abstract contract; the backend supplies this operation.
-        Backends choose ordering, alias deduplication and refresh behavior.
-
-        Example:
-            A concrete plugin can yield each canonical field once despite several aliases.
+        Go through every cached field.
 
 
-        :return: Iterable of scalar and relation field objects.
+        :return: The fields, in an order chosen by the backend.
         """
 
     @abc.abstractmethod
@@ -995,17 +819,14 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         ],
     ) -> Sequence[FieldBasicInterfaceAPI[Any, DatabaseT, RowT, InterlinkRowT]]:
         """
-        Return storage fields owned by the requested source table.
+        Return the fields that belong to one table.
 
-        Abstract contract. Destination-table dependencies do not by themselves
-        make a relation field owned by that destination.
-
-        Example:
-            A books-to-tags projection belongs to books for this enumeration.
+        A field that reads tags for books belongs to the books table, not to the tags
+        table.
 
 
-        :param table: Main-table name or table API reference resolved by the backend.
-        :return: Sequence of scalar and relation fields whose owner is that table.
+        :param table: Table, or its name.
+        :return: The fields.
         """
 
     @abc.abstractmethod
@@ -1017,17 +838,12 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         db: Optional["DatabaseT"] = None,
     ) -> None:
         """
-        Reload a main table and coordinate affected cached dependencies.
-
-        Abstract contract. The backend defines field repair and attachment behavior.
-
-        Example:
-            Refresh books after external row edits.
+        Load one main table again and update the fields that use it.
 
 
-        :param name: Main-table name or table API reference resolved by the backend.
-        :param db: Optional database override; None requests use of the backend's current attachment.
-        :return: None; the backend applies its refresh/invalidation policy.
+        :param name: Table, or its name.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
 
     def reload_ids(
@@ -1039,20 +855,16 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         db: Optional["DatabaseT"] = None,
     ) -> None:
         """
-        Reload the entire main table for an ignored bounded-ID hint.
+        Load some rows of a main table again and update the fields that use them.
 
-        This conservative default keeps plugins without bounded repair correct.
-        It forwards even an empty hint as a full table reload; capable backends
-        should override it to repair selected rows and dependent projections.
-
-        Example:
-            An empty ID iterator still triggers reload_main_table in this default implementation.
+        The default ignores the IDs and reloads the whole table, which is always correct
+        but slow. Backends that can reload single rows should override it.
 
 
-        :param table: Main-table name or table API reference resolved by the backend.
-        :param ids: Row ID iterable ignored without consumption or conversion.
-        :param db: Optional database override; None requests use of the backend's current attachment.
-        :return: None; delegates to reload_main_table with the database override.
+        :param table: Table, or its name.
+        :param ids: IDs of the rows that changed.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
         del ids
         self.reload_main_table(table, db=db)
@@ -1061,20 +873,16 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         self, link_table: str, row_ids: Iterable[int], db: DatabaseT | None = None
     ) -> None:
         """
-        Refresh changed rows of one physical link table in every directed view.
+        Load some rows of a link table again, in both directions.
 
-        The default reloads each view of that table in full; backends that can
-        re-read link rows by ID override it.
-
-        Example:
-            After the change log names ``tag_work_links`` row 41, refresh both the
-            works-to-tags and tags-to-works views.
+        The default ignores the IDs and reloads the whole link table. Backends that can
+        reload single rows should override it.
 
 
-        :param link_table: Physical link-table name.
-        :param row_ids: Changed link-row IDs, ignored by this default.
-        :param db: Optional database override; None uses the current attachment.
-        :return: None; every view of the table and its fields are refreshed.
+        :param link_table: Database name of the link table.
+        :param row_ids: IDs of the link rows that changed.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
         del row_ids
         for source, target in [
@@ -1097,19 +905,14 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         table_type: Optional[TableTypes] = None,
     ) -> None:
         """
-        Reload a directed link-table view and its affected projections.
-
-        Abstract contract. Reverse-view and endpoint refresh depend on the implementation.
-
-        Example:
-            Refresh books-to-tags after an external association insert.
+        Load a link table again and update the fields that use it.
 
 
-        :param src_table: Source table name or table API reference.
-        :param dst_table: Destination table name or table API reference.
-        :param db: Optional database override; None requests use of the backend's current attachment.
-        :param table_type: Optional required relation cardinality.
-        :return: None; the backend applies its refresh/invalidation policy.
+        :param src_table: Source table, or its name.
+        :param dst_table: Destination table, or its name.
+        :param db: Database to read from; None uses the current one.
+        :param table_type: Cardinality to require, or None for any.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -1121,17 +924,14 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         db: Optional["DatabaseT"] = None,
     ) -> None:
         """
-        Rebuild one resolved storage field.
+        Rebuild one field from the cached tables.
 
-        Abstract contract. Underlying table/link freshness and alias acceptance depend on the backend.
-
-        Example:
-            Refresh a canonical books.title projection after its table cache was updated.
+        If the database has changed, reload the tables first.
 
 
-        :param name: Field key/name or field API reference resolved by the backend.
-        :param db: Optional database override; None requests use of the backend's current attachment.
-        :return: None; the backend applies its refresh/invalidation policy.
+        :param name: Field, or its name.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -1142,16 +942,13 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         ],
     ) -> None:
         """
-        Invalidate one complete main-table dependency.
+        Report that a main table's cached rows are out of date.
 
-        Abstract contract. Eager versus deferred refresh is backend-specific.
-
-        Example:
-            Mark books stale after a database change.
+        A backend may reload at once or wait until the table is next used.
 
 
-        :param table: Main-table name or table API reference resolved by the backend.
-        :return: None; the backend applies its refresh/invalidation policy.
+        :param table: Table, or its name.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -1166,18 +963,15 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         table_type: Optional[TableTypes] = None,
     ) -> None:
         """
-        Invalidate a directed association dependency.
+        Report that a link table's cached rows are out of date.
 
-        Abstract contract. The optional type constrains the requested route; refresh timing is backend-specific.
-
-        Example:
-            Mark the books-to-tags association stale after links change.
+        A backend may reload at once or wait until the table is next used.
 
 
-        :param src_table: Source table name or table API reference.
-        :param dst_table: Destination table name or table API reference.
-        :param table_type: Optional required relation cardinality.
-        :return: None; the backend applies its refresh/invalidation policy.
+        :param src_table: Source table, or its name.
+        :param dst_table: Destination table, or its name.
+        :param table_type: Cardinality to require, or None for any.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -1188,16 +982,13 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         ],
     ) -> None:
         """
-        Invalidate one storage field dependency.
+        Report that a field's values are out of date.
 
-        Abstract contract. The backend resolves the field and chooses refresh timing.
-
-        Example:
-            Mark books.title stale before its next coordinated read.
+        A backend may rebuild at once or wait until the field is next used.
 
 
-        :param name: Field key/name or field API reference resolved by the backend.
-        :return: None; the backend applies its refresh/invalidation policy.
+        :param name: Field, or its name.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -1209,17 +1000,14 @@ class StorageCacheBase(_StorageCacheAPI[DatabaseT, RowT, InterlinkRowT]):
         ids: Iterable[int],
     ) -> None:
         """
-        Invalidate selected main-table row identities.
+        Report that some rows of a main table are out of date.
 
-        Abstract contract. Backends may perform bounded repair, invalidate the entire table or observe live data.
-
-        Example:
-            Mark book ID 7 changed after an external edit; consult backend capabilities for visibility.
+        A backend may treat this as the whole table being out of date.
 
 
-        :param table: Main-table name or table API reference resolved by the backend.
-        :param ids: Durable row IDs identifying potentially changed or removed rows.
-        :return: None; the backend applies its refresh/invalidation policy.
+        :param table: Table, or its name.
+        :param ids: IDs of the rows that were changed or deleted.
+        :return: None.
         """
 
 

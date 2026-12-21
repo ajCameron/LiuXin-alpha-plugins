@@ -9,6 +9,13 @@
 
 ## 0.2.0 — unreleased
 
+### Documentation
+
+- Rewrite about 1,670 docstrings that were generated filler, described code that has
+  since moved, or were missing. Runtime behaviour is unchanged.
+
+### Database facade
+
 - Added experimental complete Database facade and provider factory contracts, including optional public maintenance hooks.
 
 ### Remaining native authoring extraction

@@ -1,9 +1,5 @@
 """
-Specify row, value-batch and whole-table deletion operations.
-
-Boolean success results in the shared SQL backend describe execution, not
-necessarily matched rows. Transaction and cleanup behavior varies by operation; the
-abstract declarations add no rollback or cascade guarantees.
+Define how a driver deletes rows.
 """
 
 __stability__ = "stable"
@@ -15,37 +11,22 @@ from typing import Any
 
 class DriverDeleteMixinAPI(abc.ABC):
     """
-    Specify row, value-batch and whole-table deletion operations.
+    Delete rows by ID, by value, or all at once.
 
-    Boolean success results in the shared SQL backend describe execution, not
-    necessarily matched rows. Transaction and cleanup behavior varies by operation; the
-    abstract declarations add no rollback or cascade guarantees. Abstract members must
-    be implemented by a backend; their empty bodies return None when called directly.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DriverDeleteMixinAPI)
-        True
+    Deleting a row that does not exist is not an error. If any deletion in a call fails,
+    for example because of a foreign key, none of them takes effect. The method notes
+    describe how LiuXin's SQL drivers behave; where SQLite and PostgreSQL differ, they
+    say so.
     """
 
     @abc.abstractmethod
     def direct_clear_table(self, target_table: str) -> bool:
         """
-        Delete every row, commit, and count remaining rows before closing the
-        connection.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Translate SQLite operational/integrity errors. The count is taken after an
-        explicit commit and is not an atomic guarantee against concurrent inserts.
-
-        Example:
-            >>> driver.direct_clear_table("works")  # doctest: +SKIP
+        Delete every row in a table and commit.
 
 
-        :param target_table: Existing table name, validated by the driver.
-        :return: Whether the follow-up row count is zero.
+        :param target_table: Name of an existing table.
+        :return: True if the table is empty afterwards.
         """
 
     @abc.abstractmethod
@@ -53,20 +34,14 @@ class DriverDeleteMixinAPI(abc.ABC):
         self, target_table: str, column: str, value: Any, many: bool = False
     ) -> bool:
         """
-        Delete matching rows in an owned transaction and always close the connection.
-
-        A failed batch rolls back earlier deletions. Exception translation retains the
-        original SQLite failure as its cause; cleanup cannot commit partial work.
-
-        Example:
-            A foreign-key failure on the second ID leaves both target rows intact.
+        Delete the rows whose column has a given value.
 
 
-        :param target_table: Existing table whose rows are deleted.
-        :param column: Trusted match column in that table.
-        :param value: Scalar match value, or iterable of values in batch mode.
-        :param many: Execute one equality predicate per supplied value when true.
-        :return: True after successful completion, including absent matches.
+        :param target_table: Name of an existing table.
+        :param column: Name of a column in that table.
+        :param value: Value to match, or several values when ``many`` is true.
+        :param many: Treat ``value`` as a collection of values.
+        :return: True, whether or not anything matched.
         """
 
     # Todo: Switch over to returning the affected ids?
@@ -75,23 +50,13 @@ class DriverDeleteMixinAPI(abc.ABC):
         self, target_table: str, column: str, values: Iterable[Any]
     ) -> bool | None:
         """
-        Delegate repeated column-value deletion to ``direct_delete``.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.direct_delete_many(
-            ...     "works", "work_title", [1, 2]
-            ... )  # doctest: +SKIP
+        Delete the rows whose column has any of several values.
 
 
-        :param target_table: Existing table name, validated by the driver.
-        :param column: Trusted column identifier interpolated into SQL.
-        :param values: Iterable of values bound without string coercion by the batch
-            deletion
-            helper.
-        :return: ``None``; the delegated boolean result is discarded.
+        :param target_table: Name of an existing table.
+        :param column: Name of a column in that table.
+        :param values: Values to match.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -99,21 +64,21 @@ class DriverDeleteMixinAPI(abc.ABC):
         self, target_table: str, row_ids: Iterable[int]
     ) -> bool:
         """
-        Delete IDs atomically, rolling back every deletion if any row is protected.
+        Delete several rows by ID.
 
 
-        :param target_table: Validated existing table name.
-        :param row_ids: Iterable of IDs; missing rows are harmless no-ops.
-        :return: True after the complete batch commits.
+        :param target_table: Name of an existing table.
+        :param row_ids: IDs of the rows.
+        :return: True, whether or not all of the rows existed.
         """
 
     @abc.abstractmethod
     def direct_delete_row_by_id(self, target_table: str, row_id: int) -> bool:
         """
-        Delete an ID and promptly release the operation's owned connection.
+        Delete one row by ID.
 
 
-        :param target_table: Existing table containing the row.
-        :param row_id: ID to delete; missing rows count as successful no-ops.
-        :return: True after commit; errors roll back and preserve their cause.
+        :param target_table: Name of an existing table.
+        :param row_id: ID of the row.
+        :return: True, whether or not the row existed.
         """

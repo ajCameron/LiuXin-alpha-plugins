@@ -1,11 +1,5 @@
 """
-Specify the composite contract for low-level database drivers.
-
-DatabaseDriverAPI combines lifecycle, raw SQL, schema, policy, relationship and row
-operations. Abstract bodies provide no implementation and return None if called
-directly. Concrete backend results, resource ownership and transaction boundaries
-must be observed; the method notes describe the existing shared SQL/SQLite
-implementations where relevant.
+Define :class:`DatabaseDriverAPI`, the full interface of a database driver.
 """
 
 from __future__ import annotations
@@ -98,19 +92,22 @@ class DatabaseDriverAPI[DatabaseContextT = object](
     DriverUpdateMixinAPI,
 ):
     """
-    Specify the composite contract for low-level database drivers.
+    Run SQL against one database and work with its rows as dictionaries.
 
-    DatabaseDriverAPI combines lifecycle, raw SQL, schema, policy, relationship and row
-    operations. Abstract bodies provide no implementation and return None if called
-    directly. Concrete backend results, resource ownership and transaction boundaries
-    must be observed; the method notes describe the existing shared SQL/SQLite
-    implementations where relevant. Abstract members must be implemented
-    by a backend; their empty bodies return None when called directly.
+    This is the lowest layer of database access. The mixins each cover one group of
+    operations, and this class adds connections, raw SQL and whole-database operations.
+    Names beginning ``direct_`` act on the database at once, without the checks that the
+    facade and catalogue layers add.
 
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DatabaseDriverAPI)
-        True
+    A driver keeps one *primary* connection, and may open short-lived ones for single
+    operations. Work on the primary connection stays uncommitted until its owner commits
+    it.
+
+    Table and column names are placed into SQL as they are given. Only pass names you
+    trust.
+
+    The method notes describe how LiuXin's SQL drivers behave; where SQLite and
+    PostgreSQL differ, they say so.
     """
 
     conn: SQLConnection | None
@@ -127,33 +124,17 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         dirty_records_queue: Queue[tuple[str, int, str]] | None = None,
     ) -> None:
         """
-        Initialize driver state and optionally open the primary connection.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Retain the metadata and facade by reference, install the FRBR creation hook and
-        macro helper, initialize schema caches and connection tracking, and attach a
-        no-op maintenance callback. A truthy set_conn opens a configured connection
-        immediately; otherwise conn is None. Store the dirty-record queue after
-        connection setup. No schema builder or maintenance worker is started here.
-        Missing database_path raises KeyError, and connection setup errors propagate.
-
-        Example:
-            >>> driver = concrete_driver_type(
-            ...     {"database_path": database_path}, set_conn=False
-            ... )  # doctest: +SKIP
+        Set up the driver, and connect if asked.
 
 
-        :param db_metadata: Mapping containing database_path; the path value is copied
-            to database_path while the mapping itself is retained.
-        :param db: Optional database facade retained for macro and shared-mixin
-            operations.
-        :param set_conn: Open a primary connection immediately when truthy; False defers
-            all connection setup.
-        :param dirty_records_queue: Queue or other object retained for later
-            dirty-record handling; not consumed here.
-        :return: None; initializes this driver and possibly its primary connection.
+        :param db_metadata: Connection settings. They must include ``database_path``.
+        :param db: Database facade that will use this driver, or None.
+        :param set_conn: Open the primary connection now instead of when it is first
+            needed.
+        :param dirty_records_queue: Queue that receives notices of changed rows, or
+            None.
+        :return: None.
+        :raises KeyError: If ``database_path`` is missing.
         """
 
     @abc.abstractmethod
@@ -167,75 +148,61 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         lock_row: bool = False,
     ) -> dict[str, Any] | None:
         """
-        Read stored values on the caller's connection without completing it.
+        Read a row's stored values on the caller's connection, before changing it.
 
-        Use the physical table's headings and backend qualification; request a
-        row lock only where supported. Missing records return None. Database
-        cell values, including the bound identity, remain backend-defined.
+        The transaction is left open.
+
+
+        :param connection: Connection whose transaction the change belongs to.
+        :param table: Name of an existing table.
+        :param id_column: Name of its ID column.
+        :param row_id: ID of the row.
+        :param lock_row: Stop other transactions changing the row, where the database
+            supports row locks.
+        :return: Column values, or None if the row does not exist.
         """
 
     @staticmethod
     @abc.abstractmethod
     def _canonicalise_table_name_for_cache(table: str) -> str:
         """
-        Coerce and trim a name, discard its schema prefix and remove one wrapper pair.
+        Reduce a table name to the form used as a cache key.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Recognize brackets and symmetric quote, backslash, percent or underscore
-        wrappers. This is a cache-key convenience, not an SQL parser or identifier
-        validator; failed text coercion returns the input.
-
-        Example:
-            >>> driver._canonicalise_table_name_for_cache("works")  # doctest: +SKIP
+        Spaces, a schema prefix and one pair of surrounding quotes or brackets are
+        removed. This does not check that the name is valid or safe to put into SQL.
 
 
-        :param table: Table or view name used for schema introspection.
-        :return: The canonicalized name, or the original input if coercion fails.
+        :param table: Name of a table or view.
+        :return: The plain name.
         """
 
     @abc.abstractmethod
     def _close_all_open_connections(self) -> None:
         """
-        Close owned handles without committing, retaining failed closes for retry.
+        Close every connection this driver opened, without committing.
 
-        Built-in handles deregister on success. Retain failed handles and the primary
-        alias if its close failed; report every error as an exception group. Returning
-        normally means there are no handles left in the ownership registry.
+        All of them are attempted. Any that fail to close are kept, so that the call can
+        be repeated.
+
+
+        :return: None, once nothing is left open.
+        :raises BaseExceptionGroup: If some connections could not be closed.
         """
 
     @abc.abstractmethod
     def _coerce_db_value(self, value: Any, declared_type: Any) -> Any:
         """
-        Convert a database cell according to the declared type's conversion bucket.
+        Convert a stored value to the Python type its column calls for.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Preserve None. Numeric buckets convert booleans to numbers and retain numeric
-        objects; INTEGER turns integral floats into ints, while REAL converts numeric
-        objects to floats. INTEGER and NUMERIC try integer text before decimal or
-        exponent text; REAL parses matching text as a float. Whitespace is stripped for
-        parsing only. Malformed numeric text retains its original spelling, and failed
-        numeric-text conversions are suppressed. No finite-value check is applied, so
-        overflow text can produce infinity.
-
-        BLOB converts bytes, bytearray and memoryview to bytes. Other fallback paths use
-        force_unicode, currently an alias for str: byte-like inputs outside BLOB are
-        represented as text rather than decoded, so b"12" does not become the number 12.
-        TEXT stringifies non-null values. Errors from stringification or direct
-        numeric-object conversion can propagate.
-
-        Example:
-            >>> driver._coerce_db_value("Example", "TEXT")  # doctest: +SKIP
+        Text that should be a number is converted if possible and otherwise left as
+        text. Bytes outside a BLOB column become their Python representation, such as
+        ``"b'12'"``; they are not decoded.
 
 
-        :param value: Database cell to convert; no container or text decoding protocol
-            is imposed on fallback objects.
-        :param declared_type: Backend declaration used by _sqlite_affinity; an empty or
-            unknown declaration still selects NUMERIC conversion.
-        :return: None, an int or float, bytes for byte-like BLOB input, or text.
+        :param value: Value read from the database.
+        :param declared_type: The column's declared type. A missing or unknown type is
+            treated as numeric.
+        :return: The converted value; None stays None.
         """
 
     @staticmethod
@@ -244,58 +211,38 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         value: Any,
     ) -> Optional[Union[bool, int, float, str, bytes]]:
         """
-        Preserve scalar numeric kinds and stringify values without a declared type.
+        Convert a stored value whose column type is not known.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Return None unchanged and coerce bool, int and float instances to their
-        corresponding built-in types, testing bool first. Convert memoryview to bytes.
-        For bytes and bytearray, first make bytes and then call force_unicode, currently
-        str, so the result includes the bytes representation rather than decoded
-        content. Other values also use str; its errors propagate.
-
-        Numeric strings retain their text and whitespace because no affinity is
-        available to justify parsing them.
-
-        Example:
-            >>> driver._coerce_untyped_value("Example")  # doctest: +SKIP
+        Numbers stay numbers and text stays text, even if it looks like a number. Bytes
+        become their Python representation, but a ``memoryview`` becomes bytes.
 
 
-        :param value: Cell whose type is not described by a table declaration.
-        :return: None, a built-in bool/int/float, bytes for memoryview, or text.
+        :param value: Value read from the database.
+        :return: The converted value; None stays None.
         """
 
     @staticmethod
     @abc.abstractmethod
     def _normalize_declared_type(declared_type: Any) -> str:
         """
-        Uppercase the first type token and remove a parenthesized size suffix.
+        Return the first word of a declared column type, in capitals and without its
+        size.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Convert non-null input with str, trim surrounding whitespace and discard tokens
-        after the first. This is a lexical convenience rather than a SQL declaration
-        parser.
-
-        Example:
-            >>> driver._normalize_declared_type("TEXT")  # doctest: +SKIP
+        For example, ``varchar(20) not null`` becomes ``VARCHAR``.
 
 
-        :param declared_type: Backend type declaration or another stringifiable value;
-            None means no type.
-        :return: Uppercase first token without its size suffix, or empty text.
+        :param declared_type: Type from the table definition, or None.
+        :return: The type name, or empty text if there is none.
         """
 
     @abc.abstractmethod
     def _register_open_connection(self, conn: ConnectionT) -> ConnectionT:
         """
-        Track a live connection and return it unchanged.
+        Remember a new connection so that the driver can close it on shutdown.
 
-        Built-in connection implementations deregister immediately on close.
-        Foreign raw connections without callback attributes remain owned until
-        driver shutdown. Maintenance binding failures propagate.
+
+        :param conn: Connection just opened.
+        :return: The same connection.
         """
 
     @abc.abstractmethod
@@ -307,34 +254,15 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         row: Sequence[Any],
     ) -> dict[Any, Any]:
         """
-        Pair headings with converted row cells, retaining set-valued cells by identity.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        A truthy table selects its cached declared-type map and typed conversion.
-        Missing entries use an empty declaration, which selects NUMERIC; a falsey table
-        instead uses untyped conversion. Fetch the map before iterating, even for empty
-        headings. Set-valued cells bypass conversion without copying.
-
-        Iterate headings and index the row: surplus cells are ignored and too few cells
-        raise IndexError. Duplicate headings overwrite earlier values. Headings must be
-        hashable; the legacy set-heading branch still attempts dictionary insertion, so
-        a plain set heading raises TypeError. Schema lookup and cell conversion errors
-        propagate.
-
-        Example:
-            >>> driver._row_to_dict(
-            ...     headings=["work_id", "work_title"], row=(1, "Example")
-            ... )  # doctest: +SKIP
+        Turn a database row into a dictionary with converted values.
 
 
-        :param table: Trusted table spelling for declared-type lookup, or a falsey value
-            such as None to avoid that lookup and use untyped conversion.
-        :param headings: Ordered dictionary keys; may contain non-string hashable values
-            and duplicates, but plain set keys are unsupported.
-        :param row: Indexable cell sequence with at least one value per heading.
-        :return: A new heading-to-value dictionary; retained sets are shared with row.
+        :param table: Table the row came from, whose column types guide the conversion.
+            None converts the values without type information.
+        :param headings: Column names, in the order of the values.
+        :param row: The values. Extra values are ignored.
+        :return: A new dictionary from column name to value.
+        :raises IndexError: If there are fewer values than names.
         """
 
     @staticmethod
@@ -343,24 +271,12 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         *, target_table: str, row_dict: dict[str, Any]
     ) -> None:
         """
-        Replace embedded NUL characters in string values with visible ``<NUL>`` text.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Mutate the mapping in place; non-string values are untouched. The table argument
-        is currently unused.
-
-        Example:
-            >>> driver._sanitize_embedded_nul_text(
-            ...     target_table="works", row_dict={"work_id": 1}
-            ... )  # doctest: +SKIP
+        Replace NUL characters in text values with a visible ``<NUL>``.
 
 
-        :param target_table: Table context accepted by the helper but not consulted.
-        :param row_dict: Mutable column/value mapping whose string payloads are
-            sanitized.
-        :return: ``None``.
+        :param target_table: Name of the table; not used.
+        :param row_dict: Column values, changed in place.
+        :return: None.
         """
 
     # Todo: Probably not an API level function
@@ -368,77 +284,45 @@ class DatabaseDriverAPI[DatabaseContextT = object](
     @abc.abstractmethod
     def _sqlite_affinity(cls, declared_type: str) -> str:
         """
-        Select this mixin's conversion bucket from the normalized first type token.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Check substrings in order: INT, then CHAR/CLOB/TEXT, then BLOB, then
-        REAL/FLOA/DOUB. Empty and unrecognized tokens fall through to NUMERIC. The
-        preceding normalization discards size suffixes and later tokens; this is a
-        simplified classification, not a complete SQL type parser.
-
-        Example:
-            >>> driver._sqlite_affinity("TEXT")  # doctest: +SKIP
+        Decide how to convert a column's values, following SQLite's rules for type
+        names.
 
 
-        :param declared_type: Type declaration passed to _normalize_declared_type; None
-            or blank text produces the NUMERIC fallback.
-        :return: One of INTEGER, TEXT, BLOB, REAL or NUMERIC.
+        :param declared_type: Type from the table definition, or None.
+        :return: ``INTEGER``, ``TEXT``, ``BLOB``, ``REAL``, or ``NUMERIC`` for anything
+            else.
         """
 
     # Todo: See below?
     @abc.abstractmethod
     def _zero_prop_cache(self) -> None:
         """
-        Invalidate schema caches when the schema version changed or cannot be checked.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Locations are always invalidated. Wrapper-derived cache clearing and metadata
-        refresh are best effort; their exceptions are suppressed.
-
-        Example:
-            >>> driver._zero_prop_cache()  # doctest: +SKIP
+        Forget cached facts about the schema if it has changed or cannot be checked.
 
 
-        :return: ``None``.
+        :return: None.
         """
 
     @abc.abstractmethod
     def call_after_table_changes(self) -> None:
         """
-        Refresh metadata and force the combined table/column cache to be rebuilt.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.call_after_table_changes()  # doctest: +SKIP
+        Rebuild the cached schema information after creating or altering tables.
 
 
-        :return: ``None``.
+        :return: None.
         """
 
     @abc.abstractmethod
     def close(self) -> None:
         """
-        Close all known connections while retaining the driver object for reuse.
+        Close every connection, discarding uncommitted work.
 
-        Discard pending work without committing. Attempt every owned handle, retain
-        failed ones and report incomplete shutdown; callers may retry. The shared
-        SQL implementation raises an exception group containing every close error.
-        A normal return guarantees that no owned handles remain.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.close()  # doctest: +SKIP
+        The driver object can be used again afterwards. If some connections fail to
+        close, they are kept and the call can be repeated.
 
 
-        :return: ``None``.
+        :return: None, once nothing is left open.
+        :raises BaseExceptionGroup: If some connections could not be closed.
         """
 
     @abc.abstractmethod
@@ -446,27 +330,42 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         self, path: str | PathLike[str] | None = None
     ) -> str | PathLike[str]:
         """
-        Publish a verified, create-only SQLite backup of committed state.
+        Write a checked copy of the committed database to a new file.
 
-        Include WAL data using a separate reader; preserve primary pending writes.
-        Reject existing destinations and source/sidecar paths. PostgreSQL backup
-        remains an explicit external operation rather than a file copy.
+        Only SQLite supports this; back up a PostgreSQL database with its own tools.
+        Uncommitted work is not included and is not disturbed.
+
+
+        :param path: File to create, or None to let the driver choose. An existing file
+            is never replaced.
+        :return: Path of the backup.
         """
 
     @abc.abstractmethod
     def direct_create_new_database(self) -> None:
         """
-        Create without replacing an existing file or populated server schema.
+        Create a new, empty catalogue.
 
-        File drivers must be constructed without opening the target. Preparation
-        owns and releases its connections, and publication must detect collisions.
+        Nothing existing is replaced: creation fails if the file exists or the server
+        schema already has tables. For a file database, create the driver without
+        connecting it first.
+
+
+        :return: None.
         """
 
     def direct_replace_database(
         self, *, backup_path: str | PathLike[str]
     ) -> pathlib.Path:
         """
-        Replace offline storage with a required backup, if the backend supports it.
+        Replace the database with a new, empty catalogue, after taking a required
+        backup.
+
+        Not every driver supports this. Close all connections first.
+
+
+        :param backup_path: Where to put the backup.
+        :return: Path of the backup.
         """
         raise NotImplementedError("This driver does not support database replacement.")
 
@@ -474,43 +373,58 @@ class DatabaseDriverAPI[DatabaseContextT = object](
     def direct_get_backend_capabilities(
         self, *, connection: QueryConnection | None = None
     ) -> BackendCapabilities:
-        """Report the adapter's facilities and live limits without committing."""
+        """
+        Report what the database can do and its current limits.
+
+
+        :param connection: Connection to ask on, or None to use the driver's own. Its
+            transaction is left open.
+        :return: The capabilities.
+        """
 
     @abc.abstractmethod
     def direct_get_physical_table_spec(
         self, table: str, *, connection: QueryConnection | None = None
     ) -> PhysicalTableSpec:
-        """Inspect native schema on the supplied handle; close only owned resources."""
+        """
+        Describe a table as the database itself defines it.
+
+
+        :param table: Name of an existing table.
+        :param connection: Connection to use, or None to open one. A connection passed
+            in is not closed.
+        :return: The table's columns, keys and indexes.
+        """
 
     @abc.abstractmethod
     def _get_unique_column_groups(self, table: str) -> tuple[tuple[str, ...], ...]:
-        """Return non-partial unique index columns for relationship introspection."""
+        """
+        Return the sets of columns that the database keeps unique in a table.
+
+        Unique indexes that cover only some rows are left out. Links use this to work
+        out their cardinality.
+
+
+        :param table: Name of an existing table.
+        :return: One tuple of column names per unique index.
+        """
 
     @abc.abstractmethod
     def direct_execute(
         self, sql: str, values: SQLParameters | int | None = None
     ) -> QueryCursor:
         """
-        Execute one statement using a live primary connection and its transaction
-        context.
+        Run one SQL statement on the primary connection.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Open a missing primary handle; propagate a failed liveness probe without
-        replacing an existing handle or completing its transaction. Convert an integer
-        binding to a one-element text tuple. Statement execution still uses the
-        connection context and its commit/rollback semantics. Execution failures
-        become DatabaseDriverError; finally attempt a cache refresh.
-
-        Example:
-            >>> driver.direct_execute("SELECT 1")  # doctest: +SKIP
+        A statement run this way is committed on success and rolled back on failure,
+        together with any earlier uncommitted work on that connection.
 
 
-        :param sql: SQL text to execute, with placeholders when bindings are supplied.
-        :param values: Optional bindings; a bare integer is converted to a one-element
-            string tuple.
-        :return: The backend result cursor; the caller owns its cursor lifetime.
+        :param sql: Statement to run.
+        :param values: Values for its placeholders, or None. A single integer is
+            accepted and is bound as text.
+        :return: The cursor, which the caller should close.
+        :raises DatabaseDriverError: If the statement fails.
         """
 
     @abc.abstractmethod
@@ -518,98 +432,58 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         self, sql: str, values: Iterable[SQLParameters] | None = None
     ) -> None:
         """
-        Execute a batch on the primary connection, or delegate an unbound script.
+        Run one SQL statement once for each set of values.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Normalize scalar entries in an outer tuple before SQL execution. Consume
-        other binding iterables once, without retrying failures. The connection
-        context rolls back on input, adaptation or SQL errors; DatabaseDriverError
-        retains the original cause. This context also completes earlier primary
-        work. Refresh caches after success. With values=None, delegate to
-        direct_executescript.
-
-        Example:
-            >>> driver.direct_executemany("SELECT 1")  # doctest: +SKIP
+        Either all of them take effect or none do. Success also commits earlier
+        uncommitted work on the primary connection.
 
 
-        :param sql: SQL text to execute, with placeholders when bindings are supplied.
-        :param values: Binding rows, an outer tuple of scalar values, or ``None`` for
-            script execution.
-        :return: ``None``.
+        :param sql: Statement to run.
+        :param values: One sequence of values per run. A tuple of plain values is
+            treated as one value per run. With None, ``sql`` is run as a script by
+            :meth:`direct_executescript`.
+        :return: None.
+        :raises DatabaseDriverError: If any run fails.
         """
 
     @abc.abstractmethod
     def direct_get_db_unique_id(self) -> Optional[str]:
         """
-        Read the database identity from its sole metadata row.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Multiple rows raise DatabaseIntegrityError. Reuse the primary connection when
-        available, otherwise close the temporary handle in finally.
-
-        Example:
-            >>> driver.direct_get_db_unique_id()  # doctest: +SKIP
+        Return the ID that identifies this catalogue.
 
 
-        :return: The stored identity value, or ``None`` when there are no rows or the
-            value is null.
+        :return: The ID, or None if it has not been set.
+        :raises DatabaseIntegrityError: If the metadata table has more than one row.
         """
 
     @abc.abstractmethod
     def direct_get_null_row(self, table: str) -> dict[str, Any] | Literal[False]:
         """
-        Check for and fetch the ID-zero row using separate queries.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        A concurrent deletion between the queries can still produce False.
-
-        Example:
-            >>> driver.direct_get_null_row("works")  # doctest: +SKIP
+        Return the row with ID 0, which stands for "none" or "unknown".
 
 
-        :param table: Table name resolved by the host driver.
-        :return: The sentinel row dictionary, or ``False`` if absent.
+        :param table: Name of an existing table.
+        :return: Column values, or False if the table has no such row.
         """
 
     @abc.abstractmethod
     def direct_has_null_row(self, table: str) -> bool:
         """
-        Check for an ID-zero sentinel in a validated table and always close the query
-        connection.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.direct_has_null_row("works")  # doctest: +SKIP
+        Return whether a table has a row with ID 0.
 
 
-        :param table: Table name resolved by the host driver.
-        :return: Whether a row with ID zero exists.
+        :param table: Name of an existing table.
+        :return: True if it does.
         """
 
     @abc.abstractmethod
     def direct_self_delete(self) -> None:
         """
-        Close known handles and remove the configured database file.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Access checks and removal failures raise DatabaseDriverError. Windows permission
-        failures receive bounded retries; successful deletion invalidates caches.
-
-        Example:
-            >>> driver.direct_self_delete()  # doctest: +SKIP
+        Close all connections and permanently delete the database file.
 
 
-        :return: ``None``.
+        :return: None.
+        :raises DatabaseDriverError: If the file cannot be deleted.
         """
 
     @abc.abstractmethod
@@ -620,47 +494,33 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         **fields: Any,
     ) -> bool:
         """
-        Merge updates and delegate a sentinel-row update to the row writer.
+        Change the row with ID 0.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Missing sentinels raise InputIntegrityError. Keyword fields mutate an input dict
-        in place and win over its values. Supplied ID-column updates also override the
-        initial zero, so callers must omit that column to target the sentinel.
-
-        Example:
-            >>> driver.direct_update_null_row(
-            ...     "works", {"work_title": "Unknown"}
-            ... )  # doctest: +SKIP
+        Do not include the ID column: a value there would redirect the change to another
+        row.
 
 
-        :param table: Table name resolved by the host driver.
-        :param updates: Optional dict or dict-convertible pairs of column/value updates.
-        :param fields: Column/value keyword overrides merged into the updates mapping.
-        :return: ``True`` after the update helper returns.
+        :param table: Name of an existing table.
+        :param updates: New column values, or None. A dictionary passed here is modified
+            if ``fields`` are given too.
+        :param fields: New column values given by name; these win over ``updates``.
+        :return: True.
+        :raises InputIntegrityError: If the table has no such row.
         """
 
     @abc.abstractmethod
     def direct_dirty_record(self, table: str, table_id: int, reason: str) -> None:
         """
-        Enqueue a dirty-record notification, warning if the table is unrecognized.
+        Announce that a row has changed, by adding a notice to the queue.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        An unknown table is still queued. This method performs no database write.
-
-        Example:
-            >>> driver.direct_dirty_record(
-            ...     "works", 1, "title changed"
-            ... )  # doctest: +SKIP
+        Nothing is written to the database. An unknown table is logged as a warning, but
+        the notice is still queued.
 
 
-        :param table: Table name checked against the host's current table collection.
-        :param table_id: ID of the affected record.
-        :param reason: Reason string retained in the queued tuple.
-        :return: ``None``.
+        :param table: Name of the row's table.
+        :param table_id: ID of the row.
+        :param reason: Why the row changed.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -670,13 +530,16 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         sql: str | bytes | None = None,
     ) -> None:
         """
-        Rebuild a file-backed SQLite database from its SQL dump.
+        Rebuild a SQLite database from its own SQL, to repair or compact it.
 
-        Require idle tracked connections and caller-coordinated exclusive access.
-        Load into a private candidate, then validate integrity and foreign keys
-        before replacing the original. Prefix SQL and progress callbacks remain
-        supported. Failures before publication preserve the source; a completed
-        replacement has no automatic rollback. PostgreSQL does not implement this.
+        The new copy is checked before it replaces the original, so a failure up to that
+        point leaves the original alone. Nothing else may be using the database.
+        PostgreSQL does not support this.
+
+
+        :param callback: Function called with progress messages, or None.
+        :param sql: SQL to run before the dump is loaded, or None.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -684,58 +547,36 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         self, sql: str, parameters: SQLParameters | None = None
     ) -> Optional[int]:
         """
-        Execute one statement on a fresh connection and commit.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Return lastrowid and close the owned cursor/connection on every path;
-        backend execution errors propagate.
-
-        Example:
-            >>> driver.direct_execute_sql("SELECT 1")  # doctest: +SKIP
+        Run one SQL statement on its own connection and commit it.
 
 
-        :param sql: SQL text to execute, with placeholders when bindings are supplied.
-        :param parameters: Optional sequence of values bound to SQL placeholders.
-        :return: The backend cursor lastrowid, whose meaning depends on the statement.
+        :param sql: Statement to run.
+        :param parameters: Values for its placeholders, or None.
+        :return: ID of the last inserted row, which means nothing for other statements.
         """
 
     @abc.abstractmethod
     def direct_executescript(self, sqlscript: str) -> None:
         """
-        Run trusted multi-statement SQL on the primary connection and refresh caches.
+        Run several SQL statements on the primary connection.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Create a primary handle if absent, wrap execution failures as
-        DatabaseDriverError and attempt refresh in finally. Backend executescript
-        transaction behavior still applies.
-
-        Example:
-            >>> driver.direct_executescript(
-            ...     "CREATE TABLE sample (value TEXT);"
-            ... )  # doctest: +SKIP
+        Only run scripts you trust. SQLite commits any open transaction before a script
+        starts.
 
 
-        :param sqlscript: SQL script text passed to the backend executescript method.
-        :return: ``None``.
+        :param sqlscript: The statements.
+        :return: None.
+        :raises DatabaseDriverError: If the script fails.
         """
 
     @abc.abstractmethod
     def exists(self) -> bool:
         """
-        Check whether the configured database path exists, without opening it.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.exists()  # doctest: +SKIP
+        Return whether the database is there, without opening it.
 
 
-        :return: Whether ``os.path.exists(database_path)`` succeeds.
+        :return: True if it exists. For SQLite, this means that the file exists; its
+            contents are not checked.
         """
 
     # Todo: Need a protocol for this
@@ -743,44 +584,25 @@ class DatabaseDriverAPI[DatabaseContextT = object](
     @abc.abstractmethod
     def get_connection(self) -> SQLConnection:
         """
-        Open, configure and track a distinct connection to a supported catalogue.
+        Open an additional connection to the catalogue.
 
-        Built-in drivers validate the base schema revision before bootstrap. SQLite
-        also checks persisted search-index semantics, binds containers locally and leaves
-        global sqlite3 adapter/converter state unchanged. Raw container values require
-        explicit decoding. PostgreSQL selects and validates the configured schema.
-
-        Unversioned or unsupported catalogues are refused. New catalogues are created
-        through explicit creation APIs using private preparation connections; an empty
-        :memory: database is not an admitted native catalogue. Existing primary handles
-        are not replaced, and callers retain transaction ownership.
-
-        Example:
-            Open an auxiliary handle with driver.get_connection(), finish its transaction,
-            and close it explicitly or through driver cleanup.
+        The catalogue's version is checked first, and a missing, unversioned or
+        unsupported catalogue is refused. The caller must finish its own transactions
+        and close the connection; the driver closes any that are left when it shuts
+        down.
 
 
-        :return: A fresh configured connection tracked for driver cleanup.
+        :return: New connection.
         """
 
     @abc.abstractmethod
     def get_id_from_row_dict(self, row_dict: dict[str, Any]) -> Any:
         """
-        Infer the row table and extract its ID column when present.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Table inference can mutate the input and raise; an absent ID is the only
-        explicit False result.
-
-        Example:
-            >>> driver.get_id_from_row_dict({"work_id": 1})  # doctest: +SKIP
+        Return the ID held in a row dictionary.
 
 
-        :param row_dict: Column-to-value mapping; table inference removes any ``table``
-            key in place.
-        :return: The stored ID value, or ``False`` when that column is absent.
+        :param row_dict: Column values. A ``table`` entry is removed from it.
+        :return: The ID, or False if the ID column is missing.
         """
 
     @abc.abstractmethod
@@ -790,22 +612,17 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         headings_and_columns: Optional[dict[str, set[str]]] = None,
     ) -> str:
         """
-        Return the first table containing a column in the supplied or current mapping.
+        Find which table a column belongs to.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Ambiguity is resolved by mapping order; an unknown column raises
-        InputIntegrityError.
-
-        Example:
-            >>> driver.direct_identify_table_from_column("work_title")  # doctest: +SKIP
+        Column names are normally unique across a catalogue. If several tables have the
+        column, the first is returned.
 
 
-        :param column_heading: Exact column heading to locate.
-        :param headings_and_columns: Optional table-to-column-list mapping; ``None``
-            reads the driver schema.
-        :return: The first matching table name.
+        :param column_heading: Name of the column.
+        :param headings_and_columns: Column names by table to search, or None to use the
+            database's own.
+        :return: Name of the table.
+        :raises InputIntegrityError: If no table has the column.
         """
 
     @abc.abstractmethod
@@ -813,22 +630,14 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         self, row_dict: dict[str, Any]
     ) -> str | Literal[False]:
         """
-        Find the first table whose columns contain every supplied row key.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Remove a ``table`` key from the input. An empty remaining mapping returns False;
-        no match raises DatabaseIntegrityError with partial-match diagnostics. Values do
-        not participate in matching.
-
-        Example:
-            >>> driver.direct_identify_table_from_row({"work_id": 1})  # doctest: +SKIP
+        Find which table a row dictionary belongs to, from its column names.
 
 
-        :param row_dict: Column-to-value mapping; table inference removes any ``table``
-            key in place.
-        :return: The first matching table name, or ``False`` for an empty mapping.
+        :param row_dict: Column values. A ``table`` entry is removed from it and is not
+            used.
+        :return: Name of the first table that has every column, or False for an empty
+            dictionary.
+        :raises DatabaseIntegrityError: If no table has them all.
         """
 
     @abc.abstractmethod
@@ -840,146 +649,90 @@ class DatabaseDriverAPI[DatabaseContextT = object](
         bindings: SQLParameters | None = None,
     ) -> Iterator[dict[str, Any]]:
         """
-        Execute supplied SQL lazily and yield converted row dictionaries.
+        Run a query and yield its rows as dictionaries, one at a time.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        A table enables declared-type conversion. The connection closes in finally when
-        exhausted, explicitly closed or interrupted by an exception; abandoning a live
-        generator can retain it.
-
-        Example:
-            >>> driver.direct_iterator_return(
-            ...     "SELECT work_id, work_title FROM works",
-            ...     ["work_id", "work_title"],
-            ...     table="works",
-            ... )  # doctest: +SKIP
+        A connection stays open until the iterator is finished or closed, so do not
+        abandon it partway.
 
 
-        :param stmt: Trusted SQL statement to execute.
-        :param headings: Reusable ordered column-name iterable matching each result row.
-        :param table: Optional table context for declared-type conversion.
-        :param bindings: Optional parameter sequence passed unchanged to execute.
-        :return: A generator of row dictionaries despite the None annotation.
+        :param stmt: Query to run.
+        :param headings: Column names, in the order the query returns them.
+        :param table: Table whose column types guide the conversion of values, or None.
+        :param bindings: Values for the query's placeholders.
+        :return: Iterator over row dictionaries, despite the None annotation.
         """
 
     @property
     @abc.abstractmethod
     def macros(self) -> "DatabaseMacrosAPI[DatabaseContextT]":
         """
-        Expose the macro helper already installed on this driver.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.macros  # doctest: +SKIP
+        Return the helper that holds this driver's ready-made queries.
 
 
-        :return: The stored ``_macros`` object.
+        :return: The macros object.
         """
 
     @abc.abstractmethod
     def refresh(self, reconnect: bool = False) -> None:
         """
-        Invalidate cached state while preserving a usable primary connection.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Probe failures propagate and retain the primary transaction and TEMP objects.
-        Only an explicit reconnect replaces the handle.
-
-        Example:
-            >>> driver.refresh()  # doctest: +SKIP
+        Forget cached schema information and check that the primary connection still
+        works.
 
 
-        :param reconnect: Force a new primary connection even when the current one
-            responds to a liveness probe.
-        :return: ``None``.
+        :param reconnect: Also replace the primary connection, which discards its
+            uncommitted work.
+        :return: None.
         """
 
     @abc.abstractmethod
     def reopen(self) -> None:
         """
-        Replace the primary connection, suppressing errors from closing the old handle.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Opening failures propagate; caches are not refreshed here.
-
-        Example:
-            >>> driver.reopen()  # doctest: +SKIP
+        Close the primary connection and open a new one, discarding uncommitted work.
 
 
-        :return: ``None``.
+        :return: None.
         """
 
     @abc.abstractmethod
     def shell(self) -> None:
         """
-        Run an interactive SQL loop on a fresh connection.
+        Let the user type SQL at a prompt.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Print the target and warning, then concatenate input lines without added
-        newlines until sqlite3.complete_statement accepts the buffer. Execute one
-        statement and commit after each successful execution; print fetched rows only
-        when the stripped text starts with SELECT. SQLite errors are printed and the
-        buffer is discarded without an explicit rollback. Other errors propagate.
-
-        A blank line exits even with incomplete buffered SQL. Normal exit refreshes
-        cached metadata and closes the connection; exceptions or interrupts have no
-        finally cleanup. This is unrestricted SQL on the configured database, with no
-        confirmation or read-only mode.
-
-        Example:
-            >>> driver.shell()  # doctest: +SKIP
+        Statements run without confirmation, and each is committed. A blank line ends
+        the session.
 
 
-        :return: None; may commit arbitrary SQL changes and refresh the driver caches.
+        :return: None.
         """
 
     @abc.abstractmethod
     def simple_print_progress_handler(self) -> None:
         """
-        Print the counter at multiples of one hundred million, then increment it.
+        Print a counter occasionally, to show that a long statement is still running.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.simple_print_progress_handler()  # doctest: +SKIP
+        SQLite calls this many times during a statement.
 
 
-        :return: ``None``.
+        :return: None.
         """
 
     @abc.abstractmethod
     def sql_dump(self) -> Iterator[str]:
         """
-        Yield SQL using the borrowed primary connection without completing it.
+        Yield the SQL that would recreate the database.
 
-        Pending primary writes are included. Exhaustion and early close never
-        commit, roll back or close that connection. Serialize connection use for
-        the whole iteration; use a caller-owned read transaction for a stable
-        multi-statement snapshot.
+        This reads through the primary connection, so uncommitted work is included. Do
+        not use that connection for anything else until the iterator is finished.
+
+
+        :return: Iterator over SQL statements.
         """
 
     @abc.abstractmethod
     def zero_prop_cache(self) -> None:
         """
-        Invoke the internal cache invalidation and metadata refresh routine.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.zero_prop_cache()  # doctest: +SKIP
+        Forget cached facts about the schema, so that they are read again when needed.
 
 
-        :return: ``None``.
+        :return: None.
         """

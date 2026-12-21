@@ -1,5 +1,5 @@
 """
-Helpers for conversion reports.
+Attach a shared conversion report to the object doing the converting.
 """
 
 from __future__ import annotations
@@ -19,20 +19,20 @@ def ensure_conversion_report(
     edge_name: str | None = None,
 ) -> ConversionReport:
     """
-    Perform the ensure conversion report operation under explicit file-format and conversion rules.
+    Return the holder's conversion report, creating one if it has none.
 
-    Example:
-        Exercise ensure conversion report through a regression in the LiuXin-alpha repository::
+    Plugins that take part in one conversion can call this with the same options object
+    and add to the same report. A new report is stored as ``holder.conversion_report``.
+    If the holder refuses the attribute, the report is still returned, but the next call
+    creates another.
 
-            python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
 
-
-    :param holder: Value supplied for holder under the utility contract.
-    :param source_format: Value supplied for source format under the utility contract.
-    :param target_format: Value supplied for target format under the utility contract.
-    :param edge_name: Value supplied for edge name under the utility contract.
-    :return: The normalized value, metadata record, path, stream result or collection
-        described above.
+    :param holder: Object that carries the report, such as conversion options, or None
+        for a report nobody else shares.
+    :param source_format: Source format, used if the report has none.
+    :param target_format: Target format, used if the report has none.
+    :param edge_name: Conversion edge name, used if the report has none.
+    :return: The existing or newly created report.
     """
     report = getattr(holder, "conversion_report", None)
     if isinstance(report, ConversionReport):

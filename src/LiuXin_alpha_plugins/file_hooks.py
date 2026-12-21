@@ -1,4 +1,9 @@
-"""Reusable native file and metadata hook defaults."""
+"""
+Provide base classes for plugins that act on book files as they pass through.
+
+There are three families here: file-type plugins, which can alter a book on import or
+around a conversion; metadata readers; and metadata writers.
+"""
 
 from __future__ import annotations
 
@@ -16,12 +21,18 @@ calibre_numeric_version = (0, 0, 0)
 
 class FileTypePluginBase(Plugin):
     """
-    A plugin transforms a particular set of file types.
+    Alter or inspect book files at chosen moments.
 
-    Example:
-        Exercise FileTypePlugin through a consuming regression::
+    Set ``file_types`` and at least one ``on_...`` flag; with every flag left False the
+    plugin never runs.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar file_types: Extensions the plugin applies to, lower case and without dots.
+        ``{"*"}`` means every type.
+    :ivar on_import: Run :meth:`run` when a book is added to the library.
+    :ivar on_postimport: Call :meth:`postimport` after a book has been added.
+    :ivar on_preprocess: Run :meth:`run` on a book about to be converted.
+    :ivar on_postprocess: Run :meth:`run` on a book that conversion has just produced.
     """
 
     file_types: set[str] = set()
@@ -33,47 +44,47 @@ class FileTypePluginBase(Plugin):
 
     def run(self, path_to_ebook: str) -> str:
         """
-        Run the plugin. Must be implemented in subclasses.
+        Process a book and return the file to use from now on.
 
-        Example:
-            Exercise FileTypePlugin.run through a consuming regression::
+        The default leaves the book alone. To change it, write a new file, for example
+        with :meth:`~LiuXin_alpha_plugins.application.PluginBase.temporary_file`, and
+        return that path. Do not modify the original.
 
-                python -m pytest -q tests/plugins/test_plugin_base.py
 
-
-        :param path_to_ebook: Value supplied for path to ebook under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param path_to_ebook: Absolute path of the book.
+        :return: Path of the processed book, or the original path if nothing changed.
         """
         return path_to_ebook
 
     def postimport(self, book_id, book_format, db):
         """
-        Called post import, i.e., after the book file has been added to the database.
+        React to a book that has just been added to the library.
 
-        Example:
-            Exercise FileTypePlugin.postimport through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        The default does nothing. Called only when ``on_postimport`` is true.
 
 
-        :param book_id: Value supplied for book id under the utility contract.
-        :param book_format: Value supplied for book format under the utility contract.
-        :param db: Value supplied for db under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param book_id: Library ID of the new book.
+        :param book_format: Extension of the file that was added.
+        :param db: Library database.
+        :return: None.
         """
         pass
 
 
 class MetadataReaderMixinBase:
     """
-    We want both LiuXin and calibre metadata readers to have a common interface - but not a common class heirachy.
+    Define what a metadata reader does, separately from the plugin base class.
 
-    Example:
-        Exercise  MetadataReaderPlugin through a consuming regression::
+    Both calibre-style readers
+    and :class:`~LiuXin_alpha_plugins.native_families.LXMetadataReaderPluginBase` use
+    this mixin. When it is listed after ``PluginBase``, the identity attributes set here
+    (``author``, ``version``, ``plugin_type`` and ``supported_platforms``) are hidden by
+    the ones on ``PluginBase``.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar file_types: Extensions this reader understands, lower case and without dots.
+    :ivar inplace_run_cost: How expensive :meth:`get_metadata_inplace` is, ``"high"`` by
+        default.
     """
 
     file_types = frozenset([])
@@ -85,53 +96,42 @@ class MetadataReaderMixinBase:
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         """
-        Startup the plugin.
-
-        Example:
-            Exercise  MetadataReaderPlugin.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Start in thorough mode and continue with the next base class.
 
 
-        :param args: Positional values forwarded to the compatibility implementation.
-        :param kwargs: Keyword values forwarded to the compatibility implementation.
-        :return: None; validated state is stored on the receiving object.
+        :param args: Passed to the next base class.
+        :param kwargs: Passed to the next base class.
+        :return: None.
         """
         super().__init__(*args, **kwargs)
         self.quick = False
 
     def get_metadata(self, stream: BinaryIO, ftype: str):
         """
-        Return metadata for the file represented by stream (a file like object that supports reading).
+        Read a book's metadata from an open file.
 
-        Example:
-            Exercise  MetadataReaderPlugin.get metadata through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Subclasses must override this. When ``self.quick`` is true, skip slow work such
+        as rendering a cover.
 
 
-        :param stream: Input or output stream wrapped by the terminal or compatibility
-            layer.
-        :param ftype: Value supplied for ftype under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param stream: Open, seekable binary file holding the book. Leave it open.
+        :param ftype: Extension of the book, one of ``file_types``.
+        :return: Metadata object for the book.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     def get_metadata_inplace(self, file_path: pathlib.Path | str, ftype: str):
         """
-        Returns metadata for the file represented by the file path.
+        Read a book's metadata from its path.
 
-        Example:
-            Exercise  MetadataReaderPlugin.get metadata inplace through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        The default opens the file and calls :meth:`get_metadata`. Override it if the
+        format can be read more cheaply from a path.
 
 
-        :param file_path: Value supplied for file path under the utility contract.
-        :param ftype: Value supplied for ftype under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param file_path: Book to read. It is opened for reading only.
+        :param ftype: Extension of the book, one of ``file_types``.
+        :return: Metadata object for the book.
         """
         with open(file_path, "rb") as md_file_stream:
             return self.get_metadata(stream=md_file_stream, ftype=ftype)
@@ -139,30 +139,27 @@ class MetadataReaderMixinBase:
 
 class MetadataReaderPluginBase(Plugin, MetadataReaderMixinBase):
     """
-    A plugin that implements reading metadata from a set of file types.
+    Read metadata from a set of file types, in calibre's plugin style.
 
-    Example:
-        Exercise MetadataReaderPlugin through a consuming regression::
-
-            python -m pytest -q tests/plugins/test_plugin_base.py
+    Set ``file_types`` and implement ``get_metadata``. Set ``author``, ``plugin_type``
+    and ``supported_platforms`` as well: those defaults come from ``PluginBase``, not
+    from the reader mixin.
     """
 
     def __init__(
         self, plugin_path: str | pathlib.Path | None, *args: Any, **kwargs: Any
     ) -> None:
         """
-        Initialize shared plugin state and metadata-reader flags.
+        Create the reader in thorough mode.
 
-        Example:
-            Exercise MetadataReaderPlugin.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Hosts set ``quick`` to True for a call that should avoid slow work.
 
 
-        :param plugin_path: Value supplied for plugin path under the utility contract.
-        :param args: Positional values forwarded to the compatibility implementation.
-        :param kwargs: Keyword values forwarded to the compatibility implementation.
-        :return: None; validated state is stored on the receiving object.
+        :param plugin_path: The plugin's ZIP file, or None.
+        :param args: Accepted for calibre's signature. ``PluginBase`` takes no further
+            arguments, so passing any raises :class:`TypeError`.
+        :param kwargs: As for ``args``.
+        :return: None.
         """
         super().__init__(plugin_path, *args, **kwargs)
         self.quick = False
@@ -170,12 +167,13 @@ class MetadataReaderPluginBase(Plugin, MetadataReaderMixinBase):
 
 class MetadataWriterPluginBase(Plugin):
     """
-    A plugin that implements writing metadata to files in a certain set of file types.
+    Write metadata into a set of file types, in calibre's plugin style.
 
-    Example:
-        Exercise MetadataWriterPlugin through a consuming regression::
+    Set ``file_types`` and implement :meth:`set_metadata`.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar file_types: Extensions this writer can update, lower case and without dots.
+    :ivar writes_subjects: Whether the writer stores subjects separately from tags.
     """
 
     file_types = set([])
@@ -187,37 +185,32 @@ class MetadataWriterPluginBase(Plugin):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         """
-        Startup the plugin.
+        Create the writer in the mode that leaves empty fields alone.
 
-        Example:
-            Exercise MetadataWriterPlugin.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        ``apply_null`` starts False: fields missing from the new metadata keep their
+        value in the file. Hosts set it to True to clear them instead.
 
 
-        :param args: Positional values forwarded to the compatibility implementation.
-        :param kwargs: Keyword values forwarded to the compatibility implementation.
-        :return: None; validated state is stored on the receiving object.
+        :param args: The plugin's ZIP path, or None, as for ``PluginBase``.
+        :param kwargs: The same argument by keyword.
+        :return: None.
         """
         super().__init__(*args, **kwargs)
         self.apply_null = False
 
     def set_metadata(self, stream: BinaryIO, mi, type: str) -> None:
         """
-        Set metadata for the file represented by stream (a file like object that supports reading).
+        Replace the metadata inside an open book, leaving its content alone.
 
-        Example:
-            Exercise MetadataWriterPlugin.set metadata through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Subclasses must override this.
 
 
-        :param stream: Input or output stream wrapped by the terminal or compatibility
-            layer.
-        :param mi: Metadata object exposed to the template function.
-        :param type: Value supplied for type under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param stream: Open, seekable binary file that can be read and written. Leave it
+            open.
+        :param mi: Metadata object to store.
+        :param type: Extension of the book, one of ``file_types``.
+        :return: None.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
@@ -225,18 +218,15 @@ class MetadataWriterPluginBase(Plugin):
         self, file_path: str | pathlib.Path, mi, type: str
     ) -> None:
         """
-        Set metadata for the file pointed to by the file path.
+        Replace the metadata inside a book, given its path.
 
-        Example:
-            Exercise MetadataWriterPlugin.set metadata inplace through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Unlike the reader's version, this has no default that opens the file.
 
 
-        :param file_path: Value supplied for file path under the utility contract.
-        :param mi: Metadata object exposed to the template function.
-        :param type: Value supplied for type under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param file_path: Book to update.
+        :param mi: Metadata object to store.
+        :param type: Extension of the book, one of ``file_types``.
+        :return: None.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError

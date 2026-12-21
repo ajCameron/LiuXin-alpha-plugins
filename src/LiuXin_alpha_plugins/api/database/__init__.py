@@ -1,4 +1,9 @@
-"""Public authoring contracts. Importing performs no discovery or assembly."""
+"""
+Define the interfaces and values of the database layer.
+
+There are three levels. The *facade* works with row objects, the *driver* runs SQL on
+one kind of database, and the *macros* are the ready-made queries a driver offers.
+"""
 
 __stability__ = "stable"
 

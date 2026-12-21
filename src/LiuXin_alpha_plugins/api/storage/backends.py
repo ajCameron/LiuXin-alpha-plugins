@@ -1,4 +1,6 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Describe a kind of storage that Stores can be created on.
+"""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 """
-Shared plugin contract values; no host assembly.
+Name the choices for each rule that a database column can have.
 """
 
 __stability__ = "stable"

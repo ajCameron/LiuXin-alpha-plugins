@@ -1,8 +1,5 @@
 """
-Provide optional terminal-session lifecycle hooks parameterized by their browser host.
-
-The base retains ABC virtual-subclass registration without requiring either hook
-to be overridden. It does not import a concrete browser or start a UI.
+Define hooks for the start and end of a terminal browser session.
 """
 
 from __future__ import annotations
@@ -15,18 +12,14 @@ import abc
 # Preserve the historical ABC registration API without making optional hooks abstract.
 class TerminalLifecyclePluginAPI[BrowserT](abc.ABC):  # noqa: B024
     """
-    Supply no-op startup and shutdown hooks that extensions may override independently.
+    Do something when a terminal browser session starts or ends.
 
-    The caller supplies the host and controls dispatch order and frequency. In
-    particular, duplicate plugin registration can cause repeated calls on one
-    object. ``name`` is registration metadata rather than a uniqueness guarantee
-    enforced here. Instances are usable without overriding either hook.
+    ``TerminalLifecyclePluginBase`` in ``LiuXin_alpha_plugins.terminal`` provides both
+    hooks, doing nothing, so that a plugin can override only one. If the same plugin is
+    registered twice, its hooks are called twice.
 
-    Example:
-        >>> from LiuXin_alpha_plugins.terminal import TerminalLifecyclePluginBase
-        >>> plugin = TerminalLifecyclePluginBase[object]()
-        >>> plugin.on_startup(object()) is None
-        True
+
+    :ivar name: Name of the plugin, for listing.
     """
 
     name: str = ""
@@ -34,39 +27,22 @@ class TerminalLifecyclePluginAPI[BrowserT](abc.ABC):  # noqa: B024
     @abc.abstractmethod
     def on_startup(self, browser: BrowserT) -> None:
         """
-        Accept a session-start notification without changing the supplied host.
-
-        Override this hook to initialize plugin state. The base performs no setup
-        and does not track whether a startup notification has already occurred.
-
-        Example:
-            >>> from LiuXin_alpha_plugins.terminal import TerminalLifecyclePluginBase
-            >>> TerminalLifecyclePluginBase[object]().on_startup(object()) is None
-            True
+        Act on the start of a session.
 
 
-        :param browser: Caller-owned host for the session being started.
-        :return: ``None``; the base hook has no effect.
+        :param browser: The browser that is starting.
+        :return: None.
         """
         ...
 
     @abc.abstractmethod
     def on_shutdown(self, browser: BrowserT, *, reason: str) -> None:
         """
-        Accept a session-end notification without releasing or modifying host resources.
-
-        Override this hook for plugin-owned cleanup. The base neither validates
-        the reason nor requires a preceding startup call.
-
-        Example:
-            >>> from LiuXin_alpha_plugins.terminal import TerminalLifecyclePluginBase
-            >>> plugin = TerminalLifecyclePluginBase[object]()
-            >>> plugin.on_shutdown(object(), reason="command:quit") is None
-            True
+        Act on the end of a session. Release only what the plugin itself holds.
 
 
-        :param browser: Caller-owned host whose session is ending.
-        :param reason: Caller-provided explanation of the shutdown, passed by keyword.
-        :return: ``None``; the base hook has no effect.
+        :param browser: The browser that is stopping.
+        :param reason: Why it is stopping, such as ``"command:quit"``.
+        :return: None.
         """
         ...

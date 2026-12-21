@@ -1,8 +1,8 @@
 """
-Scoped plugin settings contracts and clients, independent of Core assembly.
+Give plugins access to their preferences.
 
-The host supplies a client of Core's named preferences API. Reading a captured
-view performs no I/O; persistent changes are explicit commands to that owner.
+The host creates a client for each plugin. Reading does not contact the host; saving
+does.
 """
 
 __stability__ = "stable"

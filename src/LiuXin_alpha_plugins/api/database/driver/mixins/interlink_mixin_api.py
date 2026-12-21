@@ -1,9 +1,5 @@
 """
-Specify schema generation and creation for cross-table relationships.
-
-Distinguish helpers returning SQL from methods that execute and commit it. Table
-names and raw constraints must be trusted. The shared SQL compatibility notes
-preserve cardinality, nullable-FK and type-table limitations.
+Define how a driver creates link tables between main tables.
 """
 
 from __future__ import annotations
@@ -18,33 +14,22 @@ from LiuXin_alpha_plugins.api.database.driver_types import SQLConnection
 
 class DriverInterlinkMixinAPI(abc.ABC):
     """
-    Specify schema generation and creation for cross-table relationships.
+    Create and remove the tables that link two different main tables.
 
-    Distinguish helpers returning SQL from methods that execute and commit it. Table
-    names and raw constraints must be trusted. The shared SQL compatibility notes
-    preserve cardinality, nullable-FK and type-table limitations. Abstract members must
-    be implemented by a backend; their empty bodies return None when called directly.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DriverInterlinkMixinAPI)
-        True
+    Some methods only return SQL and others run it, as each one says. Names, types and
+    raw constraints are placed into the SQL unchanged, so only pass values you trust.
+    The method notes describe how LiuXin's SQL drivers behave; where SQLite and
+    PostgreSQL differ, they say so.
     """
 
     @abc.abstractmethod
     def _bad_link_type_error(self, link_type: str) -> str:
         """
-        Describe an unsupported cardinality and the host allowed-link set.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver._bad_link_type_error("unsupported")  # doctest: +SKIP
+        Write the error message for an unknown cardinality.
 
 
-        :param link_type: Supported cardinality name from allowed_link_types.
-        :return: Diagnostic text; set display order is not guaranteed.
+        :param link_type: The value that was rejected.
+        :return: Message that lists the allowed values.
         """
 
     # Todo: Merge these methods
@@ -53,24 +38,14 @@ class DriverInterlinkMixinAPI(abc.ABC):
         self, for_table: str, allowed_types: Iterable[str]
     ) -> list[str]:
         """
-        Generate a legacy allowed-type table and one unescaped insert per label.
+        Return the SQL that creates and fills a table of allowed link types.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        The type column is unique and nullable. Inputs are interpolated into SQL,
-        including double-quoted seed values; use trusted labels and do not assume repeat
-        seeding is safe.
-
-        Example:
-            >>> driver._build_allowed_types_table_interlink(
-            ...     "agent_work_links", ["related"]
-            ... )  # doctest: +SKIP
+        Running it twice can fail, because the types are inserted again.
 
 
-        :param for_table: Table whose allowed-type lookup name is derived.
-        :param allowed_types: Optional iterable of permitted type labels.
-        :return: Ordered DDL and seed statements.
+        :param for_table: Name of the link table the types are for.
+        :param allowed_types: Types to allow.
+        :return: SQL statements, in order.
         """
 
     @abc.abstractmethod
@@ -78,20 +53,14 @@ class DriverInterlinkMixinAPI(abc.ABC):
         self, for_table: str, allowed_types: Optional[Iterable[str]] = None
     ) -> list[str]:
         """
-        Return no statements for None, otherwise build a legacy allowed-type table.
+        Return the SQL that creates and fills a table of allowed link types.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.build_allowed_types_table_interlink(
-            ...     "agent_work_links"
-            ... )  # doctest: +SKIP
+        Running it twice can fail, because the types are inserted again.
 
 
-        :param for_table: Table whose allowed-type lookup name is derived.
-        :param allowed_types: Optional iterable of permitted type labels.
-        :return: DDL/insert statement list, or an empty list.
+        :param for_table: Name of the link table the types are for.
+        :param allowed_types: Types to allow, or None for no restriction.
+        :return: SQL statements, in order; empty if there is no restriction.
         """
 
     # Todo: May not be a general drive method - should only be sql
@@ -109,36 +78,22 @@ class DriverInterlinkMixinAPI(abc.ABC):
         nullable_fks: bool = True,
     ) -> tuple[list[str], str]:
         """
-        Generate link DDL, optional type-table inserts and endpoint/sequence indexes.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Sort singular bases and invert one/many orientation when needed. Strict
-        many_many uniqueness ignores type; nonexclusive uniqueness includes type when
-        requested. The caller chooses nullable_fks to allow or reject blank-row
-        construction. Raw overrides replace automatic cardinality/type handling. This
-        does not execute SQL; identifiers and legacy type-seed literals require trusted
-        inputs.
-
-        Example:
-            >>> driver.direct_get_direct_link_main_tables_sql(
-            ...     "agents", "works"
-            ... )  # doctest: +SKIP
+        Return the SQL that creates a link table, without running it.
 
 
-        :param primary_table: First main table in the requested relationship.
-        :param secondary_table: Second main table in the requested relationship.
-        :param link_type: Supported cardinality name from allowed_link_types.
-        :param requested_cols: all, None, or iterable of optional metadata suffixes.
-        :param index_both: Whether to index both endpoint foreign-key columns.
-        :param allowed_types: Optional iterable of permitted type labels.
-        :param one_link_with_one_type: Accepted but unused; uniqueness follows link_type
-            and requested metadata.
-        :param override_restriction_sql: Trusted raw constraint SQL replacing generated
-            cardinality and type constraints.
-        :param nullable_fks: Whether both endpoint foreign keys permit NULL.
-        :return: SQL statement list and generated link-table name.
+        :param primary_table: Name of the first main table.
+        :param secondary_table: Name of the second main table.
+        :param link_type: Cardinality: ``one_one``, ``one_many``, ``many_one`` or
+            ``many_many``.
+        :param requested_cols: Optional link columns to create, such as ``priority`` or
+            ``type``; ``"all"`` for every one, or None for none.
+        :param index_both: Create an index on each end of the link.
+        :param allowed_types: Link types to allow, or None for no restriction.
+        :param one_link_with_one_type: Accepted but not used.
+        :param override_restriction_sql: Constraint SQL to use instead of the ones that
+            follow from the cardinality and types.
+        :param nullable_fks: Allow either end of a link to be empty.
+        :return: SQL statements, and the name of the link table.
         """
 
     # Todo: Might want to be a private method - we do, eventually, want to be not SQL
@@ -152,27 +107,19 @@ class DriverInterlinkMixinAPI(abc.ABC):
         nullable_fks: bool = True,
     ) -> list[str]:
         """
-        Resolve a required legacy constraint entry and generate the matching link
-        script.
+        Return the SQL that creates a link table from the driver's built-in constraints.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        A string supplies raw constraints; a mapping supplies
-        primary/secondary/link_type. When type is requested, optional allowed labels can
-        fall back to the legacy mapping. Missing constraints fail by assertion;
-        unexpected constraint representations raise NotImplementedError.
-
-        Example:
-            >>> driver.build_interlink_table_sqlite("agents", "works")  # doctest: +SKIP
+        Unlike :meth:`direct_get_direct_link_main_tables_sql`, this looks the
+        cardinality up, so it works only for pairs of tables the driver already knows.
 
 
-        :param table1: First table whose singular prefix participates in the link name.
-        :param table2: Second table whose singular prefix participates in the link name.
-        :param requested_cols: all, None, or iterable of optional metadata suffixes.
-        :param allowed_types: Optional iterable of permitted type labels.
-        :param nullable_fks: Whether both endpoint foreign keys permit NULL.
-        :return: Generated statement list without executing it.
+        :param table1: Name of one main table.
+        :param table2: Name of the other main table.
+        :param requested_cols: Optional link columns to create, such as ``priority`` or
+            ``type``; ``"all"`` for every one, or None for none.
+        :param allowed_types: Link types to allow, or None to use the built-in ones.
+        :param nullable_fks: Allow either end of a link to be empty.
+        :return: SQL statements; they are not run.
         """
 
     # Todo: A view showing type counts for intralinks/intralinks
@@ -185,26 +132,18 @@ class DriverInterlinkMixinAPI(abc.ABC):
         connection: SQLConnection,
     ) -> None:
         """
-        Create/seed a __types table, install nonnull-type guard triggers and commit.
+        Create a table of allowed types for a link table, and enforce it with triggers.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Seed labels are bound and inserted if absent. Insert/update guards reject
-        nonnull values missing from the reference table; NULL remains allowed. Existing
-        guards are retained by IF NOT EXISTS.
-
-        Example:
-            >>> driver.direct_create_interlink_types_reference_table(
-            ...     "agent_work_links", "agent_work_link", ["related"], connection
-            ... )  # doctest: +SKIP
+        After this, a link may have one of the listed types or no type. Calling it again
+        adds any new types. The caller's connection is committed.
 
 
-        :param interlink_table_name: Trusted existing link-table name.
-        :param interlink_column_base: Trusted singular prefix of its type column.
-        :param allowed_types: Optional iterable of permitted type labels.
-        :param connection: Open SQLite connection; retained rather than closed here.
-        :return: None; mutates and commits the caller connection.
+        :param interlink_table_name: Name of an existing link table.
+        :param interlink_column_base: Prefix of the link table's columns, such as
+            ``agent_work_link``.
+        :param allowed_types: Types to allow, or None for none yet.
+        :param connection: Connection to use; it is left open.
+        :return: None.
         """
 
     # Todo: We need to get a type for "allowed sql types"
@@ -223,28 +162,21 @@ class DriverInterlinkMixinAPI(abc.ABC):
         nullable_fks: bool = True,
     ) -> str:
         """
-        Generate a link script, execute it through the host and clear property caches.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        The legacy OperationalError diagnostic accesses e.message, which may itself
-        raise AttributeError on modern sqlite3 exceptions and mask the original failure.
-
-        Example:
-            >>> driver.direct_link_main_tables("agents", "works")  # doctest: +SKIP
+        Create a link table between two main tables.
 
 
-        :param primary_table: First main table in the requested relationship.
-        :param secondary_table: Second main table in the requested relationship.
-        :param link_type: Supported cardinality name from allowed_link_types.
-        :param requested_cols: all, None, or iterable of optional metadata suffixes.
-        :param index_both: Whether to index both endpoint foreign-key columns.
-        :param allowed_types: Optional iterable of permitted type labels.
-        :param override_restriction_sql: Trusted raw constraint SQL replacing generated
-            cardinality and type constraints.
-        :param nullable_fks: Whether both endpoint foreign keys permit NULL.
-        :return: Generated link-table name on success.
+        :param primary_table: Name of the first main table.
+        :param secondary_table: Name of the second main table.
+        :param link_type: Cardinality: ``one_one``, ``one_many``, ``many_one`` or
+            ``many_many``.
+        :param requested_cols: Optional link columns to create, such as ``priority`` or
+            ``type``; ``"all"`` for every one, or None for none.
+        :param index_both: Create an index on each end of the link.
+        :param allowed_types: Link types to allow, or None for no restriction.
+        :param override_restriction_sql: Constraint SQL to use instead of the ones that
+            follow from the cardinality and types.
+        :param nullable_fks: Allow either end of a link to be empty.
+        :return: Name of the new link table.
         """
 
     @abc.abstractmethod
@@ -252,18 +184,10 @@ class DriverInterlinkMixinAPI(abc.ABC):
         self, primary_table: str, secondary_table: str
     ) -> None:
         """
-        Drop the whole interlink table between two main tables and invalidate caches.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        This removes all link rows and types, not an individual row relationship.
-
-        Example:
-            >>> driver.direct_unlink_main_tables("agents", "works")  # doctest: +SKIP
+        Drop the link table between two main tables, and with it every link.
 
 
-        :param primary_table: First main-table name used to resolve the link table.
-        :param secondary_table: Second main-table name used to resolve the link table.
-        :return: ``None``.
+        :param primary_table: Name of one main table.
+        :param secondary_table: Name of the other main table.
+        :return: None.
         """

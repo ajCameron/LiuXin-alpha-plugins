@@ -318,13 +318,17 @@ class StoreFileBase(StoreFileAPI, abc.ABC):
         if_version: str | None = None,
     ) -> BinaryIO | None:
         """
-        Open a reader or return None only when opening reports genuine absence.
+        Open an object for reading, or return None if it does not exist.
 
-        The caller owns a returned stream. Deferred not-found failures from a lazy reader remain
-        visible during later reads.
+        Every other problem is raised as usual. An object that disappears after it was
+        opened can still raise an error while it is being read.
 
 
-        :return: Open reader, or None when get raises StoreNotFound.
+        :param location: Location of the object in this Store.
+        :param offset: Position in bytes to start from.
+        :param length: Largest number of bytes to read, or None for the rest.
+        :param if_version: Version that the object must still have, or None for any.
+        :return: Open stream, which the caller must close, or None.
         """
 
         try:
@@ -384,12 +388,16 @@ class StoreFileBase(StoreFileAPI, abc.ABC):
         if_version: str | None = None,
     ) -> bytes | None:
         """
-        Materialize bytes or return None only for absence during open, read, or cleanup.
+        Read an object into memory, or return None if it does not exist.
 
-        Other validation, availability, permission, version, and integrity failures propagate.
+        Every other problem is raised as usual.
 
 
-        :return: Materialized bytes, or None when read_bytes raises StoreNotFound.
+        :param location: Location of the object in this Store.
+        :param offset: Position in bytes to start from.
+        :param length: Largest number of bytes to read, or None for the rest.
+        :param if_version: Version that the object must still have, or None for any.
+        :return: The content, or None.
         """
 
         try:
@@ -649,13 +657,15 @@ class StoreFileBase(StoreFileAPI, abc.ABC):
         chunk_size: int = 1024 * 1024,
     ) -> Digest | None:
         """
-        Compute an object digest or return None only for genuine absence.
+        Compute the digest of an object's content, or return None if it does not exist.
 
-        Unsupported algorithms, invalid chunk sizes, and all non-absence Store failures remain
-        visible.
+        Every other problem is raised as usual.
 
 
-        :return: Computed Digest, or None when compute_digest raises StoreNotFound.
+        :param location: Location of the object in this Store.
+        :param algorithm: Name of the hash algorithm.
+        :param chunk_size: Largest number of bytes to read at a time.
+        :return: The digest, or None.
         """
 
         try:

@@ -1,12 +1,5 @@
 """
-Declare the abstract composite interface for database facades.
-
-Mixins contribute search, relationship, metadata and maintenance contracts. These
-declarations describe overridable operations, not a functioning database; the concrete
-Database implementation owns backend connections and runtime services. Type annotations
-do not validate inputs at runtime. Database operations enforce only their documented
-representation and storage-integrity rules; use Catalog for metadata-aware validation
-and writes.
+Define :class:`DatabaseAPI`, the full interface of the database facade.
 """
 
 from __future__ import annotations
@@ -69,18 +62,22 @@ class DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageR
     abc.ABC,
 ):
     """
-    Combine database lifecycle, schema and row-operation contracts.
+    Work with a catalogue's tables through row objects.
 
-    Subclasses must supply all abstract members, including inherited mixin methods.
-    Attribute annotations such as metadata and lock neither initialize state nor enforce
-    runtime values. Concrete Database behavior includes backend-dependent operations and
-    best-effort cleanup; this interface does not promise transactional context-manager
-    rollback. This is a low-level persistence contract, not a metadata-validity
-    boundary; callers needing that guarantee must use Catalog.
+    The mixins add searching, links, trees, triggers and column rules to the lifecycle
+    and row methods here. The facade protects the structure of the data, not its
+    meaning: use the catalogue for changes to bibliographic metadata.
 
-    Example:
-        Type a consumer argument as DatabaseAPI and pass an initialized Database or a
-        compatible complete implementation; DatabaseAPI itself cannot be instantiated.
+    The method notes describe LiuXin's own ``Database`` class.
+
+
+    :ivar storage: Manager of the Stores that hold the files, if there is one.
+    :ivar storage_bootstrap_report: What happened when storage was set up, if it was.
+    :ivar maintenance: Service that acts on notices about changed rows, if it is
+        running.
+    :ivar preferences: Application preferences.
+    :ivar get: Shortcut for reading a single value with SQL, or None before a driver is
+        set.
     """
 
     storage: StorageT | None
@@ -95,25 +92,18 @@ class DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageR
         new_driver: "DatabaseDriverAPI[DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageReportT]]",
     ) -> None:
         """
-        Prepare and install a complete driver binding before retiring old resources.
+        Switch the facade to another driver.
 
-        Validate replacement schema, refresh categories and identity caches, and
-        bind owners, aliases and the dirty queue. Preserve same-catalogue maintenance
-        and storage services. Preparation failure leaves the old facade usable and
-        the candidate owned by its caller. A different old driver is rolled back
-        and closed after publication; reinstalling the same driver retains its SQL
-        connections. Pending primary work is never committed by replacement.
+        The new driver is checked and prepared first, so a failure before the switch
+        leaves the old driver in use. Afterwards the old driver is closed and its
+        uncommitted work is discarded. If closing it fails, the switch has already
+        happened: call :meth:`close` again, not this method.
 
-        Failure before publication leaves the candidate caller-owned. Failure while
-        retiring the old driver occurs after the new binding is installed: both
-        lifetimes remain facade-owned, the concrete facade enters ``closing``, and
-        ``close()`` must be retried to finish cleanup. Do not retry replacement.
+        Do this only while nothing else is using the database, and only for the same
+        catalogue. To open another catalogue, create another facade.
 
-        Call while direct SQL users are quiescent. Managed macro transactions and
-        drivers owned by another facade are rejected. Changing physical catalogues
-        with owned or attached runtime services or queued work requires a separate Database.
 
-        :param new_driver: Compatible open driver to install.
+        :param new_driver: Open driver that no other facade is using.
         :return: None.
         """
 
@@ -123,33 +113,25 @@ class DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageR
         self,
     ) -> "DatabaseDriverAPI[DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageReportT]]":
         """
-        Return the currently bound backend driver.
-
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Return the currently bound backend driver.
-
-        Example:
-            For an open db, db.driver.conn accesses the primary backend connection when
-            the driver exposes one.
+        Return the driver in use.
 
 
-        :return: Bound driver object.
-        :raises DatabaseIntegrityError: The facade is unbound or closed.
+        :return: The driver.
+        :raises DatabaseIntegrityError: If the facade has no driver or has been closed.
         """
 
     @property
     @abc.abstractmethod
     def driver_wrapper(self) -> "WrapperT":
         """
-        Return the wrapper that provides facade operations and the reentrant mutex.
+        Return the wrapper between the facade and its driver.
 
-        Example:
-            For an open db, db.driver_wrapper.lock is shared with db.lock; use
-            get_connection() for caller-owned SQL.
+        It holds the lock that protects shared use of the database. For your own SQL,
+        use its ``get_connection()``.
 
 
-        :return: Bound wrapper object.
-        :raises DatabaseIntegrityError: The facade is unbound or closed.
+        :return: The wrapper.
+        :raises DatabaseIntegrityError: If the facade has no driver or has been closed.
         """
 
     @property
@@ -158,30 +140,24 @@ class DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageR
         self,
     ) -> "DatabaseMacrosAPI[DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageReportT]]":
         """
-        Return the currently bound schema-specific SQL macros.
-
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Return the currently bound schema-specific SQL macros.
-
-        Example:
-            After construction, db.macros is the macros object taken from the bound
-            driver.
+        Return the ready-made queries for this kind of database, including transactions.
 
 
-        :return: Bound common macro provider; legacy capabilities are backend-specific.
-        :raises DatabaseIntegrityError: The facade is unbound or closed.
+        :return: The macros object.
+        :raises DatabaseIntegrityError: If the facade has no driver or has been closed.
         """
 
     @property
     @abc.abstractmethod
     def metadata_sql(self) -> MetadataSQLT | None:
         """
-        Return table-scoped SQL helpers, or None before binding/after cleanup.
+        Return the helper for SQL on single tables.
 
-        The helper addresses physical rows and joins portable transactions.
-        Bibliographic interpretation and compatibility projections belong to Catalog.
+        It reads and writes plain rows and takes part in transactions started through
+        ``macros``. It does not interpret bibliographic data.
 
-        :return: Bound metadata SQL helper, or None before binding.
+
+        :return: The helper, or None before a driver is set or after closing.
         """
 
     lock: RLock | None
@@ -191,99 +167,67 @@ class DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageR
     @abc.abstractmethod
     def close(self) -> None:
         """
-        Stop owned services before releasing their database dependencies.
+        Stop the facade's services and close its connections, discarding uncommitted
+        work.
 
-        Service and connection shutdown failures propagate and retain ownership for
-        retry, including drivers retired by a published replacement. Injected
-        storage managers remain caller-owned. Successful cleanup discards pending
-        work without undoing earlier commits; repeat close is harmless.
+        If something fails to stop, it is kept and the call can be repeated. Closing
+        twice is harmless. A storage manager that was passed in is not closed.
 
-        :return: None after releasing owned resources.
+
+        :return: None.
         """
 
     @abc.abstractmethod
     def refresh_db_metadata(self) -> None:
         """
-        Rebuild cached table categories and validate required helper tables.
+        Sort the database's tables into categories again and check that the required
+        ones exist.
 
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Optional compatibility tables may be absent. Missing required
-        helpers raise after category state has been reset, with close-name suggestions.
-        Classification is name-based. A missing UUID requests set_uuid without
-        re-reading it. sqlite_sequence is removed from main_tables after forming
-        dirtiable_tables, so it can remain in that union. Wrapper category aliases are
-        not refreshed by this method itself.
-
-        Example:
-            During initialization, db.refresh_db_metadata() classifies the discovered
-            schema before its categories are copied onto the wrapper.
+        Call this after tables have been added or removed.
 
 
-        :return: None; category sets, dirtiable_tables and the cached UUID are assigned.
-        :raises DatabaseIntegrityError: Required non-optional helper tables are missing.
+        :return: None.
+        :raises DatabaseIntegrityError: If a required helper table is missing.
         """
 
     @abc.abstractmethod
     def check_exists(self) -> bool:
         """
-        Ask the bound driver whether its database exists.
-
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: This does not update the cached _exists field or independently
-        validate schema completeness.
-
-        Example:
-            For an open db, db.check_exists() delegates the existence check to its
-            driver.
+        Return whether the database exists, according to the driver.
 
 
-        :return: The driver exists result, whose meaning depends on the backend.
+        :return: True if it exists. Its contents are not checked.
         """
 
     @abc.abstractmethod
     def backup(self) -> None:
         """
-        Request a backend-specific backup of the current database.
+        Back up the database to a location that the driver chooses.
 
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Request a backend-specific backup of the current database.
-
-        Example:
-            For a configured open db, db.backup() invokes driver.direct_backup(); the
-            backend chooses the backup destination and behavior.
+        To choose the location, call ``driver.direct_backup`` with a path.
 
 
-        :return: None; any driver return value is discarded.
+        :return: None.
         """
 
     @abc.abstractmethod
     def create_new_database(self, blank: bool = True, backup: bool = True) -> None:
         """
-        Create a new database without replacing existing data.
+        Create a new catalogue. Existing data is never replaced.
 
-        Legacy ``blank`` and ``backup`` arguments do not authorize replacement.
-        Concrete file-backed creation rejects any existing destination; server
-        creation requires an absent or empty schema.
 
-        :param blank: Whether to create a blank catalogue.
-        :param backup: Compatibility backup flag; ordinary opening does not replace a catalogue.
-        :return: None after successful creation.
+        :param blank: Accepted for older callers but not used.
+        :param backup: Accepted for older callers but not used. In particular, it does
+            not permit replacing anything.
+        :return: None.
         """
 
     @abc.abstractmethod
     def break_cycles(self) -> None:
         """
-        Clear selected runtime and connection references without closing resources.
+        Drop references to connections and services, to help Python free them.
 
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Each assignment is best effort, including on partially
-        initialized instances. Storage, preferences and the clean alias are not cleared.
-        Call close first when handles still need releasing; clearing references alone
-        does not perform shutdown.
-
-        Example:
-            Normal db.close() invokes this after attempting to close its captured
-            connections.
+        This does not close anything; :meth:`close` does that and then calls this.
 
 
         :return: None.
@@ -294,17 +238,12 @@ class DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageR
         self,
     ) -> "DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageReportT]":
         """
-        Return this facade for use inside a cleanup context.
+        Begin a ``with`` block that closes the database at the end.
 
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: No new transaction is opened.
-
-        Example:
-            For an open db, with db as active: binds active to db and closes it when the
-            block exits.
+        This does not start a transaction.
 
 
-        :return: This Database instance.
+        :return: This facade.
         """
         ...
 
@@ -316,20 +255,16 @@ class DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageR
         tb: TracebackType | None,
     ) -> bool:
         """
-        Close the facade and allow a context-body exception to propagate.
+        Close the database at the end of a ``with`` block, discarding uncommitted work.
 
-        Both normal and exceptional exits discard pending work. Already committed
-        operations remain durable; this resource context does not group writes.
-
-        Example:
-            An exception inside with db: propagates after rollback and cleanup;
-            use macros.transaction() to group supported semantic writes.
+        Work committed inside the block stays. To make several changes succeed or fail
+        together, use ``macros.transaction()``.
 
 
-        :param exc_type: Exception class passed by the context protocol, or None.
-        :param exc: Exception instance passed by the context protocol, or None.
-        :param tb: Traceback passed by the context protocol, or None.
-        :return: False, so exceptions are not suppressed.
+        :param exc_type: Exception type, or None.
+        :param exc: Exception, or None.
+        :param tb: Traceback, or None.
+        :return: False, so an exception raised in the block continues.
         """
         ...
 
@@ -344,238 +279,157 @@ class DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageR
     @abc.abstractmethod
     def main_tables(self) -> frozenset[str]:
         """
-        Snapshot the cached main-table category as an immutable set.
-
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Snapshot the cached main-table category as an immutable set.
-
-        Example:
-            For an initialized db, "works" in db.main_tables checks its cached
-            main-table classification.
+        Return the names of the main tables, such as ``works`` and ``agents``.
 
 
-        :return: New frozenset of main-table names.
-        :raises TypeError: The underlying category is still None.
+        :return: The names when the categories were last refreshed.
+        :raises TypeError: If the tables have not been categorized yet.
         """
 
     @property
     @abc.abstractmethod
     def interlink_tables(self) -> frozenset[str]:
         """
-        Snapshot the cached inter-table relationship category as an immutable set.
-
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Snapshot the cached inter-table relationship category as an
-        immutable set.
-
-        Example:
-            For an initialized db, sorted(db.interlink_tables) lists the cached
-            relationship tables.
+        Return the names of the tables that link two different main tables.
 
 
-        :return: New frozenset of interlink-table names.
-        :raises TypeError: The underlying category is still None.
+        :return: The names when the categories were last refreshed.
+        :raises TypeError: If the tables have not been categorized yet.
         """
 
     @abc.abstractmethod
     def categorize_table(self, table_name: str) -> str:
         """
-        Classify a known table name using ordered naming conventions.
-
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Precedence is ``allowed_types__`` prefix, configured helper names,
-        custom-column patterns, interlink pattern, intralink pattern, then main. Regex
-        checks accept matching prefixes; classification does not inspect columns or
-        foreign keys.
-
-        Example:
-            For a concrete db with works in all_tables, db.categorize_table("works")
-            returns "main".
+        Return which kind of table a name belongs to, judged by the naming conventions.
 
 
-        :param table_name: Name converted to text and checked against all_tables.
-        :return: One of allowed_types, helper, custom, interlink, intralink or main.
-        :raises InputIntegrityError: The text name is absent from all_tables.
+        :param table_name: Name of an existing table.
+        :return: ``main``, ``interlink``, ``intralink``, ``helper``, ``custom`` or
+            ``allowed_types``.
+        :raises InputIntegrityError: If there is no such table.
         """
 
     @abc.abstractmethod
     def get_tables(self, force_refresh: bool = False) -> Iterable[str]:
         """
-        Require discovery of database table names with optional cache refresh.
-
-        The concrete facade delegates to its wrapper; backend discovery may include
-        compatibility views.
-
-        Example:
-            For a concrete db, names = db.get_tables(force_refresh=True) refreshes the
-            table-name lookup.
+        Return the names of all tables. Views may be included.
 
 
-        :param force_refresh: Request a fresh backend schema view instead of cached
-            names.
-        :return: Iterable of table names from an implementation.
+        :param force_refresh: Read the schema again instead of using the cached names.
+        :return: The names.
         """
 
     @abc.abstractmethod
     def get_column_headings(self, table: str) -> list[str]:
         """
-        Require ordered column discovery for a table.
-
-        Example:
-            For a concrete db, db.get_column_headings("works") returns names usable in
-            row operations.
+        Return a table's column names.
 
 
-        :param table: Target table name.
-        :return: Column-name list in backend order.
+        :param table: Name of the table.
+        :return: Names in table order.
         """
 
     @abc.abstractmethod
     def get_view_column_headings(self, view: str) -> list[str]:
         """
-        Require ordered column discovery for a view.
-
-        Example:
-            For a concrete db exposing the compatibility view,
-            db.get_view_column_headings("titles") inspects its columns.
+        Return a view's column names.
 
 
-        :param view: Target view name.
-        :return: Column-name list in backend order.
+        :param view: Name of the view.
+        :return: Names in order.
         """
 
     @abc.abstractmethod
     def get_tables_and_columns(self) -> dict[str, list[str]]:
         """
-        Require a mapping from table names to their column collections.
-
-        Iterate items() when both the table and its columns are needed.
-
-        Example:
-            For a concrete db, for table, columns in
-            db.get_tables_and_columns().items(): visits each table/column pair.
+        Return the columns of every table.
 
 
-        :return: Mapping of table names to column names; annotated as lists, although
-            backend collections may differ.
+        :return: Column names by table.
         """
 
     @abc.abstractmethod
     def get_record_count(self, target_table: str) -> int:
         """
-        Require the number of records in a target table.
-
-        Example:
-            For a concrete db, count = db.get_record_count("works") reads the current
-            table size.
+        Count a table's rows.
 
 
-        :param target_table: Table to count using backend semantics.
-        :return: Integer record count.
+        :param target_table: Name of the table.
+        :return: Number of rows.
         """
 
     @abc.abstractmethod
     def get_max(self, column: str) -> Any:
         """
-        Require the backend maximum for a named column.
-
-        Example:
-            For a concrete db, maximum = db.get_max("work_id") asks its driver for the
-            column maximum.
+        Return the highest value in a column.
 
 
-        :param column: Column identifier interpreted by the backend.
-        :return: Maximum value, with empty-column and conversion behavior determined by
-            the driver.
+        :param column: Name of the column. Its table is found automatically.
+        :return: The value as a whole number, or None if there is none.
         """
 
     @abc.abstractmethod
     def get_min(self, column: str) -> Any:
         """
-        Require the backend minimum for a named column.
-
-        Example:
-            For a concrete db, minimum = db.get_min("work_id") asks its driver for the
-            column minimum.
+        Return the lowest value in a column.
 
 
-        :param column: Column identifier interpreted by the backend.
-        :return: Minimum value, with empty-column and conversion behavior determined by
-            the driver.
+        :param column: Name of the column. Its table is found automatically.
+        :return: The value as a whole number, or None if there is none.
         """
 
     @abc.abstractmethod
     def row_counts(self) -> str:
         """
-        Require a textual summary of table record counts.
+        Describe how many rows each table has, grouped by kind of table.
 
-        The concrete facade queries tables in its cached main, interlink, intralink and
-        helper categories.
-
-        Example:
-            For an initialized concrete db, summary = db.row_counts() captures counts as
-            text without printing it.
+        The tables are counted one after another, so the numbers may not be from a
+        single moment.
 
 
-        :return: Human-readable string describing categorized tables and their counts.
+        :return: Text for people to read.
         """
 
     @abc.abstractmethod
     def get_blank_row(self, table: Optional[str] = None) -> "RowT":
         """
-        Require allocation of a blank persistent row with its generated identity.
+        Add an empty row to a table and return it.
 
-        The concrete implementation inserts before wrapping the record, so this is a
-        write rather than an in-memory factory.
-
-        Example:
-            For a concrete writable db, row = db.get_blank_row("works") allocates a
-            persistent record.
+        The row is written to the database at once, so delete it if it turns out not to
+        be needed.
 
 
-        :param table: Target table; the interface permits None, but concrete Database
-            callers must provide a valid table.
-        :return: RowT-compatible record bound to the database.
+        :param table: Name of the table. It is required, although the signature allows
+            None.
+        :return: The new row, with its ID.
         """
 
     @abc.abstractmethod
     def dupe_row(self, row: "RowT") -> "RowT":
         """
-        Insert a blank row, copy source fields and synchronize under the new ID.
+        Copy a row within its table, under a new ID.
 
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Restore the new ID after copying the source row_dict. If sync
-        raises DatabaseIntegrityError, delete the new row and reraise; cleanup errors
-        can mask that failure. Other errors do not trigger this cleanup. Unique source
-        values may prevent duplication.
-
-        Example:
-            In a table whose copied values satisfy its constraints, duplicate =
-            db.dupe_row(row) allocates a separate row ID.
+        Links to the original are not copied.
 
 
-        :param row: Row whose table and field values supply the duplicate.
-        :return: New persisted Row with its allocated identity.
-        :raises DatabaseIntegrityError: Synchronization violates a database constraint.
+        :param row: Row to copy.
+        :return: The new row.
+        :raises DatabaseIntegrityError: If the copy breaks a rule, such as a column
+            whose values must be unique. The unfinished copy is removed.
         """
 
     @abc.abstractmethod
     def delete(self, row: "RowT") -> None:
         """
-        Delete the supplied row identity through this facade wrapper.
+        Delete a row from this database.
 
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Ownership is not checked: deletion uses this database with the
-        supplied table and ID. The passed Row object is not cleared.
-
-        Example:
-            For a Row belonging to db, db.delete(row) removes its persistent record
-            through delete_by_id.
+        The row is found by its table and ID, so a row object that came from another
+        database would delete the wrong row.
 
 
-        :param row: Row-like object providing table and a non-None row_id.
+        :param row: Row to delete. The object itself keeps its values.
         :return: None.
-        :raises InputIntegrityError: The supplied row_id is None.
+        :raises InputIntegrityError: If the row has no ID.
         """
 
     @abc.abstractmethod
@@ -586,36 +440,22 @@ class DatabaseAPI[RowT, WrapperT, MetadataSQLT, StorageT, MaintenanceT, StorageR
         table: Optional[str] = None,
     ) -> None:
         """
-        Forward a bulk value mapping and optional column/table hints to the wrapper.
-
-        Abstract declaration; subclasses supply the operation. In the concrete Database
-        implementation: Forward a bulk value mapping and optional column/table hints to
-        the wrapper.
-
-        Example:
-            For a backend-supported values_map, db.update_columns(values_map,
-            field=column, table=table) forwards those arguments unchanged.
+        Set one column in several rows.
 
 
-        :param values_map: Value mapping in the format accepted by the selected driver.
-        :param field: Optional target field hint.
-        :param table: Optional target table hint.
-        :return: None; the wrapper return value is discarded.
+        :param values_map: New values by row ID.
+        :param field: Name of the column.
+        :param table: Name of the table, or None to find it from the column.
+        :return: None.
         """
 
     @abc.abstractmethod
     def get_table_from_column(self, column_name: str) -> str:
         """
-        Find the first table whose discovered columns contain the requested name.
+        Find which table a column belongs to.
 
-        Iterate the table-to-columns mapping in its returned order. This reads schema
-        metadata, not row contents. When several tables share a column name, the first
-        match wins; callers needing disambiguation should supply their own table.
 
-        Example:
-            db.get_table_from_column("work_title") returns "works" in the current schema.
-
-        :param column_name: Column name to find in the discovered column collections.
-        :return: First matching table name.
-        :raises InputIntegrityError: No discovered table contains the column.
+        :param column_name: Name of the column.
+        :return: Name of the first table that has it.
+        :raises InputIntegrityError: If no table does.
         """

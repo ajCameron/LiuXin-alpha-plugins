@@ -1,5 +1,5 @@
 """
-Preference values; defined in ``api.preferences.models`` and re-exported here.
+Re-export the preference values from ``api.preferences.models``.
 """
 
 __stability__ = "stable"

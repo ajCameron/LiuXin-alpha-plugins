@@ -1,4 +1,6 @@
-"""Shared database facade mixin contracts."""
+"""
+Define the parts of the database facade, one group of operations per module.
+"""
 
 __stability__ = "experimental"
 

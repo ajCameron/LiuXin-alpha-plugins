@@ -1,5 +1,5 @@
 """
-Provider plugin declarations; defined in ``api.providers.plugin`` and re-exported here.
+Re-export the Provider plugin declaration from ``api.providers.plugin``.
 """
 
 __stability__ = "stable"

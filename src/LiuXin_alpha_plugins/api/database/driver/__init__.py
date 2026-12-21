@@ -1,8 +1,8 @@
 """
-Export the composite low-level database driver contract.
+Define the interface of a database driver.
 
-DatabaseDriverAPI composes the driver mixin contracts. Importing this namespace does
-not load a concrete backend or open a database.
+A driver is the lowest layer of database access: it runs SQL and works with plain
+dictionaries. Importing this package does not load a driver or open a database.
 """
 
 from __future__ import annotations

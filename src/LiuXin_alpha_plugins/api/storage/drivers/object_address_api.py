@@ -97,13 +97,11 @@ class StorageDriverObjectAddressAPI(Generic[DriverObjectAddressT], abc.ABC):
     @abc.abstractmethod
     def driver_kind(self) -> str:
         """
-        Return the concrete class name as the default driver kind.
-
-        Example:
-            >>> kind = driver.driver_kind  # doctest: +SKIP
+        Return a short name for this kind of driver.
 
 
-        :return: Concrete Python class name, unless overridden by a driver.
+        :return: The name. The default class in ``LiuXin_alpha_plugins.storage`` uses
+            the driver's class name.
         """
         ...
 
@@ -161,13 +159,11 @@ class StorageDriverObjectAddressAPI(Generic[DriverObjectAddressT], abc.ABC):
     @abc.abstractmethod
     def object_address_from_uri(self, uri: str) -> DriverObjectAddressT:
         """
-        Resolve an endpoint-owned external URI when explicitly supported.
+        Turn a web address or other URI into an object address, if the driver supports
+        it.
 
-        Implementations require ``capabilities.external_uri_parsing``. The result must be canonical,
-        checked, scoped to this driver instance, and must reject URIs outside the configured
-        endpoint.
-
-        The default rejects every request without parsing the supplied URI.
+        The result must belong to this driver: a URI for any other place is refused.
+        Drivers that support this set ``capabilities.external_uri_parsing``.
 
         Example:
             >>> address = driver.object_address_from_uri(  # doctest: +SKIP
@@ -175,28 +171,25 @@ class StorageDriverObjectAddressAPI(Generic[DriverObjectAddressT], abc.ABC):
             ... )
 
 
-        :param uri: External URI a supporting implementation must validate against its configured endpoint.
-        :return: No result from the default implementation; it raises StorageUnsupportedOperation.
+        :param uri: URI to turn into an address.
+        :return: The checked address.
+        :raises StorageUnsupportedOperation: If the driver does not support this, as in
+            the default class.
         """
         ...
 
     @abc.abstractmethod
     def object_uri(self, object_address: DriverObjectAddressT) -> str | None:
         """
-        Return a credential-free external URI, or ``None`` if unavailable.
+        Return a URI for an object, for use outside LiuXin.
 
-        Non-``None`` results require ``capabilities.external_uri_rendering`` and must not expose
-        credentials or other secrets.
-
-        The default performs only check_object_address and returns None; it neither reparses nor
-        formats an address.
-
-        Example:
-            >>> uri = driver.object_uri(address)  # doctest: +SKIP
+        The URI must not contain passwords or keys. Drivers that support this set
+        ``capabilities.external_uri_rendering``.
 
 
-        :param object_address: Typed object address expected to belong to this configured driver.
-        :return: None by default after checking ownership; supporting overrides return a credential-free URI.
+        :param object_address: Address that belongs to this driver.
+        :return: The URI, or None if the driver cannot give one, as in the default
+            class.
         """
         ...
 

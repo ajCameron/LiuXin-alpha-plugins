@@ -1,10 +1,5 @@
 """
-Carry mutable field-value and relation replacement intentions for cache backends.
-
-These dataclasses preserve supplied dictionaries, sets and sequences
-without copying, validation or ID normalization. Field deletion means clearing
-values or detaching relationships, while owner-row lifecycle stays with
-table/database APIs. Consumers apply creation, uniqueness and refresh policy.
+Re-export the field change records from ``api.cache_backends.updates``.
 """
 
 from __future__ import annotations

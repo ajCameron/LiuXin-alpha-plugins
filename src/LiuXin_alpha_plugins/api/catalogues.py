@@ -73,12 +73,20 @@ class CatalogueExporter[OptionsT, DatabaseT](Protocol):
 
 class CatalogCLIOption(NamedTuple):
     """
-    Provide the catalogclioption contract for validated ebook processing.
+    Describe one command-line option of a catalogue plugin.
+
+    Calibre passes these values to ``optparse``.
 
     Example:
-        Exercise CatalogCLIOption through a consuming regression::
+        >>> option = CatalogCLIOption("--fields", "all", "fields", "Fields to include.")
+        >>> option.dest
+        'fields'
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar option: The option as typed, such as ``"--fields"``.
+    :ivar default: Value used when the option is not given.
+    :ivar dest: Attribute of the options object that receives the value.
+    :ivar help: Help text.
     """
 
     option: str

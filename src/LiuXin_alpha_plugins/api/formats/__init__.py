@@ -1,5 +1,8 @@
 """
-Public authoring contracts. Importing performs no discovery or assembly.
+Define plugins that read, write and convert ebook formats.
+
+Start with :class:`Provider`, which every format plugin builds on. The matching
+``...Base`` classes to subclass are in ``LiuXin_alpha_plugins.formats``.
 """
 
 __stability__ = "stable"

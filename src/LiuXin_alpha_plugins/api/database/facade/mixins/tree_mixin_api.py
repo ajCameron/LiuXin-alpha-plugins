@@ -1,8 +1,5 @@
 """
-Declare DatabaseTreeMixinAPI operations for database facade implementations.
-
-Abstract bodies perform no backend work. Concrete behavior and its limitations are
-described for callers without changing that implementation.
+Define how the facade works with rows that form trees.
 """
 
 from __future__ import annotations
@@ -14,85 +11,53 @@ from typing import Iterable, Iterator, Union
 
 class DatabaseTreeMixinAPI[RowT](abc.ABC):
     """
-    Specify parent chains, traversal and hierarchical mutations.
+    Read and change tables in which each row can have a parent, such as series.
 
-    Implement every abstract member before instantiating this interface. Backend
-    resource and transaction policies remain the concrete implementation responsibility.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DatabaseTreeMixinAPI)
-        True
+    The method notes describe LiuXin's own ``Database`` class.
     """
 
     @abc.abstractmethod
     def get_root_row(self, start_row: "RowT") -> "RowT":
         """
-        Resolve a root through the legacy get_root_series implementation.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Resolve a root through the legacy get_root_series implementation.
-
-        Example:
-            For a descendant Row, root = db.get_root_row(descendant) uses the same
-            parent-chain path as the legacy series-named helper.
+        Return the root of the tree that a row belongs to.
 
 
-        :param start_row: Starting Row in a parent-linked table.
-        :return: Root Row returned by get_root_series.
+        :param start_row: Any row of the tree.
+        :return: The root, which is the same row if it has no parent.
         """
 
     @abc.abstractmethod
     def get_root_series(self, start_row: "RowT") -> "RowT":
         """
-        Wrap the first record of the wrapper root-to-row chain.
+        Return the root of the tree that a row belongs to, under this method's older
+        name.
 
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Despite the name, the method works with any supported parent-linked table. It
-        assumes the returned chain is nonempty.
-
-        Example:
-            For a parent-linked folder Row, db.get_root_series(folder) returns the first
-            Row in the wrapper chain.
+        It works for any table that forms trees, not only series.
+        See :meth:`get_root_row`.
 
 
-        :param start_row: Starting Row whose row_dict is passed to the wrapper.
-        :return: Root Row bound to this facade.
-        :raises IndexError: The wrapper returns an empty chain.
+        :param start_row: Any row of the tree.
+        :return: The root.
         """
 
     @abc.abstractmethod
     def get_children(self, src_row: "RowT") -> list["RowT"]:
         """
-        Search the source table for rows whose parent ID equals the source ID.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior: No
-        recursive traversal or sibling sorting is performed here.
-
-        Example:
-            For a parent-linked Row, db.get_children(parent) retrieves its direct
-            children.
+        Return the rows directly below a row.
 
 
-        :param src_row: Parent Row providing its table and identity.
-        :return: List of immediate child Rows in search order.
+        :param src_row: The parent row.
+        :return: Its children, in no particular order.
         """
 
     @abc.abstractmethod
     def get_linear_row_list(self, start_row: "RowT") -> list["RowT"]:
         """
-        Wrap the wrapper parent chain in root-to-start order.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior: Wrap
-        the wrapper parent chain in root-to-start order.
-
-        Example:
-            For root, child and grandchild in one chain,
-            db.get_linear_row_list(grandchild) returns those three Rows in that order.
+        Return the rows from the root down to a given row.
 
 
-        :param start_row: Starting Row whose row_dict supplies table and identity.
-        :return: List of Rows in wrapper chain order.
+        :param start_row: The last row.
+        :return: The rows, root first.
         """
 
     @abc.abstractmethod
@@ -100,50 +65,35 @@ class DatabaseTreeMixinAPI[RowT](abc.ABC):
         self, start_row: "RowT", back_iterate: bool = True
     ) -> set["RowT"]:
         """
-        Collect a root or subtree using the wrapper's cycle-detecting traversal.
-
-        Both ancestor lookup and descendant traversal reject cycles with
-        InputIntegrityError. Row hashing determines the returned set identity.
-
-        Example:
-            For an acyclic subtree, db.get_all_tree_rows(parent, back_iterate=False)
-            collects parent and its descendants.
+        Return every row of a tree or of one branch.
 
 
-        :param start_row: Row selecting the tree or subtree.
-        :param back_iterate: Resolve the root first when True; otherwise start at the
-            supplied Row.
-        :return: Set of visited Rows, including the chosen root.
+        :param start_row: Row to start from.
+        :param back_iterate: Go up to the root first, to get the whole tree. Pass False
+            for the row and those below it.
+        :return: Set of rows.
+        :raises InputIntegrityError: If the tree loops back on itself.
         """
 
     @abc.abstractmethod
     def walk(self, start_row: "RowT") -> Iterator["RowT"]:
         """
-        Lazily wrap records produced by the wrapper tree walk.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Lazily wrap records produced by the wrapper tree walk.
-
-        Example:
-            For an open db and supported tree Row, for row in db.walk(root): consumes
-            the wrapper traversal without an eager facade list.
+        Go through a row and every row below it.
 
 
-        :param start_row: Row whose row_dict starts backend traversal.
-        :return: Generator of Rows in backend traversal order.
+        :param start_row: Row to start from.
+        :return: Iterator over the rows.
         """
 
     @abc.abstractmethod
     def search_tree(self, root_row: "RowT", for_ids: Iterable[int]) -> set[int]:
         """
-        Return requested IDs encountered in a complete tree traversal.
+        Return which of some IDs are in a tree.
 
-        Materialize the requested iterable once so lists, sets and one-shot
-        generators have the same membership semantics. No ID coercion is applied.
 
-        :param root_row: Root selecting the table and traversal start.
-        :param for_ids: Iterable of wanted IDs; consumed once.
-        :return: Set of matching IDs.
+        :param root_row: Root of the tree.
+        :param for_ids: IDs to look for.
+        :return: Set of the IDs that were found.
         """
 
     @abc.abstractmethod
@@ -151,32 +101,26 @@ class DatabaseTreeMixinAPI[RowT](abc.ABC):
         self, parent_row: "RowT", child_rows: Union["RowT", Iterable["RowT"]]
     ) -> None:
         """
-        Atomically assign persisted children to a persisted parent in the same table.
+        Move rows under a new parent.
 
-        Reject missing rows and ancestor/self nesting before writing. Update only
-        the parent column, preserving unrelated staged edits. Input Rows change
-        after the write unit succeeds; reload them after a later caller rollback.
-
-        Example:
-            For compatible Rows in an acyclic tree, db.nest_rows(parent, [first,
-            second]) assigns the parent ID to each child and writes it.
+        This either succeeds completely or changes nothing. Other unsaved changes to the
+        row objects stay unsaved.
 
 
-        :param parent_row: Parent Row supplying table, identity and parent-column
-            naming.
-        :param child_rows: Single RowT instance or iterable of child Rows.
-        :return: None; input parent values change only after successful writes.
+        :param parent_row: The new parent.
+        :param child_rows: One row, or several, in the same table as the parent.
+        :return: None.
+        :raises InputIntegrityError: If a row is missing, or would end up below itself.
         """
 
     @abc.abstractmethod
     def delete_tree(self, parent_row: "RowT") -> None:
         """
-        Delete a root and all of its descendants in one macro transaction.
+        Delete a row and every row below it.
 
-        Read the persisted root, walk with cycle detection, then delete children
-        before parents. This works with cascading and SET NULL parent foreign keys.
-        Failures roll back every deletion; nested calls respect caller ownership.
+        This either succeeds completely or changes nothing.
 
-        :param parent_row: Persisted root of the subtree, including a non-root branch.
-        :return: None; a root already absent from storage is harmless.
+
+        :param parent_row: Top row of the branch to delete.
+        :return: None, even if the row was already gone.
         """

@@ -1,4 +1,6 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Define the settings that describe one Store.
+"""
 
 from __future__ import annotations
 

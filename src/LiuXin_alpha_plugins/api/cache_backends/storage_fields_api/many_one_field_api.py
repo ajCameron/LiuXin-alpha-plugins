@@ -1,9 +1,7 @@
 """
-Define source-keyed many-to-one field projections and legacy update contracts.
+Define fields whose values come from a many-to-one link.
 
-Values come from a destination column reached through a directed link
-table. Concrete backends supply reads, value matching and update behavior;
-this module provides endpoint binding, names and compatibility forwarding.
+Each source has one destination, which several sources can share.
 """
 
 from __future__ import annotations
@@ -47,16 +45,14 @@ class ManyToOneFieldAPI(
     Generic[T, DatabaseT, RowT, InterlinkRowT],
 ):
     """
-    Expose many-to-one destination values through source-keyed field access.
+    Expose a column of a linked table as a field of the source rows.
 
-    Each source projects at most one destination value under the declared shape.
-    Destinations may be shared by several sources.
-    Concrete implementations choose storage, refresh and malformed-link handling;
-    this API does not enforce cardinality, normalize values or own transactions.
+    Each source has one destination, which several sources can share. For example, books
+    that share a publisher. The values are read from the destination column
+    ``dst_table_cache_col``.
 
-    Example:
-        >>> ManyToOneFieldAPI.field_storage_shape, ManyToOneFieldAPI.deletes_owner_rows
-        ('relation', False)
+    Because destinations are shared, changing a value through one source changes it for
+    all of them.
     """
 
     src_table: "StorageCacheSingleTableAPI[DatabaseT, RowT, InterlinkRowT]"
@@ -80,23 +76,18 @@ class ManyToOneFieldAPI(
         db: "DatabaseT",
     ) -> None:
         """
-        Resolve source, destination and link objects before retaining field metadata.
+        Attach the field to its source, destination and link tables.
 
-        Call get_main_table for source then destination, then get_link_table.
-        Only afterward assign column names and _db; lookup failures can leave
-        partially assigned endpoint state. Concrete subclasses supply these hooks.
-
-        Example:
-            A subclass establishes its owning root cache before this constructor
-            uses the table-resolution hooks.
+        This calls :meth:`get_main_table` and :meth:`get_link_table`, so a subclass must
+        set up whatever those need first.
 
 
-        :param src_table: Source table name or API reference.
-        :param src_table_id_col: Source identity column retained unchanged.
-        :param dst_table: Destination table name or API reference.
-        :param dst_table_cache_col: Destination column whose values will be projected.
-        :param db: Database reference retained after endpoint/link resolution.
-        :return: None; binds the route without invoking read or creating projection storage.
+        :param src_table: Source table, or its name.
+        :param src_table_id_col: Name of the source table's ID column.
+        :param dst_table: Destination table, or its name.
+        :param dst_table_cache_col: Destination column that supplies the values.
+        :param db: Database to keep for later reads and writes.
+        :return: None; values are loaded later, by :meth:`read`.
         """
         ...
 
@@ -111,36 +102,32 @@ class ManyToOneFieldAPI(
         ],
     ) -> "StorageCacheManyToOneLinkTable[DatabaseT, RowT, InterlinkRowT]":
         """
-        Resolve the many-to-one link cache connecting the endpoints.
-
-        Abstract contract; concrete implementations validate route availability
-        and cardinality according to their backend.
-
-        Example:
-            A many-to-many tags field requires a route that permits shared destinations.
+        Find the link table that joins the source and destination tables.
 
 
-        :param src_table: Source table name or table API reference.
-        :param dst_table: Destination table name or table API reference.
-        :return: Directed link object with the required cardinality API.
+        :param src_table: Source table, or its name.
+        :param dst_table: Destination table, or its name.
+        :return: Link table for this direction. The backend raises an error if the cache
+            has none of the right kind.
         """
         ...
 
     @abc.abstractmethod
     def update(self, update: ManyOneInTwoTableFieldUpdate[T]) -> None:
         """
-        Apply field values and relationships through the concrete many-to-one backend.
+        Write new values and bring the field up to date.
 
-        Abstract contract. Deleted IDs clear field mappings rather than delete
-        source rows. Creation policy, validation order, transaction handling and
-        related-row cleanup belong to the implementation and update payload.
+        If a source already has a link, the new value is written to the row it is linked
+        to. Otherwise a link, and if necessary a destination row, is created when the
+        update allows it. A value of None, or an entry in ``deleted_ids``, removes the
+        link; the rows on both sides stay.
 
-        Example:
-            A source deletion request can unlink its relation while retaining the owner row.
+        The value lives in the destination row, so editing it for one source also
+        changes it for every other source linked to that row.
 
 
-        :param update: Cardinality-specific update containing source-keyed value/link intentions.
-        :return: None; the backend applies its supported changes and refresh policy.
+        :param update: Changes to make, keyed by source ID.
+        :return: None.
         """
         ...
 
@@ -148,13 +135,10 @@ class ManyToOneFieldAPI(
     @abc.abstractmethod
     def src_table_name(self) -> MainTableName:
         """
-        Expose the bound source table name.
-
-        Example:
-            A books-to-tags projection exposes books through this property.
+        Return the name of the source table.
 
 
-        :return: The src_table.table value without additional resolution.
+        :return: Name of the source table.
         """
         ...
 
@@ -162,13 +146,10 @@ class ManyToOneFieldAPI(
     @abc.abstractmethod
     def dst_table_name(self) -> MainTableName:
         """
-        Expose the bound destination table name.
-
-        Example:
-            A books-to-tags projection exposes tags through this property.
+        Return the name of the destination table.
 
 
-        :return: The dst_table.table value without additional resolution.
+        :return: Name of the destination table.
         """
         ...
 
@@ -176,16 +157,10 @@ class ManyToOneFieldAPI(
     @abc.abstractmethod
     def ids(self) -> set[MainTableID]:
         """
-        Expose source identities known to this field.
-
-        Abstract contract. Snapshot freshness and copying versus shared objects
-        are defined by the concrete backend.
-
-        Example:
-            A snapshot relation can omit a source that has no projected links.
+        Return the IDs of the source rows that have an entry in this field.
 
 
-        :return: Set of cached source IDs; coverage of unlinked sources is backend-specific.
+        :return: Set of source row IDs. Sources without a link may be left out.
         """
         ...
 
@@ -193,16 +168,10 @@ class ManyToOneFieldAPI(
     @abc.abstractmethod
     def values(self) -> list[T]:
         """
-        Expose all values represented by the field projection.
-
-        Abstract contract. Snapshot freshness and copying versus shared objects
-        are defined by the concrete backend.
-
-        Example:
-            Several sources can contribute the same value to this list.
+        Return every value in the field, repeats included.
 
 
-        :return: List of values; order and duplicate retention follow the backend.
+        :return: List of values, with one entry per link.
         """
         ...
 
@@ -210,16 +179,10 @@ class ManyToOneFieldAPI(
     @abc.abstractmethod
     def values_set(self) -> set[T]:
         """
-        Expose distinct values represented by this field.
-
-        Abstract contract. Snapshot freshness and copying versus shared objects
-        are defined by the concrete backend.
-
-        Example:
-            Repeated projected strings can contribute one distinct value.
+        Return the different values in the field.
 
 
-        :return: Set of projected values using the backend's supported value semantics.
+        :return: Set of values.
         """
         ...
 
@@ -227,16 +190,11 @@ class ManyToOneFieldAPI(
     @abc.abstractmethod
     def ids_values_map(self) -> dict[MainTableID, Optional[T]]:
         """
-        Expose source identities mapped to projected scalar values.
-
-        Abstract contract. Snapshot freshness and copying versus shared objects
-        are defined by the concrete backend.
-
-        Example:
-            An unlinked source need not have an entry in the mapping.
+        Return the field as a mapping from source row ID to value.
 
 
-        :return: Mapping from source IDs to optional destination values.
+        :return: Dictionary keyed by source row ID. Sources without a link may be left
+            out.
         """
         ...
 
@@ -244,64 +202,46 @@ class ManyToOneFieldAPI(
     @abc.abstractmethod
     def dst_ids_values_map(self) -> dict[MainTableID, Optional[T]]:
         """
-        Expose known destination identities and their projected values.
-
-        Abstract contract. Snapshot freshness and copying versus shared objects
-        are defined by the concrete backend.
-
-        Example:
-            Several sources sharing one destination can refer to one destination-value entry.
+        Return the value of each linked destination row.
 
 
-        :return: Mapping from destination IDs to optional values.
+        :return: Dictionary keyed by destination row ID.
         """
         ...
 
     @abc.abstractmethod
     def get_value_from_src_id(self, src_id: MainTableID) -> Optional[T]:
         """
-        Read the optional projected value for one source identity.
-
-        Abstract contract. Concrete backends decide how malformed multiple links
-        are handled; this declaration adds no singularity check.
-
-        Example:
-            An unlinked source can return None without deleting its owner row.
+        Return the value for one source row.
 
 
-        :param src_id: Source row identity.
-        :return: Destination value or None according to backend missing/null semantics.
+        :param src_id: ID of the source row.
+        :return: The value, or None if it is empty or the source has no link.
         """
         ...
 
     @abc.abstractmethod
     def get_value_from_id(self, table_id: MainTableID) -> Optional[T]:
         """
-        Forward the compatibility owner-ID spelling to scalar source lookup.
+        Return the value for one source row, using the name shared by all single-value
+        fields.
 
-        Example:
-            get_value_from_id(7) delegates directly to get_value_from_src_id(7).
+        This is another name for :meth:`get_value_from_src_id`.
 
 
-        :param table_id: Owner identity forwarded unchanged as the source ID.
-        :return: The get_value_from_src_id result without copying or default substitution.
+        :param table_id: ID of the source row.
+        :return: The value, or None if it is empty or the source has no link.
         """
         ...
 
     @abc.abstractmethod
     def get_value_from_dst_id(self, dst_id: MainTableID) -> Optional[T]:
         """
-        Read a projected column value by destination identity.
-
-        Abstract contract; whether lookup requires link membership is defined
-        by the implementation rather than this declaration.
-
-        Example:
-            A backend can expose a cached tag name directly by its tag ID.
+        Return the value held by one destination row.
 
 
-        :param dst_id: Destination row identity.
-        :return: Destination value or None according to backend missing/null semantics.
+        :param dst_id: ID of the destination row.
+        :return: The value, or None if it is empty or the row is unknown.
         """
         ...
 
@@ -310,18 +250,13 @@ class ManyToOneFieldAPI(
         self, src_id: MainTableID, type_filter: Optional[str] = None
     ) -> Optional[MainTableID]:
         """
-        Resolve one optional linked dst identity.
-
-        Abstract contract. Endpoint existence checks, ordering and malformed-link
-        singularity behavior belong to the concrete backend.
-
-        Example:
-            An unlinked endpoint can yield None.
+        Return the ID of the destination linked to a source.
 
 
-        :param src_id: Source row identity.
-        :param type_filter: Optional link-type restriction interpreted by the backend.
-        :return: Linked endpoint identity, or None when no accepted link exists.
+        :param src_id: ID of the source row.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Destination ID, or None if the source has no link.
         """
         ...
 
@@ -333,53 +268,37 @@ class ManyToOneFieldAPI(
         type_filter: Optional[str] = None,
     ) -> Sequence[MainTableID]:
         """
-        Resolve linked src identities.
-
-        Abstract contract. Endpoint existence checks, ordering and malformed-link
-        singularity behavior belong to the concrete backend.
-
-        Example:
-            Several links can yield several endpoint IDs for this lookup.
+        Return the IDs of the sources linked to a destination.
 
 
-        :param dst_id: Destination row identity.
-        :param require_ordering: Request relation ordering supported by the concrete backend.
-        :param type_filter: Optional link-type restriction interpreted by the backend.
-        :return: Sequence of endpoint identities; repeated physical links may remain repeated.
+        :param dst_id: ID of the destination row.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Source IDs; empty if there are none.
         """
         ...
 
     @abc.abstractmethod
     def get_src_ids_from_value(self, value: T) -> list[MainTableID]:
         """
-        Find source identities whose projected destination values match.
-
-        Abstract contract. Hashability requirements, normalization and result
-        ordering depend on the concrete field.
-
-        Example:
-            Two destinations with the same value can both contribute matching IDs.
+        Return the IDs of the sources that have a value.
 
 
-        :param value: Value interpreted by the backend's matching/index rules.
-        :return: List of matching identities; uniqueness is not guaranteed.
+        :param value: Value to look for.
+        :return: List of source IDs; empty if the value is not found.
         """
         ...
 
     @abc.abstractmethod
     def get_dst_ids_from_value(self, value: T) -> list[MainTableID]:
         """
-        Find destination identities whose projected destination values match.
-
-        Abstract contract. Hashability requirements, normalization and result
-        ordering depend on the concrete field.
-
-        Example:
-            Two destinations with the same value can both contribute matching IDs.
+        Return the IDs of the destination rows that hold a value.
 
 
-        :param value: Value interpreted by the backend's matching/index rules.
-        :return: List of matching identities; uniqueness is not guaranteed.
+        :param value: Value to look for.
+        :return: List of destination IDs; empty if the value is not found.
         """
         ...
 
@@ -388,18 +307,15 @@ class ManyToOneFieldAPI(
         self, src_id: MainTableID, dst_id: MainTableID
     ) -> IndividualLinkProperties:
         """
-        Read association properties for a directed endpoint pair.
+        Return the details stored on one link.
 
-        Abstract contract. Unsupported columns and ambiguous physical pairs
-        are handled by the concrete implementation.
-
-        Example:
-            Read priority or type metadata for a book-to-tag association.
+        LiuXin's backends raise :class:`KeyError` if the rows are not linked.
 
 
-        :param src_id: Source row identity.
-        :param dst_id: Destination row identity.
-        :return: IndividualLinkProperties value populated by the backend.
+        :param src_id: ID of the source row.
+        :param dst_id: ID of the destination row.
+        :return: The link's properties. A property that the link table has no column for
+            is None.
         """
         ...
 
@@ -408,17 +324,13 @@ class ManyToOneFieldAPI(
         self, updated_link_properties: IndividualLinkProperties
     ) -> None:
         """
-        Apply supplied association properties through the field backend.
+        Change the details stored on one link.
 
-        Abstract contract. None handling and supported columns vary by backend;
-        this interface adds no validation or transaction.
-
-        Example:
-            A supported priority change can alter the order of projected relation values.
+        A property left as None is not changed. To clear one, use :meth:`set_extra`.
 
 
-        :param updated_link_properties: Property object carrying endpoint identities and optional metadata values.
-        :return: None; the backend writes supported properties and updates its cache as needed.
+        :param updated_link_properties: The two row IDs and the new properties.
+        :return: None.
         """
         ...
 
@@ -427,19 +339,13 @@ class ManyToOneFieldAPI(
         self, src_id: MainTableID, dst_id: MainTableID, extra_type: InterlinkExtraTypes
     ) -> Optional[str | bool | int]:
         """
-        Read one logical property from an association.
-
-        Abstract contract; unsupported selectors and absent pairs are resolved
-        by the implementation.
-
-        Example:
-            Read an origin property when the link schema exposes it.
+        Return one property of a link.
 
 
-        :param src_id: Source row identity.
-        :param dst_id: Destination row identity.
-        :param extra_type: Logical link-property selector supported by the backend.
-        :return: Optional string, boolean or integer property value under the backend contract.
+        :param src_id: ID of the source row.
+        :param dst_id: ID of the destination row.
+        :param extra_type: Property to use, such as ``"origin"``.
+        :return: The value, or None if it is empty or the link table has no such column.
         """
         ...
 
@@ -452,19 +358,16 @@ class ManyToOneFieldAPI(
         new_extra_value: Optional[str | bool | int],
     ) -> None:
         """
-        Write one logical property on an association.
+        Set or clear one property of a link.
 
-        Abstract contract. A concrete setter can interpret None as an explicit
-        clear, distinct from a bulk property update that ignores None.
-
-        Example:
-            A schema-backed field can clear its supported origin property with None.
+        Unlike :meth:`set_link_properties`, None here clears the property. LiuXin's
+        backends raise :class:`KeyError` if the link table has no such column.
 
 
-        :param src_id: Source row identity.
-        :param dst_id: Destination row identity.
-        :param extra_type: Logical link-property selector supported by the backend.
-        :param new_extra_value: New optional property value interpreted by the concrete setter.
-        :return: None; the backend writes and refreshes supported association state.
+        :param src_id: ID of the source row.
+        :param dst_id: ID of the destination row.
+        :param extra_type: Property to use, such as ``"origin"``.
+        :param new_extra_value: New value; None clears the property.
+        :return: None.
         """
         ...

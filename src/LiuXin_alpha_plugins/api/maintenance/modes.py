@@ -1,8 +1,5 @@
 """
-Declare maintenance consistency modes independently of engine scheduling.
-
-MaintenanceRuntime implements these contracts for explicitly installed table
-subscriptions. The old queue engine remains a transient compatibility adapter.
+Define when maintenance work must be finished, and the records kept about it.
 """
 
 __stability__ = "stable"
@@ -13,18 +10,12 @@ from typing import Literal, NotRequired, TypedDict
 
 class MaintenanceMode(StrEnum):
     """
-    Describe when a plugin's effects must become consistent with a write.
+    Say when a plugin's work must be finished.
 
-    LAZY permits temporarily stale derived state; eventual completion requires a
-    durable obligation and retry/reconciliation support. Installed subscriptions
-    capture obligations atomically; Core delivers them through the jobs ledger.
-
-    PROMPT requires completion on the originating write's transaction before the
-    operation reports success. Failure aborts that write unit. Dependent reads
-    and transaction/savepoint completion flush required effects.
-
-    Priority orders work within a supported execution path; it cannot strengthen
-    a plugin's consistency mode.
+    ``LAZY`` work is recorded with the change and done later. Until then the derived
+    data can be out of date. ``PROMPT`` work is done in the same transaction as the
+    change, so if it fails, the change fails too. Priority only decides the order of
+    work; it does not make lazy work prompt.
 
     Example:
         >>> MaintenanceMode.LAZY.value
@@ -36,7 +27,9 @@ class MaintenanceMode(StrEnum):
 
 
 class InstalledPlugin(TypedDict):
-    """One row of the versioned maintenance_plugins schema."""
+    """
+    Hold a row of the ``maintenance_plugins`` table, which lists installed plugins.
+    """
 
     plugin_id: str
     version: str
@@ -51,10 +44,10 @@ class InstalledPlugin(TypedDict):
 
 class MaintenanceObligation(TypedDict):
     """
-    An obligation joined with its immutable source-change identity.
+    Hold one piece of work that a plugin owes for one change.
 
-    Nullable delivery and completion columns describe work that has not yet been
-    published or acknowledged. The journal's SELECT owns this row shape.
+    Columns about delivery and completion are None until those have happened. Names
+    ending in ``_ms`` are times in milliseconds.
     """
 
     obligation_id: int
@@ -81,14 +74,20 @@ class MaintenanceObligation(TypedDict):
 
 
 class MaintenanceObligationStatus(MaintenanceObligation):
-    """Add transient operator diagnostics without changing the journal record."""
+    """
+    Add facts for diagnosis to a piece of owed work.
+
+    These are worked out when asked for, and are not stored.
+    """
 
     age_ms: int
     implementation_available: bool
 
 
 class RebuildCheckpoint(TypedDict):
-    """JSON checkpoint written and resumed by the versioned rebuild contract."""
+    """
+    Record how far a rebuild of derived data has got, so that it can continue later.
+    """
 
     name: str
     run_uuid: str

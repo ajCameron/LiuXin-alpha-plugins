@@ -1,9 +1,8 @@
 """
-Define an abstract URL-discovery contract and its optional callback shapes.
+Define how a source lists the ebook addresses it can find on a website.
 
-Discovery inventories candidate addresses; it does not provide Store byte I/O
-or catalogue registration. Concrete engines define cache, scope, callback-error,
-and resource-limit policies. This module imposes no network or persistence work.
+Finding an address does not download it, check that it is an ebook or add it to the
+catalogue.
 """
 
 from __future__ import annotations
@@ -20,46 +19,34 @@ ObservedUrlCallback = Callable[[dict[str, object]], None]
 
 class DiscoverySourceAPI(abc.ABC):
     """
-    Require startup and URL discovery from a concrete remote-inventory engine.
+    List the ebook addresses found under one starting address.
 
-    The base stores only str(url), without validating scheme, scope, or reachability.
-    It cannot be instantiated until abstract methods are implemented. Discovery
-    is narrower than StoreAPI: acceptance does not prove a readable ebook or a
-    complete inventory of the remote site.
-
-    Example:
-        >>> source.discover_urls(force=False)  # doctest: +SKIP
+    ``DiscoverySourceBase`` in ``LiuXin_alpha_plugins.discovery`` stores the starting
+    address, leaving the two other methods to implement. The list is not guaranteed to
+    be complete.
     """
 
     @property
     @abc.abstractmethod
     def url(self) -> str:
         """
-        Expose the stored discovery root without recomputing or validating it.
-
-        Example:
-            >>> source.url  # doctest: +SKIP
-            'https://example.test/books/'
+        Return the address that discovery starts from.
 
 
-        :return: Root text recorded by the base initializer.
+        :return: The address, as it was given.
         """
         ...
 
     @abc.abstractmethod
     def startup(self) -> None:
         """
-        Require a concrete readiness check appropriate to the engine.
+        Check that discovery can work, for example that a program it needs is installed.
 
-        Implementations may probe a URL or only an executable; success does not
-        have a universal meaning of complete or safe discovery. The base has no
-        implementation or automatic call from discover_urls.
-
-        Example:
-            >>> source.startup()  # doctest: +SKIP
+        Each source decides what to check, and may not contact the website. Callers do
+        this themselves; :meth:`discover_urls` does not.
 
 
-        :return: None on successful concrete startup validation.
+        :return: None. An implementation raises an exception if it cannot work.
         """
 
     @abc.abstractmethod
@@ -72,19 +59,17 @@ class DiscoverySourceAPI(abc.ABC):
         observed_url_callback: ObservedUrlCallback | None = None,
     ) -> list[str]:
         """
-        Require discovery of accepted candidate URLs with optional progress consumers.
+        Find ebook addresses.
 
-        Concrete implementations determine caching, callback ordering, and
-        exception handling. A callback receives observations, not an authorization
-        token or a transactional promise about later persistence.
-
-        Example:
-            >>> urls = source.discover_urls(force=True)  # doctest: +SKIP
+        The callbacks report progress while this runs. What happens if one of them
+        raises depends on the source.
 
 
-        :param force: Request fresh discovery instead of any implementation cache.
-        :param log_line_callback: Optional textual diagnostic consumer.
-        :param discovered_url_callback: Optional consumer of each accepted URL.
-        :param observed_url_callback: Optional consumer of acceptance/rejection detail mappings.
-        :return: List of accepted candidate URL strings under the concrete engine's policy.
+        :param force: Look again instead of returning a cached list.
+        :param log_line_callback: Function called with lines of progress text, or None.
+        :param discovered_url_callback: Function called with each address accepted, or
+            None.
+        :param observed_url_callback: Function called with details of each address seen,
+            accepted or not, or None.
+        :return: The accepted addresses.
         """

@@ -1,4 +1,6 @@
-"""Public authoring contracts. Importing performs no discovery or assembly."""
+"""
+Define maintenance plugins, which keep derived data in step with the catalogue.
+"""
 
 __stability__ = "stable"
 

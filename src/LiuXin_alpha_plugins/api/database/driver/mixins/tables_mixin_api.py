@@ -1,9 +1,5 @@
 """
-Specify creation of conventionally named main tables.
-
-The shared SQL implementation accepts a column-specification mapping despite the
-historical iterable annotation. Creating a table and refreshing schema caches are
-backend responsibilities, not behavior provided by these stubs.
+Define how a driver creates main tables.
 """
 
 __stability__ = "stable"
@@ -15,18 +11,10 @@ from typing import Iterable, Optional, Union
 
 class DriverTablesMixinAPI(abc.ABC):
     """
-    Specify creation of conventionally named main tables.
+    Create main tables that follow the naming conventions.
 
-    The shared SQL implementation accepts a column-specification mapping despite the
-    historical iterable annotation. Creating a table and refreshing schema caches are
-    backend responsibilities, not behavior provided by these stubs. Abstract members
-    must be implemented by a backend; their empty bodies return None when called
-    directly.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DriverTablesMixinAPI)
-        True
+    The method notes describe how LiuXin's SQL drivers behave; where SQLite and
+    PostgreSQL differ, they say so.
     """
 
     @abc.abstractmethod
@@ -39,33 +27,20 @@ class DriverTablesMixinAPI(abc.ABC):
         default_unique: bool = False,
     ) -> None:
         """
-        Create a conventionally named main table and invalidate schema caches.
+        Create a main table.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        With no headings, create one default data column and its index; only
-        index_on="all" is implemented in that branch. Explicit headings must be a
-        mapping to datatype specification mappings; that branch creates no indexes.
-        default_unique is unused. Trusted names/types become SQL syntax; repeated
-        default creation may fail on the existing index even though the table uses IF
-        NOT EXISTS.
-
-        Example:
-            >>> driver.direct_create_main_table(
-            ...     "examples", {"name": {"datatype": "TEXT"}}
-            ... )  # doctest: +SKIP
+        Without ``column_headings`` the table gets one data column, with an index. With
+        them it gets those columns and no indexes.
 
 
-        :param table_name: Trusted plural table name; its singular form prefixes
-            generated columns.
-        :param column_headings: Optional suffix-to-specification mapping; each spec may
-            contain a ``datatype`` key.
-        :param index_on: Use ``all`` for the default layout; ignored for explicit column
-            specifications.
-        :param default_datatype: Trusted SQL type used for the default column or a spec
-            missing datatype.
-        :param default_unique: Accepted but currently unused; no uniqueness constraint
-            is generated from it.
-        :return: ``None``.
+        :param table_name: Plural name for the table. Its singular becomes the prefix of
+            every column.
+        :param column_headings: Column settings by column suffix, each with an optional
+            ``datatype``. This must be a mapping, although the annotation says
+            otherwise.
+        :param index_on: Must be ``"all"`` when ``column_headings`` is not given;
+            otherwise ignored.
+        :param default_datatype: Type for columns that do not name one.
+        :param default_unique: Accepted but not used.
+        :return: None.
         """

@@ -1,10 +1,7 @@
 """
-Define many-to-many link values, directed reads and legacy update hooks.
+Define many-to-many link tables in a cache.
 
-Projected link dataclasses carry endpoint identities and optional physical
-row/type metadata plus priority.
-The API classes prescribe read shapes while concrete backends implement
-cardinality enforcement, ordering, storage refresh and update sequencing.
+Sources and destinations can both have several links.
 """
 
 from __future__ import annotations
@@ -39,32 +36,21 @@ if TYPE_CHECKING:
 @dataclasses.dataclass(slots=True)
 class ManyManyLink(OneManyLink):
     """
-    Carry one many-to-many association as a mutable slots value.
-
-    Require src_id and dst_id; link_row_id and link_type default to None.
-    priority also defaults to None and accepts integer/float annotations.
-    Construction neither coerces IDs nor checks database membership/cardinality.
-    The payload contains no physical Row object.
-    All fields are inherited from OneManyLink; no extra state is added.
+    Describe one many-to-many link.
 
     Example:
-        >>> ManyManyLink(1, 7).link_row_id is None
-        True
+        >>> ManyManyLink(src_id=1, dst_id=7).dst_id
+        7
     """
 
 
 class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkRowT]):
     """
-    Specify many-to-many directed link queries independently of cache storage.
+    Look up linked rows, IDs and values in a many-to-many link table.
 
-    Abstract getters separate projected link values, raw association Rows
-    and endpoint IDs/Rows/column values. Cardinality determines scalar versus
-    plural lookup shapes; value searches can be plural even for singular links.
-    Concrete backends define freshness, copying, ordering and ambiguity errors.
-
-    Example:
-        Retrieve a physical link Row when its stored metadata columns are needed,
-        or an endpoint Row when the linked entity payload is needed.
+    Sources and destinations can both have several links. "Source" and "destination"
+    follow the direction of this view. The same database links can also be seen through
+    a view in the opposite direction.
     """
 
     @abc.abstractmethod
@@ -75,20 +61,16 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> bool:
         """
-        Test for accepted cached associations matching a directed endpoint pair.
+        Return whether a source and a destination are linked.
 
-        Abstract contract. Presence concerns link records; endpoint row existence
-        and freshness checks depend on the concrete backend.
-
-        Example:
-            A dangling physical link may satisfy presence even when its endpoint
-            Row cannot be retrieved.
+        Only the link is checked. Either row may be missing from its own table.
 
 
-        :param src_id: Source row identity for directed link selection.
-        :param dst_id: Destination row identity for reverse link selection.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Boolean presence of at least one accepted association.
+        :param src_id: ID of the source row.
+        :param dst_id: ID of the destination row.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: True if a matching link exists.
         """
         ...
 
@@ -100,20 +82,16 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         insist_on_singular: bool = True,
     ) -> Optional[ManyManyLink]:
         """
-        Read one optional ManyManyLink values selected by the directed endpoint pair.
-
-        Abstract contract. Link values carry endpoint identities and supported association metadata.
-        Concrete implementations define singularity errors for ambiguous records.
-        The optional singularity flag, where supplied, requests strict checking.
-
-        Example:
-            An absent association can yield None without creating a new link.
+        Return the link between a source and a destination.
 
 
-        :param src_id: Source row identity for directed link selection.
-        :param dst_id: Destination row identity for reverse link selection.
-        :param insist_on_singular: True requests an error when several physical records match instead of selecting one.
-        :return: ManyManyLink value, or None when no accepted link exists.
+        :param src_id: ID of the source row.
+        :param dst_id: ID of the destination row.
+        :param insist_on_singular: Raise an error if there are several links, instead of
+            returning the first.
+        :return: Link object, or None if the rows are not linked.
+        :raises RuntimeError: If there are several links and ``insist_on_singular`` is
+            true.
         """
         ...
 
@@ -122,18 +100,15 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         self, src_id: "SrcTableID", dst_id: "DstTableID"
     ) -> Sequence[ManyManyLink]:
         """
-        Read all ManyManyLink values selected by the directed endpoint pair.
+        Return every link between a source and a destination.
 
-        Abstract contract. Link values carry endpoint identities and supported association metadata.
-        Repeated physical links can remain repeated; ordering follows the backend.
-
-        Example:
-            Two physical links for a pair can yield two separate records.
+        The same two rows can be linked more than once, for example with different link
+        types.
 
 
-        :param src_id: Source row identity for directed link selection.
-        :param dst_id: Destination row identity for reverse link selection.
-        :return: Sequence of ManyManyLink values, empty when no records match.
+        :param src_id: ID of the source row.
+        :param dst_id: ID of the destination row.
+        :return: Link objects; empty if the rows are not linked.
         """
         ...
 
@@ -145,19 +120,15 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence[ManyManyLink]:
         """
-        Read all ManyManyLink values selected by the source ID.
-
-        Abstract contract. Link values carry endpoint identities and supported association metadata.
-        Repeated physical links can remain repeated; ordering follows the backend.
-
-        Example:
-            Two physical links for a pair can yield two separate records.
+        Return all links from a source.
 
 
-        :param src_id: Source row identity for directed link selection.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of ManyManyLink values, empty when no records match.
+        :param src_id: ID of the source row.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Link objects; empty if there are none.
         """
         ...
 
@@ -169,19 +140,15 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence[ManyManyLink]:
         """
-        Read all ManyManyLink values selected by the destination ID.
-
-        Abstract contract. Link values carry endpoint identities and supported association metadata.
-        Repeated physical links can remain repeated; ordering follows the backend.
-
-        Example:
-            Two physical links for a pair can yield two separate records.
+        Return all links to a destination.
 
 
-        :param dst_id: Destination row identity for reverse link selection.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of ManyManyLink values, empty when no records match.
+        :param dst_id: ID of the destination row.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Link objects; empty if there are none.
         """
         ...
 
@@ -193,20 +160,18 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         insist_on_singular: bool = True,
     ) -> Optional["RowT"]:
         """
-        Read one optional physical association Rows selected by the directed endpoint pair.
+        Return the database row that links a source and a destination.
 
-        Abstract contract. Raw Rows expose physical link columns.
-        Concrete implementations define singularity errors for ambiguous records.
-        The optional singularity flag, where supplied, requests strict checking.
-
-        Example:
-            An absent association can yield None without creating a new link.
+        Use this when you need columns of the link table itself.
 
 
-        :param src_id: Source row identity for directed link selection.
-        :param dst_id: Destination row identity for reverse link selection.
-        :param insist_on_singular: True requests an error when several physical records match instead of selecting one.
-        :return: Physical link Row, or None when no accepted link exists.
+        :param src_id: ID of the source row.
+        :param dst_id: ID of the destination row.
+        :param insist_on_singular: Raise an error if there are several links, instead of
+            returning the first.
+        :return: Link-table row, or None if the rows are not linked.
+        :raises RuntimeError: If there are several links and ``insist_on_singular`` is
+            true.
         """
         ...
 
@@ -215,18 +180,12 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         self, src_id: "SrcTableID", dst_id: "DstTableID"
     ) -> Sequence["RowT"]:
         """
-        Read all physical association Rows selected by the directed endpoint pair.
-
-        Abstract contract. Raw Rows expose physical link columns.
-        Repeated physical links can remain repeated; ordering follows the backend.
-
-        Example:
-            Two physical links for a pair can yield two separate records.
+        Return every database row linking a source and a destination.
 
 
-        :param src_id: Source row identity for directed link selection.
-        :param dst_id: Destination row identity for reverse link selection.
-        :return: Sequence of physical association Rows, empty when no records match.
+        :param src_id: ID of the source row.
+        :param dst_id: ID of the destination row.
+        :return: Link-table rows; empty if the rows are not linked.
         """
         ...
 
@@ -238,19 +197,15 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence["SrcTableID"]:
         """
-        Find source identities linked to the selected destination identity.
-
-        Abstract contract. Traverse accepted links in the requested direction. Snapshot freshness
-        and endpoint-existence checks belong to the concrete backend.
-
-        Example:
-            Use this direction to traverse from destination rows back to source rows.
+        Return the IDs of the sources linked to a destination.
 
 
-        :param dst_id: Destination row identity for reverse link selection.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of linked source identities; repeated links/value matches may remain repeated.
+        :param dst_id: ID of the destination row.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Source IDs; one per link, so an ID can appear twice.
         """
         ...
 
@@ -263,21 +218,19 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence["SrcTableID"]:
         """
-        Find source identities linked to destination-column value matches.
+        Return the IDs of sources linked to any destination that holds a value.
 
-        Abstract contract. Value matching searches the opposite endpoint table before traversing
-        links; several matching rows can make the result plural even for one-to-one
-        relations.
-
-        Example:
-            Several equal destination values can contribute several source results.
+        Several rows can hold the same value, so there may be several results even when
+        each row has only one link.
 
 
-        :param dst_value: Value matched against the specified destination-table column.
-        :param dst_column: Destination column to search or project, according to the getter.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of linked source identities; repeated links/value matches may remain repeated.
+        :param dst_value: Value to look for in the destination table.
+        :param dst_column: Destination column to search.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Source IDs; one per link found, so an ID can appear more than once.
         """
         ...
 
@@ -289,20 +242,15 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence["RowT"]:
         """
-        Find source Rows linked to the selected destination identity.
-
-        Abstract contract. Traverse accepted links in the requested direction. Snapshot freshness
-        and endpoint-existence checks belong to the concrete backend.
-        Row payload ownership and treatment of dangling endpoints are backend-specific.
-
-        Example:
-            Use this direction to traverse from destination rows back to source rows.
+        Return the source rows linked to a destination.
 
 
-        :param dst_id: Destination row identity for reverse link selection.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of linked source Rows; repeated links/value matches may remain repeated.
+        :param dst_id: ID of the destination row.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Source rows; one per link.
         """
         ...
 
@@ -315,22 +263,19 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence["RowT"]:
         """
-        Find source Rows linked to destination-column value matches.
+        Return the source rows linked to any destination that holds a value.
 
-        Abstract contract. Value matching searches the opposite endpoint table before traversing
-        links; several matching rows can make the result plural even for one-to-one
-        relations.
-        Row payload ownership and treatment of dangling endpoints are backend-specific.
-
-        Example:
-            Several equal destination values can contribute several source results.
+        Several rows can hold the same value, so there may be several results even when
+        each row has only one link.
 
 
-        :param dst_value: Value matched against the specified destination-table column.
-        :param dst_column: Destination column to search or project, according to the getter.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of linked source Rows; repeated links/value matches may remain repeated.
+        :param dst_value: Value to look for in the destination table.
+        :param dst_column: Destination column to search.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Source rows; one per link found.
         """
         ...
 
@@ -343,22 +288,16 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence[Any]:
         """
-        Find source column values linked to the selected destination identity.
-
-        Abstract contract. Traverse accepted links in the requested direction. Snapshot freshness
-        and endpoint-existence checks belong to the concrete backend.
-        Read the named column on the returned endpoint side; null/default handling
-        is supplied by the implementation.
-
-        Example:
-            Use this direction to traverse from destination rows back to source rows.
+        Return one column of every source row linked to a destination.
 
 
-        :param dst_id: Destination row identity for reverse link selection.
-        :param src_column: Source column to search or project, according to the getter.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of linked source column values; repeated links/value matches may remain repeated.
+        :param dst_id: ID of the destination row.
+        :param src_column: Source column to read.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: One value per link, including empty values.
         """
         ...
 
@@ -370,19 +309,15 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence["DstTableID"]:
         """
-        Find destination identities linked to the selected source identity.
-
-        Abstract contract. Traverse accepted links in the requested direction. Snapshot freshness
-        and endpoint-existence checks belong to the concrete backend.
-
-        Example:
-            Use this direction to traverse from source rows back to destination rows.
+        Return the IDs of the destinations linked to a source.
 
 
-        :param src_id: Source row identity for directed link selection.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of linked destination identities; repeated links/value matches may remain repeated.
+        :param src_id: ID of the source row.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Destination IDs; one per link, so an ID can appear twice.
         """
         ...
 
@@ -395,21 +330,20 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence["DstTableID"]:
         """
-        Find destination identities linked to source-column value matches.
+        Return the IDs of destinations linked to any source that holds a value.
 
-        Abstract contract. Value matching searches the opposite endpoint table before traversing
-        links; several matching rows can make the result plural even for one-to-one
-        relations.
-
-        Example:
-            Several equal source values can contribute several destination results.
+        Several rows can hold the same value, so there may be several results even when
+        each row has only one link.
 
 
-        :param src_value: Value matched against the specified source-table column.
-        :param src_column: Source column to search or project, according to the getter.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of linked destination identities; repeated links/value matches may remain repeated.
+        :param src_value: Value to look for in the source table.
+        :param src_column: Source column to search.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Destination IDs; one per link found, so an ID can appear more than
+            once.
         """
         ...
 
@@ -421,20 +355,15 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence["RowT"]:
         """
-        Find destination Rows linked to the selected source identity.
-
-        Abstract contract. Traverse accepted links in the requested direction. Snapshot freshness
-        and endpoint-existence checks belong to the concrete backend.
-        Row payload ownership and treatment of dangling endpoints are backend-specific.
-
-        Example:
-            Use this direction to traverse from source rows back to destination rows.
+        Return the destination rows linked to a source.
 
 
-        :param src_id: Source row identity for directed link selection.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of linked destination Rows; repeated links/value matches may remain repeated.
+        :param src_id: ID of the source row.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Destination rows; one per link.
         """
         ...
 
@@ -447,22 +376,19 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence["RowT"]:
         """
-        Find destination Rows linked to source-column value matches.
+        Return the destination rows linked to any source that holds a value.
 
-        Abstract contract. Value matching searches the opposite endpoint table before traversing
-        links; several matching rows can make the result plural even for one-to-one
-        relations.
-        Row payload ownership and treatment of dangling endpoints are backend-specific.
-
-        Example:
-            Several equal source values can contribute several destination results.
+        Several rows can hold the same value, so there may be several results even when
+        each row has only one link.
 
 
-        :param src_value: Value matched against the specified source-table column.
-        :param src_column: Source column to search or project, according to the getter.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of linked destination Rows; repeated links/value matches may remain repeated.
+        :param src_value: Value to look for in the source table.
+        :param src_column: Source column to search.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: Destination rows; one per link found.
         """
         ...
 
@@ -475,22 +401,16 @@ class StorageCacheManyManyGetterAPI(abc.ABC, Generic[DatabaseT, RowT, InterlinkR
         type_filter: Optional[str] = None,
     ) -> Sequence[Any]:
         """
-        Find destination column values linked to the selected source identity.
-
-        Abstract contract. Traverse accepted links in the requested direction. Snapshot freshness
-        and endpoint-existence checks belong to the concrete backend.
-        Read the named column on the returned endpoint side; null/default handling
-        is supplied by the implementation.
-
-        Example:
-            Use this direction to traverse from source rows back to destination rows.
+        Return one column of every destination row linked to a source.
 
 
-        :param src_id: Source row identity for directed link selection.
-        :param dst_column: Destination column to search or project, according to the getter.
-        :param require_ordering: Request supported link ordering; concrete priority rules may order even when false.
-        :param type_filter: Optional exact link-type restriction interpreted by the backend.
-        :return: Sequence of linked destination column values; repeated links/value matches may remain repeated.
+        :param src_id: ID of the source row.
+        :param dst_column: Destination column to read.
+        :param require_ordering: Return results in link order. Tables with priorities
+            are ordered, highest first, even when this is False.
+        :param type_filter: Only consider links of this type; None allows every type. A
+            table without link types has no match for any other value.
+        :return: One value per link, including empty values.
         """
         ...
 
@@ -501,15 +421,12 @@ class StorageCacheManyToManyLinkTable(
     Generic[DatabaseT, RowT, InterlinkRowT],
 ):
     """
-    Combine many-to-many read contracts with table lifecycle and legacy update hooks.
+    Cache a many-to-many link table and write changes to it.
 
-    Concrete backends implement persistence and cache repair. Ordering/type
-    support comes from the table schema and flags, not merely this class name.
-    This class adds no concrete cardinality initialization or update pipeline.
+    Sources and destinations can both have several links.
 
-    Example:
-        A concrete implementation can write database links before refreshing
-        its cached records, with transaction ownership managed by its caller.
+    A backend implements the lookups, and the update steps that write links to the
+    database and refresh the cached copy.
     """
 
     @abc.abstractmethod
@@ -517,19 +434,17 @@ class StorageCacheManyToManyLinkTable(
         self, update: "ManyManyInterlinkTableUpdate"
     ) -> "ManyManyInterLinkTableUpdateResults[DatabaseT, RowT, InterlinkRowT]":
         """
-        Apply a link update through a concrete backend's full update pipeline.
+        Write link changes to the database and bring the cache up to date.
 
-        This abstract method does not order or execute hooks. Existing schema and
-        NumPy backends call preflight, precheck, database writes, then cache refresh;
-        return annotations alone do not enforce the concrete result shape.
-
-        Example:
-            A post-write cache-refresh error can occur after persistence; this API
-            does not supply rollback.
+        LiuXin's backends
+        run :meth:`update_preflight`, :meth:`update_precheck`, :meth:`update_db`
+        and :meth:`update_cache`, in that order. The caller owns the transaction. If the
+        cache refresh fails, the database changes have already been made.
 
 
-        :param update: Cardinality-specific update payload interpreted by the backend.
-        :return: Backend update result following its implementation-specific contract.
+        :param update: Link changes to make.
+        :return: A result object, or the update itself in backends that do not build
+            one.
         """
         ...
 
@@ -538,66 +453,53 @@ class StorageCacheManyToManyLinkTable(
         self, update: "ManyManyInterlinkTableUpdate"
     ) -> "ManyManyInterlinkTableUpdate":
         """
-        Prepare a link update for later validation and writes.
+        Prepare an update before it is checked and written.
 
-        Abstract contract; pass-through implementations may retain object identity.
-
-        Example:
-            A backend can return the input unchanged when it needs no normalization.
+        A backend can normalize IDs or fill in missing parts here.
 
 
-        :param update: Cardinality-specific update payload interpreted by the backend.
-        :return: Normalized or original update object chosen by the backend.
+        :param update: Link changes requested.
+        :return: The update to continue with, which may be the same object.
         """
         ...
 
     @abc.abstractmethod
     def update_precheck(self, update: "ManyManyInterlinkTableUpdate") -> bool:
         """
-        Check a prepared link update according to backend rules.
+        Check that a prepared update is acceptable.
 
-        Abstract contract. Whether a false result stops update is decided by the
-        concrete pipeline; callers cannot infer that behavior from this signature.
-
-        Example:
-            An implementation whose update ignores hook booleans must raise to stop writes.
+        Raise an exception to stop a bad update. LiuXin's backends ignore the result of
+        this method, so returning False does not stop the write.
 
 
-        :param update: Cardinality-specific update payload interpreted by the backend.
-        :return: Boolean precheck result under the concrete backend's convention.
+        :param update: Prepared link changes.
+        :return: True if the update may go ahead.
         """
         ...
 
     @abc.abstractmethod
     def update_db(self, update: "ManyManyInterlinkTableUpdate") -> bool:
         """
-        Apply prepared link intentions to persistent storage.
+        Write a prepared update to the database.
 
-        Abstract contract. Validation, transaction ownership and partial-write
-        recovery are not implemented here. Cache refresh is a separate hook.
-
-        Example:
-            A link insert can persist before a later cache refresh runs.
+        The cache is not touched; :meth:`update_cache` does that next.
 
 
-        :param update: Cardinality-specific update payload interpreted by the backend.
-        :return: Boolean result under the concrete backend's convention.
+        :param update: Prepared link changes.
+        :return: True when the changes were written. LiuXin's backends ignore this
+            value.
         """
         ...
 
     @abc.abstractmethod
     def update_cache(self, update: "ManyManyInterlinkTableUpdate") -> bool:
         """
-        Reconcile cached link state after the prepared update.
+        Bring the cached links up to date after a database write.
 
-        Abstract contract. Backends may reload the entire link table or repair
-        selected state; this hook does not prescribe rollback of database changes.
-
-        Example:
-            A schema link cache reloads all physical link records after mutation.
+        A backend may reload the whole table instead of only the changed links.
 
 
-        :param update: Cardinality-specific update payload interpreted by the backend.
-        :return: Boolean result under the concrete backend's convention.
+        :param update: Link changes that were written.
+        :return: True when the cache was refreshed. LiuXin's backends ignore this value.
         """
         ...

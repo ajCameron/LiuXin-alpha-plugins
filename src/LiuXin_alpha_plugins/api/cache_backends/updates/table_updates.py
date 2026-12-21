@@ -1,13 +1,10 @@
 """
-Describe legacy main-table and association update requests and result payloads.
+Define the changes that can be made to cached tables, and their results.
 
-These mutable payloads describe intentions/results only. They retain
-supplied containers, add no validation or normalization, and neither execute
-writes nor certify that a database transaction succeeded.
-
-Database identity aliases are imported only during type checking. Postponed
-annotations keep these passive requests importable without loading database
-implementations. Persistence and cache reconciliation belong to their consumers.
+The ``...Update`` records carry a request, and the ``...Results`` records say what was
+done. Creating one changes nothing. In the link records, "deleted" IDs name rows whose
+*links* are removed; the rows themselves stay. Pairs are always ``(source ID,
+destination ID)``.
 """
 
 from __future__ import annotations
@@ -34,17 +31,18 @@ if TYPE_CHECKING:
 @dataclasses.dataclass
 class MainTableUpdate:
     """
-    Request row creation, row updates and ID deletion for one main table.
-
-    main_table names the target. create_these_row_dicts and
-    update_these_row_dicts carry ordered row dictionaries; delete_these_ids
-    selects owner rows to remove. All fields are required. Matching/completion
-    and persistence belong to a consumer, not this dataclass.
+    Ask for rows to be created, changed and deleted in one main table.
 
     Example:
         >>> request = MainTableUpdate("works", [{"work_title": "Dune"}], [], {7})
         >>> request.create_these_row_dicts
         [{'work_title': 'Dune'}]
+
+
+    :ivar main_table: Name of the table.
+    :ivar create_these_row_dicts: New rows, as column-to-value dictionaries.
+    :ivar update_these_row_dicts: Changed rows, each including its ID.
+    :ivar delete_these_ids: IDs of rows to delete.
     """
 
     main_table: MainTableName
@@ -56,14 +54,12 @@ class MainTableUpdate:
 @dataclasses.dataclass
 class MainTableUpdateResults:
     """
-    Report dirty identities and changed row payloads for a main-table operation.
+    Report what changed in one main table.
 
-    Require the target table, dirtied_ids and changed_row_dicts. Supplied
-    containers are retained without deriving IDs from payloads or checking that
-    the described changes were persisted.
 
-    Example:
-        A caller can report IDs {1, 2} as dirty with its corresponding changed row dictionaries.
+    :ivar main_table: Name of the table.
+    :ivar dirtied_ids: IDs of every row that may now differ from the cache.
+    :ivar changed_row_dicts: The rows that changed, with their new values.
     """
 
     main_table: MainTableName
@@ -74,18 +70,23 @@ class MainTableUpdateResults:
 @dataclasses.dataclass
 class OneOneInterLinkTableUpdate:
     """
-    Request pair creation and several legacy deletion selectors for a one-to-one link table.
+    Ask for links to be created and removed in a one-to-one link table.
 
-    Require the table name, create_these_links, update_for_dst, source and
-    destination deletion sets, explicit link-row deletion IDs, endpoint-based
-    link deletion sets and dirty endpoint hints. Values in create_these_links
-    are broadly annotated; the dataclass does not resolve destination values.
-    Consumers decide which selectors they support and whether update_for_dst
-    requires a separate destination-table operation.
 
-    Example:
-        A create_these_links entry {1: 7} describes a source/destination association
-        for the concrete updater to validate and persist.
+    :ivar interlink_table: Name of the link table.
+    :ivar create_these_links: Links to make, as a mapping from source ID to destination
+        ID.
+    :ivar update_for_dst: Changes meant for the destination rows. LiuXin's backends
+        ignore this.
+    :ivar delete_these_src_ids: Sources whose links should be removed.
+    :ivar delete_these_dst_ids: Destinations whose links should be removed.
+    :ivar delete_these_link_ids: Link rows to remove, by their own IDs.
+    :ivar delete_links_with_this_src_id: Another way to name sources whose links should
+        be removed.
+    :ivar delete_links_with_this_dst_id: Another way to name destinations whose links
+        should be removed.
+    :ivar dirtied_src_ids: Sources to refresh in the cache.
+    :ivar dirtied_dst_ids: Destinations to refresh in the cache.
     """
 
     interlink_table: InterLinkTableName
@@ -103,15 +104,17 @@ class OneOneInterLinkTableUpdate:
 @dataclasses.dataclass
 class OneOneInterLinkTableUpdateResults:
     """
-    Carry endpoint and value-change results for a one-to-one association update.
+    Report what changed in a one-to-one link table.
 
-    Require table identity, deleted source/destination IDs, added/updated
-    destination IDs, src_values_changed and dirty endpoint sets. The fields
-    are consumer-reported facts; construction does not infer them from a request
-    or validate their mutual consistency.
 
-    Example:
-        A caller can record source 1 mapping to destination 7 in src_values_changed.
+    :ivar interlink_table: Name of the link table.
+    :ivar src_ids_deleted: Sources that lost their link.
+    :ivar dst_ids_deleted: Destinations that lost their link.
+    :ivar dst_ids_added: Destinations that gained a link.
+    :ivar dst_ids_updated: Destinations whose link changed.
+    :ivar src_values_changed: New destination ID for each source that changed.
+    :ivar dirtied_src_ids: Sources that may now differ from the cache.
+    :ivar dirtied_dst_ids: Destinations that may now differ from the cache.
     """
 
     interlink_table: InterLinkTableName
@@ -127,21 +130,27 @@ class OneOneInterLinkTableUpdateResults:
 @dataclasses.dataclass
 class OneManyInterlinkTableUpdate:
     """
-    Carry legacy one-to-many ordering, typing and link-property intentions.
+    Ask for changes to the links in a one-to-many link table.
 
-    Require the association table, dirty/deleted endpoint sets and maps
-    for priority, type, combined priority/type, primary flags, origin and policy.
-    Pair-property maps use (source_id, destination_id) keys. Optional data/index
-    maps default to None; construction does not turn them into empty mappings.
-    A consumer expecting .items() on those attributes needs actual mappings.
 
-    Source-keyed priority sequences contain ordered destination IDs, while
-    source/type maps contain destination sets. set_these_dst_as_primary selects
-    destination identities; enforcement remains the consumer's responsibility.
-
-    Example:
-        An explicit set_link_priority mapping {(1, 7): 3} describes priority 3
-        for that directed pair; it does not write the physical link by itself.
+    :ivar interlink_table: Name of the link table.
+    :ivar src_ids_deleted: Sources whose links should all be removed.
+    :ivar dst_ids_deleted: Destinations whose links should all be removed.
+    :ivar dirtied_src_ids: Sources to refresh in the cache.
+    :ivar dirtied_dst_ids: Destinations to refresh in the cache.
+    :ivar src_dst_priority_update: Destinations to link to each source, best first.
+        Priorities are assigned to match; links to other destinations stay.
+    :ivar set_link_priority: Priority to store for each pair.
+    :ivar src_dst_type_update: Links to make, as source ID, then link type, then
+        destination IDs.
+    :ivar set_link_type: Type to store for each pair.
+    :ivar src_dst_priority_type_update: The same as ``src_dst_type_update``, with the
+        destinations in priority order.
+    :ivar set_these_dst_as_primary: Destinations whose link should be marked as primary.
+    :ivar set_link_origin: Origin to store for each pair.
+    :ivar set_link_policy: Policy to store for each pair.
+    :ivar set_link_data: Extra text to store for each pair, or None for no changes.
+    :ivar set_link_index: Index to store for each pair, or None for no changes.
     """
 
     interlink_table: InterLinkTableName
@@ -166,16 +175,25 @@ class OneManyInterlinkTableUpdate:
 @dataclasses.dataclass
 class OneManyInterLinkTableUpdateResults:
     """
-    Report endpoint changes and per-pair property updates for a one-to-many operation.
+    Report what changed in a one-to-many link table.
 
-    All fields are required: table, deleted/added/updated/dirty endpoint IDs,
-    source-to-destination value changes, and priority/type/primary/origin/policy/
-    data/index update maps. No defaults or consistency checks synthesize
-    missing results. Supplied sets/maps remain mutable and shared.
 
-    Example:
-        A priority_updates entry {(1, 7): 3} records the reported change for
-        one directed association.
+    :ivar interlink_table: Name of the link table.
+    :ivar src_ids_deleted: Sources that lost links.
+    :ivar dst_ids_deleted: Destinations that lost links.
+    :ivar dst_ids_added: Destinations that gained a link.
+    :ivar dst_ids_updated: Destinations whose link changed.
+    :ivar dirtied_src_ids: Sources that may now differ from the cache.
+    :ivar dirtied_dst_ids: Destinations that may now differ from the cache.
+    :ivar src_values_changed: New destination ID for each source that changed. This
+        holds one ID per source, even though a source can have several.
+    :ivar priority_updates: New priority for each pair.
+    :ivar type_updates: New type for each pair.
+    :ivar primary_updates: New primary flag for each pair.
+    :ivar origin_updates: New origin for each pair.
+    :ivar policy_updates: New policy for each pair.
+    :ivar data_updates: New extra text for each pair.
+    :ivar index_updates: New index for each pair.
     """
 
     interlink_table: InterLinkTableName
@@ -198,22 +216,31 @@ class OneManyInterLinkTableUpdateResults:
 @dataclasses.dataclass
 class ManyOneInterlinkTableUpdate:
     """
-    Carry legacy many-to-one ordering, typing and link-property intentions.
+    Ask for changes to the links in a many-to-one link table.
 
-    Require the association table, dirty/deleted endpoint sets and maps
-    for priority, type, combined priority/type, primary flags, origin and policy.
-    Pair-property maps use (source_id, destination_id) keys. Optional data/index
-    maps default to None; construction does not turn them into empty mappings.
-    A consumer expecting .items() on those attributes needs actual mappings.
+    The three ``src_dst_...`` maps are declared the other way round from their namesakes
+    in :class:`OneManyInterlinkTableUpdate`: a *group of sources* is the key and a
+    single destination is the value. LiuXin's ``schema_backed`` cache reads those maps
+    by source ID, so it cannot use this form. Use the per-pair maps instead.
 
-    Despite their src_dst_* names, the declared priority/type maps use
-    tuples of source IDs (optionally with a type) as keys and one destination ID
-    as value. This shape is not adapted automatically to the concrete link
-    updater's source-keyed maps. set_these_src_as_primary selects source IDs.
 
-    Example:
-        An explicit set_link_priority mapping {(1, 7): 3} describes priority 3
-        for that directed pair; it does not write the physical link by itself.
+    :ivar interlink_table: Name of the link table.
+    :ivar src_ids_deleted: Sources whose links should all be removed.
+    :ivar dst_ids_deleted: Destinations whose links should all be removed.
+    :ivar dirtied_src_ids: Sources to refresh in the cache.
+    :ivar dirtied_dst_ids: Destinations to refresh in the cache.
+    :ivar src_dst_priority_update: Destination for each group of sources, best source
+        first.
+    :ivar set_link_priority: Priority to store for each pair.
+    :ivar src_dst_type_update: Destination for each link type and group of sources.
+    :ivar set_link_type: Type to store for each pair.
+    :ivar src_dst_priority_type_update: The same as ``src_dst_type_update``, with the
+        sources in priority order.
+    :ivar set_these_src_as_primary: Sources whose link should be marked as primary.
+    :ivar set_link_origin: Origin to store for each pair.
+    :ivar set_link_policy: Policy to store for each pair.
+    :ivar set_link_data: Extra text to store for each pair, or None for no changes.
+    :ivar set_link_index: Index to store for each pair, or None for no changes.
     """
 
     interlink_table: InterLinkTableName
@@ -239,38 +266,46 @@ class ManyOneInterLinkTableUpdateResults(
     OneManyInterLinkTableUpdateResults, Generic[DatabaseT, RowT, InterlinkRowT]
 ):
     """
-    Reuse the one-to-many result payload shape for a many-to-one operation.
+    Report what changed in a many-to-one link table.
 
-    This distinct subclass inherits the dataclass constructor and fields
-    without adding fields, converting orientation or validating cardinality.
-    Callers must populate inherited endpoint/property maps consistently with
-    their operation; the class is not an assignment alias.
-
-    Example:
-        Construct this result with the same required endpoint and property
-        arguments as OneManyInterLinkTableUpdateResults.
+    The fields are those of :class:`OneManyInterLinkTableUpdateResults`.
     """
 
 
 @dataclasses.dataclass
 class ManyManyInterlinkTableUpdate:
     """
-    Carry legacy many-to-many ordering, typing and link-property intentions.
+    Ask for changes to the links in a many-to-many link table.
 
-    Require the association table, dirty/deleted endpoint sets and maps
-    for priority, type, combined priority/type, primary flags, origin and policy.
-    Pair-property maps use (source_id, destination_id) keys. Optional data/index
-    maps default to None; construction does not turn them into empty mappings.
-    A consumer expecting .items() on those attributes needs actual mappings.
+    Links can be given from either end. The ``src_dst_...`` maps are keyed by one
+    source. The ``dst_src_...`` maps are keyed by a tuple of sources, with one
+    destination as the value.
 
-    Separate src_dst_* and dst_src_* maps describe both orientations.
-    Source-oriented priority maps contain destination lists; reverse maps use
-    source-ID tuples as keys and one destination as value, optionally with type.
-    Both source and destination primary selectors are required.
 
-    Example:
-        An explicit set_link_priority mapping {(1, 7): 3} describes priority 3
-        for that directed pair; it does not write the physical link by itself.
+    :ivar interlink_table: Name of the link table.
+    :ivar dirtied_src_ids: Sources to refresh in the cache.
+    :ivar dirtied_dst_ids: Destinations to refresh in the cache.
+    :ivar src_ids_deleted: Sources whose links should all be removed.
+    :ivar dst_ids_deleted: Destinations whose links should all be removed.
+    :ivar src_dst_priority_update: Destinations to link to each source, best first.
+        Priorities are assigned to match; links to other destinations stay.
+    :ivar dst_src_priority_update: Destination for each tuple of sources.
+    :ivar set_link_priority: Priority to store for each pair.
+    :ivar src_dst_type_update: Links to make, as source ID, then link type, then
+        destination IDs.
+    :ivar dst_src_type_update: Destination for each link type and tuple of sources.
+    :ivar set_link_type: Type to store for each pair.
+    :ivar src_dst_priority_type_update: The same as ``src_dst_type_update``, with the
+        destinations in priority order.
+    :ivar dst_src_priority_type_update: The same as ``dst_src_type_update``, with the
+        sources in priority order.
+    :ivar set_these_src_as_primary: Sources whose links should be marked as primary.
+    :ivar set_these_dst_as_primary: Destinations whose links should be marked as
+        primary.
+    :ivar set_link_origin: Origin to store for each pair.
+    :ivar set_link_policy: Policy to store for each pair.
+    :ivar set_link_data: Extra text to store for each pair, or None for no changes.
+    :ivar set_link_index: Index to store for each pair, or None for no changes.
     """
 
     interlink_table: InterLinkTableName
@@ -300,14 +335,7 @@ class ManyManyInterLinkTableUpdateResults(
     OneManyInterLinkTableUpdateResults, Generic[DatabaseT, RowT, InterlinkRowT]
 ):
     """
-    Reuse the one-to-many result payload shape for a many-to-many operation.
+    Report what changed in a many-to-many link table.
 
-    This distinct subclass inherits the dataclass constructor and fields
-    without adding fields, converting orientation or validating cardinality.
-    Callers must populate inherited endpoint/property maps consistently with
-    their operation; the class is not an assignment alias.
-
-    Example:
-        Construct this result with the same required endpoint and property
-        arguments as OneManyInterLinkTableUpdateResults.
+    The fields are those of :class:`OneManyInterLinkTableUpdateResults`.
     """

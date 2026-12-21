@@ -1,8 +1,5 @@
 """
-Define the generic command-extension contract without importing a browser host.
-
-Command metadata supports registration and help; execution is supplied by concrete
-subclasses. Importing this leaf API neither constructs a host nor registers commands.
+Define how a plugin adds a command to the terminal browser.
 """
 
 from __future__ import annotations
@@ -14,22 +11,25 @@ import abc
 
 class TerminalCommandAPI[BrowserT](abc.ABC):
     """
-    Describe a named command and require an execution method accepting the caller's host.
+    Add a command to the terminal browser.
 
-    Parameterize with the host a command accepts, such as
-    ``TerminalCommandAPI[TextDatabaseBrowser]`` in an external extension.
-    ``name`` and ``aliases`` identify the command; optional ``group`` and
-    ``group_aliases`` add grouped lookup. ``expose_direct`` controls registration
-    without a group prefix. ``summary`` and ``usage`` supply help text.
-
-    ``mutates_data`` tells the maintained browser to refresh after successful
-    execution; it is not a transaction or a prohibition on other commands writing.
-    Metadata is not validated by this base, and the abstract class cannot be
-    instantiated until a subclass implements ``execute``.
+    Subclasses set the attributes and implement :meth:`execute`. The type parameter is
+    the browser class that the command works with.
 
     Example:
         >>> TerminalCommandAPI.expose_direct, TerminalCommandAPI.mutates_data
         (True, False)
+
+
+    :ivar name: Name that the user types.
+    :ivar aliases: Other names for the command.
+    :ivar group: Name of a group to put the command in, typed before ``name``, or None.
+    :ivar group_aliases: Other names for the group.
+    :ivar expose_direct: Whether the command can also be typed without its group.
+    :ivar summary: One-line help text.
+    :ivar usage: How to type the command.
+    :ivar mutates_data: Whether the command changes the catalogue. The browser then
+        refreshes afterwards.
     """
 
     group: str | None = None
@@ -44,18 +44,12 @@ class TerminalCommandAPI[BrowserT](abc.ABC):
     @abc.abstractmethod
     def execute(self, browser: BrowserT, args: list[str]) -> bool:
         """
-        Run a command against its supplied host and indicate whether the session should continue.
+        Run the command.
 
-        Subclasses own argument validation, output, and effects. This abstract
-        declaration has no implementation; callers should not rely on delegating
-        to it for a Boolean result. The maintained dispatcher handles command
-        exceptions at its own boundary, not in this base method.
-
-        Example:
-            >>> keep_running = command.execute(browser, ["works"])  # doctest: +SKIP
+        The browser reports any exception to the user.
 
 
-        :param browser: Host implementing the operations required by the concrete command.
-        :param args: Already-tokenized arguments after removal of the command or group prefix.
-        :return: Implementations return true to continue or false to leave the command loop.
+        :param browser: The browser it was typed in.
+        :param args: Words typed after the command's name.
+        :return: True to continue the session, or False to end it.
         """

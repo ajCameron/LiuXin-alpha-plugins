@@ -43,7 +43,7 @@ class StoreConvenienceAPI(abc.ABC):
     """
     Declare the familiar file operations a Store offers over its exact API.
 
-    ``StoreConvenienceAPI`` in ``LiuXin_alpha_plugins.storage`` implements them over the
+    ``StoreConvenienceBase`` in ``LiuXin_alpha_plugins.storage`` implements them over the
     Store's core operations.
     """
 

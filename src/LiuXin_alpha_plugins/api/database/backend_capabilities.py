@@ -40,11 +40,26 @@ class BackendCapabilities:
     max_bind_parameters: int | None
 
     def supports(self, feature: BackendFeature) -> bool:
-        """Return whether this adapter provides the requested facility."""
+        """
+        Return whether the database offers a feature.
+
+
+        :param feature: Feature to ask about.
+        :return: True if it does.
+        """
         return feature in self.features
 
     def require(self, feature: BackendFeature) -> None:
-        """Reject an unsupported facility before the caller begins its work."""
+        """
+        Fail unless the database offers a feature.
+
+        Call this before starting work that depends on it.
+
+
+        :param feature: Feature that is needed.
+        :return: None.
+        :raises NotImplementedError: If the feature is missing.
+        """
         if not self.supports(feature):
             raise NotImplementedError(
                 f"{self.backend} does not support {feature.value}"

@@ -1,4 +1,6 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Define the report on indexes used by common queries.
+"""
 
 from __future__ import annotations
 

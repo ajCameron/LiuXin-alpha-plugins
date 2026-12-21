@@ -388,12 +388,31 @@ class ArchiveDeclaration:
 @runtime_checkable
 class ZipInfoLike(Protocol):
     """
-    Provide the zipinfolike contract for validated ebook processing.
+    Describe one member of an archive, with the attributes of :class:`zipfile.ZipInfo`.
 
-    Example:
-        Exercise ZipInfoLike through a consuming regression::
+    Archive plugins for other formats return objects of this shape so that callers can
+    treat every archive like a ZIP. Values that a format does not have should be given a
+    neutral value such as 0.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar filename: Path of the member inside the archive.
+    :ivar date_time: Modification time as year, month, day, hour, minute and second.
+    :ivar compress_type: Compression method.
+    :ivar comment: Comment on the member.
+    :ivar extra: Extra data stored with the member.
+    :ivar file_size: Size when extracted, in bytes.
+    :ivar compress_size: Size inside the archive, in bytes.
+    :ivar CRC: CRC-32 checksum of the extracted data.
+    :ivar flag_bits: ZIP flags, such as the one for encryption.
+    :ivar create_system: System that created the member.
+    :ivar create_version: PKZIP version that created the member.
+    :ivar extract_version: PKZIP version needed to extract it.
+    :ivar reserved: Always 0 in a ZIP file.
+    :ivar internal_attr: Internal attributes.
+    :ivar external_attr: File attributes, such as permissions, in the form the creating
+        system uses.
+    :ivar header_offset: Position of the member's header in the archive.
+    :ivar volume: Number of the volume that holds the header.
     """
 
     filename: str
@@ -416,45 +435,29 @@ class ZipInfoLike(Protocol):
 
     def is_dir(self) -> bool:
         """
-        Return whether is dir holds for the supplied ebook data.
-
-        Example:
-            Exercise ZipInfoLike.is dir through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return whether the member is a folder.
 
 
-        :return: True when the documented condition holds; otherwise False.
+        :return: True for a folder.
         """
         ...
 
     def FileHeader(self, zip64: Optional[bool] = None) -> bytes:
         """
-        Perform the FileHeader operation under explicit file-format and conversion rules.
-
-        Example:
-            Exercise ZipInfoLike.FileHeader through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return the member's local header in ZIP format.
 
 
-        :param zip64: Value supplied for zip64 under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param zip64: Use the format for very large files, or None to decide from the
+            sizes.
+        :return: The header.
         """
         ...
 
     def __repr__(self) -> str:
         """
-        Perform the repr operation under explicit file-format and conversion rules.
-
-        Example:
-            Exercise ZipInfoLike.  repr   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Describe the member for debugging.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: Text for developers.
         """
         ...

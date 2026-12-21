@@ -1,4 +1,6 @@
-"""Read CLI preference schemas without importing a surface or plugin code."""
+"""
+Read the preferences that an installed CLI command declares.
+"""
 
 __stability__ = "stable"
 
@@ -12,7 +14,16 @@ from LiuXin_alpha_plugins.api.preferences.schema import PreferenceDeclaration
 def extension_declaration(
     contribution: str, spec: dict[str, Any]
 ) -> PreferenceDeclaration:
-    """Bind a passive context command's schema to its registry-assigned identity."""
+    """
+    Turn a CLI command's preference settings into a checked declaration.
+
+
+    :param contribution: ID the registry gave the command.
+    :param spec: The command's entry from its extension manifest.
+    :return: The declaration.
+    :raises PreferenceError: If the entry is not a CLI command that accepts a context,
+        or its preferences are not valid.
+    """
     data = spec.get("data", {})
     if (
         spec.get("contract") != "liuxin.cli.command.v1"

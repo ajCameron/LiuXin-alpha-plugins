@@ -1,9 +1,5 @@
 """
-Declare bootstrap repair contracts shared by database facade mixins.
-
-These abstract interfaces specify rating and sentinel-row repair, both potentially
-writable operations. Their methods perform no repair until implemented by a concrete
-facade.
+Define the repairs that a facade can make to the fixed rows every catalogue needs.
 """
 
 from __future__ import annotations
@@ -14,63 +10,34 @@ import abc
 
 class DatabaseRatingMixinAPI(abc.ABC):
     """
-    Require implementation of the canonical rating-scale repair operation.
-
-    The concrete facade uses IDs 1–11 for values 0.0–5.0 in half steps; it may insert
-    missing records and update incorrect numeric entries.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DatabaseRatingMixinAPI)
-        True
+    Repair the fixed rating scale.
     """
 
     @abc.abstractmethod
     def check_rating_table(self) -> None:
         """
-        Insert missing standard ratings and synchronize incorrect numeric values.
+        Restore the standard ratings, from 0 to 5 in steps of a half.
 
-        Abstract repair hook. The concrete facade repairs IDs 1–11 sequentially, leaves
-        extra IDs intact and can raise when existing rating values are not numeric.
-
-        Example:
-            For an open writable database, db.check_rating_table() restores rating ID 1
-            to 0.0 and ID 11 to 5.0.
+        They use IDs 1 to 11. Missing ones are added and incorrect ones corrected; rows
+        with other IDs are left alone.
 
 
-        :return: None; ratings outside IDs 1 through 11 are left untouched.
-        :raises ValueError: An existing rating cannot be converted to float.
-        :raises TypeError: An existing rating value does not support float conversion.
+        :return: None.
+        :raises ValueError: If a stored rating is text that is not a number.
+        :raises TypeError: If a stored rating is not a number at all.
         """
 
 
 class DatabaseNullRowsMixinAPI(abc.ABC):
     """
-    Require implementation of schema-specific sentinel-row repair.
-
-    Concrete FRBR facades prefer the organisation agent sentinel; legacy schemas can use
-    publishers instead.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DatabaseNullRowsMixinAPI)
-        True
+    Repair the rows with ID 0, which stand for "none" or "unknown".
     """
 
     @abc.abstractmethod
     def ensure_null_rows(self) -> None:
         """
-        Insert or repair the series and publishing-entity sentinel records.
-
-        Abstract repair hook. The concrete facade uses schema categories to select
-        series and agent/publisher sentinel records and performs individual inserts or
-        updates.
-
-        Example:
-            For an open writable database, db.ensure_null_rows() restores a changed
-            series sentinel display to None and the agent sentinel to its canonical
-            organisation identity.
+        Restore the "none" rows for series and for publishers.
 
 
-        :return: None; existing sentinel rows may be updated even when already valid.
+        :return: None.
         """

@@ -1,10 +1,8 @@
 """
-Define same-table scalars, two-table one-to-one fields and unique lookup contracts.
+Provide the starting point for fields that hold one value per row.
 
-The relation update dataclass carries mutable source-keyed intentions and
-creation flags without validation. Concrete backends implement persistence,
-null handling, refresh and uniqueness checks; these APIs preserve owner-row
-lifecycle rather than deleting owners when field values are cleared.
+The value is either in the row itself or in a separate row that is linked to it
+one-to-one.
 """
 
 from __future__ import annotations
@@ -62,15 +60,10 @@ class CacheOneOneInSameTableFieldBase(
     _DefaultScalarFieldBasicInterfaceAPI[T, DatabaseT, RowT, InterlinkRowT],
 ):
     """
-    Represent a scalar value stored directly on one owner table.
+    Expose a column of a table as a field.
 
-    Resolve the owner table in the constructor. Concrete fields supply value
-    storage, reads and updates; clearing a value must retain its owner row.
-    The inherited scalar shape declares no link or related-row mutations.
-
-    Example:
-        >>> CacheOneOneInSameTableFieldAPI.field_storage_shape
-        'scalar'
+    For example, the title of a work, stored in the work's own row. This class stores
+    the table; subclasses load and look up the values.
     """
 
     in_table: "StorageCacheSingleTableAPI[DatabaseT, RowT, InterlinkRowT]"
@@ -87,15 +80,12 @@ class CacheOneOneInSameTableFieldBase(
         db: "DatabaseT",
     ) -> None:
         """
-        Resolve the owner table before retaining the database reference.
-
-        Example:
-            A concrete scalar field sets its owner cache before calling this constructor.
+        Attach the field to its table.
 
 
-        :param in_table: Owner table name or API reference passed to get_main_table.
-        :param db: Database reference retained after table resolution.
-        :return: None; attaches the table without loading or allocating field values.
+        :param in_table: Table that holds the value, or its name.
+        :param db: Database to keep for later reads and writes.
+        :return: None; values are loaded later, by :meth:`read`.
         """
         self.in_table = self.get_main_table(in_table)
         self._db = db
@@ -103,29 +93,22 @@ class CacheOneOneInSameTableFieldBase(
     @abc.abstractmethod
     def update(self, update: OneOneInOneTableFieldUpdate[T]) -> None:
         """
-        Apply scalar field-value mutations while preserving owner rows.
+        Write new values to the table and bring the field up to date.
 
-        Abstract contract. Deleted IDs express clearing values, subject to column
-        constraints; they must not implicitly delete the table rows.
-
-        Example:
-            Clearing a nullable title writes None while the book row remains.
+        ``deleted_ids`` empties the column for those rows. It does not delete the rows.
 
 
-        :param update: Same-table update containing value maps, cleared IDs and dirty IDs.
-        :return: None; the concrete backend validates, writes and refreshes field values.
+        :param update: Values to write, clear and refresh.
+        :return: None.
         """
 
     @property
     def table_name(self) -> MainTableName:
         """
-        Expose the name of the resolved owner table.
-
-        Example:
-            A title field bound to books returns books.
+        Return the name of the table that holds the value.
 
 
-        :return: The in_table.table value without another table lookup.
+        :return: Name of the table.
         """
         return self.in_table.table
 
@@ -133,92 +116,60 @@ class CacheOneOneInSameTableFieldBase(
     @abc.abstractmethod
     def ids(self) -> set[MainTableID]:
         """
-        Expose owner identities known to the scalar field.
-
-        Abstract contract; this property does not prescribe a database refresh.
-
-        Example:
-            A loaded field can expose IDs {1, 2} for two stored owner values.
+        Return the IDs of the rows that have an entry in this field.
 
 
-        :return: Set of cached owner IDs, with coverage determined by the backend.
+        :return: Set of row IDs.
         """
 
     @property
     @abc.abstractmethod
     def values(self) -> list[T]:
         """
-        Expose scalar values represented by this field.
-
-        Abstract contract; callers must not infer unique values from this list.
-
-        Example:
-            Two owners may contribute the same title twice.
+        Return every value in the field, repeats included.
 
 
-        :return: List of values; ordering and duplicate retention follow the backend.
+        :return: List of values, with one entry per row.
         """
 
     @property
     @abc.abstractmethod
     def values_set(self) -> set[T]:
         """
-        Expose distinct scalar values represented by this field.
-
-        Abstract contract; support for unhashable stored values is backend-specific.
-
-        Example:
-            Repeated title strings contribute one distinct title.
+        Return the different values in the field.
 
 
-        :return: Set of known values using supported backend equality/hash semantics.
+        :return: Set of values.
         """
 
     @property
     @abc.abstractmethod
     def ids_values_map(self) -> dict[MainTableID, Optional[T]]:
         """
-        Expose known owners mapped to optional scalar values.
-
-        Abstract contract. Copy ownership and whether deleted IDs have been
-        evicted depend on the backend's refresh state.
-
-        Example:
-            An owner with a stored null title can map to None.
+        Return the field as a mapping from row ID to value.
 
 
-        :return: Dictionary of owner IDs to stored values or None.
+        :return: Dictionary keyed by row ID.
         """
 
     @abc.abstractmethod
     def get_value_from_id(self, table_id: MainTableID) -> Optional[T]:
         """
-        Read the optional scalar value for an owner identity.
-
-        Abstract contract; this method adds no application-level default value.
-
-        Example:
-            An absent owner and a stored null may both return None.
+        Return the value for one row.
 
 
-        :param table_id: Owner row identity interpreted by the field backend.
-        :return: Stored value or None according to backend missing/null semantics.
+        :param table_id: ID of the row.
+        :return: The value, or None if it is empty or the row is unknown.
         """
 
     @abc.abstractmethod
     def get_ids_from_value(self, value: T) -> list[MainTableID]:
         """
-        Find owners whose scalar values match a query.
-
-        Abstract contract. Text normalization and result ordering are not fixed
-        by this interface.
-
-        Example:
-            A non-unique title can match several owner IDs.
+        Return the IDs of the rows that hold a value.
 
 
-        :param value: Value interpreted by backend matching/index rules.
-        :return: List of matching owner identities; uniqueness is not guaranteed.
+        :param value: Value to look for.
+        :return: List of row IDs; empty if the value is not found.
         """
 
 
@@ -230,29 +181,22 @@ class CacheOneOneInSameTableFieldUniqueBase(
     CacheOneOneInSameTableFieldAPI[T, DatabaseT, RowT, InterlinkRowT],
 ):
     """
-    Specialize same-table scalar fields with a unique-value owner lookup.
+    Expose a column whose values are unique within its table.
 
-    The extra abstract getter expresses uniqueness but does not add a schema
-    constraint or validate stored data itself.
-
-    Example:
-        A unique identifier value can resolve one owner ID or no match.
+    This adds a lookup from a value to its single row. It does not enforce uniqueness;
+    the database does.
     """
 
     @abc.abstractmethod
     def get_id_from_value(self, value: T) -> Optional[MainTableID]:
         """
-        Resolve an owner identity from a declared-unique scalar value.
+        Return the ID of the one row that holds a value.
 
-        Abstract contract; violations of the declared uniqueness are handled
-        by the implementation.
-
-        Example:
-            Look up the owner of one unique identifier value.
+        This is for columns whose values are unique.
 
 
-        :param value: Value matched by the concrete unique-value index.
-        :return: Matching owner identity, or None when no match exists.
+        :param value: Value to look for.
+        :return: Row ID, or None if the value is not found.
         """
 
 
@@ -264,16 +208,11 @@ class CacheOneOneInTwoTableFieldBase(
     _DefaultRelationFieldBasicInterfaceAPI[T, DatabaseT, RowT, InterlinkRowT],
 ):
     """
-    Expose one-to-one destination values through source-keyed field access.
+    Expose a column of a linked table as a field of the source rows.
 
-    Each source projects at most one destination value under the declared shape.
-    Each destination belongs to at most one source under the declared shape.
-    Concrete implementations choose storage, refresh and malformed-link handling;
-    this API does not enforce cardinality, normalize values or own transactions.
-
-    Example:
-        >>> CacheOneOneInTwoTableFieldAPI.field_storage_shape, CacheOneOneInTwoTableFieldAPI.deletes_owner_rows
-        ('relation', False)
+    Each source has at most one destination, and each destination at most one source.
+    The values are read from the destination column ``dst_table_cache_col``. This class
+    finds the tables; subclasses load and look up the values.
     """
 
     src_table: "StorageCacheSingleTableAPI[DatabaseT, RowT, InterlinkRowT]"
@@ -298,23 +237,18 @@ class CacheOneOneInTwoTableFieldBase(
         db: "DatabaseT",
     ) -> None:
         """
-        Resolve source, destination and link objects before retaining field metadata.
+        Attach the field to its source, destination and link tables.
 
-        Call get_main_table for source then destination, then get_link_table.
-        Only afterward assign column names and _db; lookup failures can leave
-        partially assigned endpoint state. Concrete subclasses supply these hooks.
-
-        Example:
-            A subclass establishes its owning root cache before this constructor
-            uses the table-resolution hooks.
+        This calls :meth:`get_main_table` and :meth:`get_link_table`, so a subclass must
+        set up whatever those need first.
 
 
-        :param src_table: Source table name or API reference.
-        :param src_table_id_col: Source identity column retained unchanged.
-        :param dst_table: Destination table name or API reference.
-        :param dst_table_cache_col: Destination column whose values will be projected.
-        :param db: Database reference retained after endpoint/link resolution.
-        :return: None; binds the route without invoking read or creating projection storage.
+        :param src_table: Source table, or its name.
+        :param src_table_id_col: Name of the source table's ID column.
+        :param dst_table: Destination table, or its name.
+        :param dst_table_cache_col: Destination column that supplies the values.
+        :param db: Database to keep for later reads and writes.
+        :return: None; values are loaded later, by :meth:`read`.
         """
         self.src_table = self.get_main_table(src_table)
         self.dst_table = self.get_main_table(dst_table)
@@ -334,60 +268,47 @@ class CacheOneOneInTwoTableFieldBase(
         ],
     ) -> "StorageCacheOneToOneLinkTable[Any, DatabaseT, RowT, InterlinkRowT]":
         """
-        Resolve the one-to-one link cache connecting the endpoints.
-
-        Abstract contract; concrete implementations validate route availability
-        and cardinality according to their backend.
-
-        Example:
-            A many-to-many tags field requires a route that permits shared destinations.
+        Find the link table that joins the source and destination tables.
 
 
-        :param src_table: Source table name or table API reference.
-        :param dst_table: Destination table name or table API reference.
-        :return: Directed link object with the required cardinality API.
+        :param src_table: Source table, or its name.
+        :param dst_table: Destination table, or its name.
+        :return: Link table for this direction. The backend raises an error if the cache
+            has none of the right kind.
         """
 
     @abc.abstractmethod
     def update(self, update: OneOneInTwoTableFieldUpdate[T]) -> None:
         """
-        Apply field values and relationships through the concrete one-to-one backend.
+        Write new values and bring the field up to date.
 
-        Abstract contract. Deleted IDs clear field mappings rather than delete
-        source rows. Creation policy, validation order, transaction handling and
-        related-row cleanup belong to the implementation and update payload.
-
-        Example:
-            A source deletion request can unlink its relation while retaining the owner row.
+        If a source already has a link, the new value is written to the row it is linked
+        to. Otherwise a link, and if necessary a destination row, is created when the
+        update allows it. A value of None, or an entry in ``deleted_ids``, removes the
+        link; the rows on both sides stay.
 
 
-        :param update: Cardinality-specific update containing source-keyed value/link intentions.
-        :return: None; the backend applies its supported changes and refresh policy.
+        :param update: Changes to make, keyed by source ID.
+        :return: None.
         """
 
     @property
     def src_table_name(self) -> MainTableName:
         """
-        Expose the bound source table name.
-
-        Example:
-            A books-to-tags projection exposes books through this property.
+        Return the name of the source table.
 
 
-        :return: The src_table.table value without additional resolution.
+        :return: Name of the source table.
         """
         return self.src_table.table
 
     @property
     def dst_table_name(self) -> MainTableName:
         """
-        Expose the bound destination table name.
-
-        Example:
-            A books-to-tags projection exposes tags through this property.
+        Return the name of the destination table.
 
 
-        :return: The dst_table.table value without additional resolution.
+        :return: Name of the destination table.
         """
         return self.dst_table.table
 
@@ -395,189 +316,124 @@ class CacheOneOneInTwoTableFieldBase(
     @abc.abstractmethod
     def ids(self) -> set[MainTableID]:
         """
-        Expose source identities known to this field.
-
-        Abstract contract. Snapshot freshness and copying versus shared objects
-        are defined by the concrete backend.
-
-        Example:
-            A snapshot relation can omit a source that has no projected links.
+        Return the IDs of the source rows that have an entry in this field.
 
 
-        :return: Set of cached source IDs; coverage of unlinked sources is backend-specific.
+        :return: Set of source row IDs. Sources without a link may be left out.
         """
 
     @property
     @abc.abstractmethod
     def values(self) -> list[T]:
         """
-        Expose all values represented by the field projection.
-
-        Abstract contract. Snapshot freshness and copying versus shared objects
-        are defined by the concrete backend.
-
-        Example:
-            Several sources can contribute the same value to this list.
+        Return every value in the field, repeats included.
 
 
-        :return: List of values; order and duplicate retention follow the backend.
+        :return: List of values, with one entry per link.
         """
 
     @property
     @abc.abstractmethod
     def values_set(self) -> set[T]:
         """
-        Expose distinct values represented by this field.
-
-        Abstract contract. Snapshot freshness and copying versus shared objects
-        are defined by the concrete backend.
-
-        Example:
-            Repeated projected strings can contribute one distinct value.
+        Return the different values in the field.
 
 
-        :return: Set of projected values using the backend's supported value semantics.
+        :return: Set of values.
         """
 
     @property
     @abc.abstractmethod
     def ids_values_map(self) -> dict[MainTableID, Optional[T]]:
         """
-        Expose source identities mapped to projected scalar values.
-
-        Abstract contract. Snapshot freshness and copying versus shared objects
-        are defined by the concrete backend.
-
-        Example:
-            An unlinked source need not have an entry in the mapping.
+        Return the field as a mapping from source row ID to value.
 
 
-        :return: Mapping from source IDs to optional destination values.
+        :return: Dictionary keyed by source row ID. Sources without a link may be left
+            out.
         """
 
     @property
     @abc.abstractmethod
     def dst_ids_values_map(self) -> dict[MainTableID, Optional[T]]:
         """
-        Expose known destination identities and their projected values.
-
-        Abstract contract. Snapshot freshness and copying versus shared objects
-        are defined by the concrete backend.
-
-        Example:
-            Several sources sharing one destination can refer to one destination-value entry.
+        Return the value of each linked destination row.
 
 
-        :return: Mapping from destination IDs to optional values.
+        :return: Dictionary keyed by destination row ID.
         """
 
     @abc.abstractmethod
     def get_value_from_src_id(self, src_id: MainTableID) -> Optional[T]:
         """
-        Read the optional projected value for one source identity.
-
-        Abstract contract. Concrete backends decide how malformed multiple links
-        are handled; this declaration adds no singularity check.
-
-        Example:
-            An unlinked source can return None without deleting its owner row.
+        Return the value for one source row.
 
 
-        :param src_id: Source row identity.
-        :return: Destination value or None according to backend missing/null semantics.
+        :param src_id: ID of the source row.
+        :return: The value, or None if it is empty or the source has no link.
         """
 
     def get_value_from_id(self, table_id: MainTableID) -> Optional[T]:
         """
-        Forward the compatibility owner-ID spelling to scalar source lookup.
+        Return the value for one source row, using the name shared by all single-value
+        fields.
 
-        Example:
-            get_value_from_id(7) delegates directly to get_value_from_src_id(7).
+        This is another name for :meth:`get_value_from_src_id`.
 
 
-        :param table_id: Owner identity forwarded unchanged as the source ID.
-        :return: The get_value_from_src_id result without copying or default substitution.
+        :param table_id: ID of the source row.
+        :return: The value, or None if it is empty or the source has no link.
         """
         return self.get_value_from_src_id(table_id)
 
     @abc.abstractmethod
     def get_value_from_dst_id(self, dst_id: MainTableID) -> Optional[T]:
         """
-        Read a projected column value by destination identity.
-
-        Abstract contract; whether lookup requires link membership is defined
-        by the implementation rather than this declaration.
-
-        Example:
-            A backend can expose a cached tag name directly by its tag ID.
+        Return the value held by one destination row.
 
 
-        :param dst_id: Destination row identity.
-        :return: Destination value or None according to backend missing/null semantics.
+        :param dst_id: ID of the destination row.
+        :return: The value, or None if it is empty or the row is unknown.
         """
 
     @abc.abstractmethod
     def get_dst_id_from_src_id(self, src_id: MainTableID) -> Optional[MainTableID]:
         """
-        Resolve one optional linked dst identity.
-
-        Abstract contract. Endpoint existence checks, ordering and malformed-link
-        singularity behavior belong to the concrete backend.
-
-        Example:
-            An unlinked endpoint can yield None.
+        Return the ID of the destination linked to a source.
 
 
-        :param src_id: Source row identity.
-        :return: Linked endpoint identity, or None when no accepted link exists.
+        :param src_id: ID of the source row.
+        :return: Destination ID, or None if the source has no link.
         """
 
     @abc.abstractmethod
     def get_src_id_from_dst_id(self, dst_id: MainTableID) -> Optional[MainTableID]:
         """
-        Resolve one optional linked src identity.
-
-        Abstract contract. Endpoint existence checks, ordering and malformed-link
-        singularity behavior belong to the concrete backend.
-
-        Example:
-            An unlinked endpoint can yield None.
+        Return the ID of the source linked to a destination.
 
 
-        :param dst_id: Destination row identity.
-        :return: Linked endpoint identity, or None when no accepted link exists.
+        :param dst_id: ID of the destination row.
+        :return: Source ID, or None if the destination has no link.
         """
 
     @abc.abstractmethod
     def get_src_ids_from_value(self, value: T) -> list[MainTableID]:
         """
-        Find source identities whose projected destination values match.
-
-        Abstract contract. Hashability requirements, normalization and result
-        ordering depend on the concrete field.
-
-        Example:
-            Two destinations with the same value can both contribute matching IDs.
+        Return the IDs of the sources that have a value.
 
 
-        :param value: Value interpreted by the backend's matching/index rules.
-        :return: List of matching identities; uniqueness is not guaranteed.
+        :param value: Value to look for.
+        :return: List of source IDs; empty if the value is not found.
         """
 
     @abc.abstractmethod
     def get_dst_ids_from_value(self, value: T) -> list[MainTableID]:
         """
-        Find destination identities whose projected destination values match.
-
-        Abstract contract. Hashability requirements, normalization and result
-        ordering depend on the concrete field.
-
-        Example:
-            Two destinations with the same value can both contribute matching IDs.
+        Return the IDs of the destination rows that hold a value.
 
 
-        :param value: Value interpreted by the backend's matching/index rules.
-        :return: List of matching identities; uniqueness is not guaranteed.
+        :param value: Value to look for.
+        :return: List of destination IDs; empty if the value is not found.
         """
 
 
@@ -589,43 +445,34 @@ class CacheOneOneInTwoTableFieldUniqueBase(
     CacheOneOneInTwoTableFieldAPI[T, DatabaseT, RowT, InterlinkRowT],
 ):
     """
-    Specialize one-to-one relation fields with unique-value endpoint lookups.
+    Expose a linked column whose values are unique within the destination table.
 
-    Concrete implementations provide source and destination lookup.
-    This class does not enforce database uniqueness or implement either index.
-
-    Example:
-        A unique linked cover path can identify both its cover row and owning book.
+    This adds lookups from a value to its single source or destination. It does not
+    enforce uniqueness; the database does.
     """
 
     @abc.abstractmethod
     def get_src_id_from_unique_value(self, value: T) -> Optional[MainTableID]:
         """
-        Resolve the source identity for a declared-unique projected value.
+        Return the ID of the one source that has a value.
 
-        Abstract contract; uniqueness validation and errors belong to the backend.
-
-        Example:
-            A unique cover path can resolve its book owner identity.
+        This is for destination columns whose values are unique.
 
 
-        :param value: Destination-column value matched under the backend's uniqueness rules.
-        :return: Matching source identity, or None for no match.
+        :param value: Value to look for.
+        :return: Source ID, or None if the value is not found.
         """
 
     @abc.abstractmethod
     def get_dst_id_from_unique_value(self, value: T) -> Optional[MainTableID]:
         """
-        Resolve the destination identity for a declared-unique projected value.
+        Return the ID of the one destination row that holds a value.
 
-        Abstract contract; uniqueness validation and errors belong to the backend.
-
-        Example:
-            A unique cover path can resolve its cover row identity.
+        This is for destination columns whose values are unique.
 
 
-        :param value: Destination-column value matched under the backend's uniqueness rules.
-        :return: Matching destination identity, or None for no match.
+        :param value: Value to look for.
+        :return: Destination ID, or None if the value is not found.
         """
 
 

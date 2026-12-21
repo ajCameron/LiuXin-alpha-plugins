@@ -81,11 +81,17 @@ class PortableMacrosAPI(abc.ABC):
         offset: int = 0,
     ) -> tuple[Mapping[str, Any], ...]:
         """
-        Read physical predicate matches in ID order with bound SQL pagination.
+        Find the rows that meet a condition, in ID order.
 
-        The driver must support normalized search. Invalid identifiers/paging
-        raise InputIntegrityError; dangling traversed rows raise
-        DatabaseIntegrityError. Reads borrow the current transaction.
+
+        :param table: Name of the table.
+        :param predicate: The condition, built from the classes in
+            ``api.database.query_types``.
+        :param limit: Largest number of rows to return, or None for all of them.
+        :param offset: Number of matching rows to skip.
+        :return: The rows, as dictionaries.
+        :raises InputIntegrityError: If a name, limit or offset is not valid.
+        :raises DatabaseIntegrityError: If the search follows a link to a missing row.
         """
 
     @abc.abstractmethod
@@ -168,19 +174,48 @@ class PortableMacrosAPI(abc.ABC):
 
     @abc.abstractmethod
     def inspect_repair_references(self, table: str) -> list[PhysicalReference]:
-        """Inventory inbound physical and polymorphic references without changing data."""
+        """
+        List everything in the database that can point to rows of a table.
+
+        This includes foreign keys, and columns that name both a table and an ID.
+        Nothing is changed.
+
+
+        :param table: Name of the table.
+        :return: The references.
+        """
 
     @abc.abstractmethod
     def lock_repair_references(self, table: str) -> list[PhysicalReference]:
-        """Reserve source/reference tables in an owned serialized repair transaction."""
+        """
+        Lock a table and those that refer to it, before a repair.
+
+        Call this inside a transaction that the caller started for the repair.
+
+
+        :param table: Name of the table.
+        :return: The references, as from :meth:`inspect_repair_references`.
+        """
 
     @abc.abstractmethod
     def record_catalog_repair(self, receipt: Mapping[str, Any]) -> str:
-        """Persist an immutable JSON receipt in the caller's serialized repair transaction."""
+        """
+        Store a permanent record of a repair, in the same transaction as the repair.
+
+
+        :param receipt: Description of the repair, made of values that JSON can hold.
+        :return: ID of the record, for :meth:`get_catalog_repair_receipt`.
+        """
 
     @abc.abstractmethod
     def get_catalog_repair_receipt(self, receipt_id: str) -> dict[str, Any] | None:
-        """Read one receipt, returning None without installing optional audit storage."""
+        """
+        Return the record of an earlier repair.
+
+
+        :param receipt_id: ID of the record.
+        :return: The record, or None if there is none.
+        """
 
     @abc.abstractmethod
     def get_row(
@@ -252,12 +287,19 @@ class PortableMacrosAPI(abc.ABC):
         after_id: int | None = None,
     ) -> tuple[tuple[Mapping[str, Any], ...], bool]:
         """
-        Read an ID-ordered physical-table page and whether it reaches the end.
+        Return part of a table, in ID order.
 
-        Use exact equality/NULL filters, strict nonnegative integer pagination
-        and at most limit + 1 materialized rows. A zero-length page is complete
-        only at/beyond the end. Reuse the current connection without committing.
-        after_id restricts to larger integer IDs and requires offset zero.
+        For a large table, use ``after_id`` with the last ID of the previous page; it is
+        faster than ``offset`` and is not upset by rows that are added or removed.
+
+
+        :param table: Name of the table.
+        :param where: Values that columns must equal, by column name; None as a value
+            finds empty columns.
+        :param limit: Largest number of rows to return.
+        :param offset: Number of rows to skip. It must be 0 when ``after_id`` is given.
+        :param after_id: Only return rows with a higher ID than this, or None.
+        :return: The rows, and whether they reach the end of the table.
         """
 
     @abc.abstractmethod
@@ -272,12 +314,18 @@ class PortableMacrosAPI(abc.ABC):
         exclude_ids: Sequence[int] = (),
     ) -> tuple[Mapping[str, Any], ...]:
         """
-        Read bounded physical children by position (nulls last), then ID.
+        Return some of the rows directly below a row in a tree.
 
-        Discover the parent column from the table; validate the supplied ordering
-        column against its schema. None selects roots. Exclusions apply before
-        pagination; the semantic caller supplies any reserved IDs to omit.
-        The caller owns the snapshot.
+        They are sorted by position, those without one last, and then by ID.
+
+
+        :param table: Name of a table whose rows have parents.
+        :param parent_id: ID of the parent, or None for the rows at the top.
+        :param position_column: Name of the column that holds each row's position.
+        :param limit: Largest number of rows to return.
+        :param offset: Number of rows to skip.
+        :param exclude_ids: IDs of rows to leave out.
+        :return: The rows, as dictionaries.
         """
 
     @abc.abstractmethod
@@ -298,17 +346,30 @@ class PortableMacrosAPI(abc.ABC):
         counts: Mapping[str, Mapping[str, Any]] | None = None,
     ) -> Mapping[str, Any]:
         """
-        Compute a total count, sums and conditional counts in one query.
+        Count a table's rows and add up some of its columns, in one query.
 
-        Filters use exact equality and SQL NULL. Conditional predicates apply
-        inside the outer where scope. Empty sums remain None; counts are zero.
-        Label keys are returned as supplied, never interpolated into SQL.
-        This physical-table primitive applies no policy or normalization.
+
+        :param table: Name of the table.
+        :param where: Values that columns must equal, by column name; None as a value
+            finds empty columns. None counts the whole table.
+        :param sum_columns: Names of the columns to add up.
+        :param counts: Extra counts to make. Each has a label and its own conditions,
+            which apply as well as ``where``.
+        :return: Mapping with ``count`` for all matching rows, ``sums`` by column (None
+            if there are no values) and ``counts`` by label.
         """
 
     @abc.abstractmethod
     def has_rows(self, table: str, *, where: Mapping[str, Any] | None = None) -> bool:
-        """Test physical-row existence without fetching payloads or counting all matches."""
+        """
+        Return whether a table has any rows, or any that match.
+
+
+        :param table: Name of the table.
+        :param where: Values that columns must equal, by column name; None as a value
+            finds empty columns. None accepts any row.
+        :return: True if there is at least one.
+        """
 
     @abc.abstractmethod
     def get_grouped_counts_for_ids(
@@ -321,12 +382,17 @@ class PortableMacrosAPI(abc.ABC):
         where: Mapping[str, Any] | None = None,
     ) -> dict[int, tuple[Mapping[str, Any], ...]]:
         """
-        Count physical rows grouped by owner and additional stored columns.
+        Count the rows that belong to each of several owners.
 
-        Return raw group columns plus row_count; owners without rows have an
-        empty tuple. Bound queries to 500 parameters including outer filters.
-        Grouping follows each column's stored SQL collation. Callers interpret
-        raw values and must not substitute these for typed-envelope semantics.
+
+        :param table: Name of the table.
+        :param foreign_id_column: Name of the column that holds the owner's ID.
+        :param owner_ids: IDs of the owners.
+        :param group_by: Names of further columns to count by.
+        :param where: Values that columns must equal, by column name; None as a value
+            finds empty columns. None counts every row.
+        :return: For each owner, one entry per group with the group's values and its
+            ``row_count``. An owner without rows has no entries.
         """
 
     @abc.abstractmethod
@@ -338,12 +404,15 @@ class PortableMacrosAPI(abc.ABC):
         link_type: object = LINK_TYPE_UNSET,
     ) -> dict[int, Mapping[str, int]]:
         """
-        Count links, distinct destinations and dangling links per physical owner.
+        Count the links of each of several rows.
 
-        The left join preserves NULL/missing endpoints in links and missing,
-        while distinct counts only existing destination rows. Empty owners
-        return zeroes. Type filters retain the explicit NULL/all distinction.
-        No endpoint payloads are read; parameter batches stay at most 500.
+
+        :param link_spec: Description of the link table.
+        :param primary_ids: IDs of the rows that the links start from.
+        :param link_type: Only include links of this type. None means links without a
+            type; leave it out to include every link.
+        :return: For each row: the number of links, of different rows linked to, and of
+            links that lead to a missing row.
         """
 
     @abc.abstractmethod
@@ -367,24 +436,29 @@ class PortableMacrosAPI(abc.ABC):
     @abc.abstractmethod
     def insert_rows(self, table: str, rows: Iterable[Mapping[str, Any]]) -> None:
         """
-        Insert physical records in bounded multi-value SQL statements.
+        Insert several rows.
 
-        Prepare all normalized keys and validate columns before writing. Keep
-        consecutive equal column shapes in input order and bind at most 500
-        values per statement. Missing columns use database defaults. No IDs
-        are returned: use explicit IDs or look up a declared natural identity
-        when subsequent work needs them. Constraints/triggers remain active;
-        any later failure rolls back the entire call, including earlier chunks.
+        This either succeeds completely or changes nothing. Normalized keys are filled
+        in, and columns that are left out get their default.
+
+
+        :param table: Name of the table.
+        :param rows: The rows, as column-to-value dictionaries. They may have different
+            columns.
+        :return: None. If you need the IDs afterwards, include them in the rows.
         """
 
     @abc.abstractmethod
     def delete_rows_where(self, table: str, *, where: Mapping[str, Any]) -> None:
         """
-        Delete a physical-table equality/NULL scope in one statement.
+        Delete the rows that match.
 
-        Require a nonempty predicate; this API does not imply whole-table
-        deletion. Constraints and triggers apply inside the shared transaction.
-        Values are bound and no matching row payloads are fetched first.
+
+        :param table: Name of the table.
+        :param where: Values that columns must equal, by column name; None as a value
+            finds empty columns. It must not be empty, so this cannot delete a whole
+            table by accident.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -459,11 +533,16 @@ class PortableMacrosAPI(abc.ABC):
         link_type: str | None = None,
     ) -> None:
         """
-        Delete links by endpoint, validating schema and the complete ID batch.
+        Remove all links from or to some rows.
 
-        Accept an integer, iterable of integers, or one-cell integer bindings.
-        Optional type values are bound. The entire batch shares the outer
-        portable transaction; no bibliographic policy is applied.
+        This either succeeds completely or changes nothing.
+
+
+        :param link_table: Name of the link table.
+        :param link_col: Name of the column that holds the rows' IDs.
+        :param remove_id: One ID, or several.
+        :param link_type: Only remove links of this type; None removes every type.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -475,7 +554,17 @@ class PortableMacrosAPI(abc.ABC):
         left_id: Any,
         right_id: Any,
     ) -> None:
-        """Delete all link types for validated physical columns and bound IDs."""
+        """
+        Remove every link between two rows, whatever its type.
+
+
+        :param link_table: Name of the link table.
+        :param left_link_col: Name of the column for the first row's ID.
+        :param right_link_col: Name of the column for the second row's ID.
+        :param left_id: ID of the first row.
+        :param right_id: ID of the second row.
+        :return: None.
+        """
 
     @abc.abstractmethod
     def delete_row(
@@ -545,13 +634,18 @@ class PortableMacrosAPI(abc.ABC):
         link_type: object = LINK_TYPE_UNSET,
     ) -> dict[int, tuple[LinkedTableRow, ...]]:
         """
-        Batch links for many physical owners and fetch destinations once.
+        Return the links of several rows, together with the rows they lead to.
 
-        Keep requested empty groups and each owner's link ordering, duplicates,
-        extras and dangling destinations. Distinct destination IDs are fetched
-        in bounded batches across all owners. Row mappings are independent per
-        relationship. All IDs are validated before reading; the caller owns
-        snapshot and transaction boundaries. Inputs/results are materialized.
+        This needs far fewer queries than asking for each row separately. To be sure
+        that everything is read from the same moment, call it inside a read transaction.
+
+
+        :param link_spec: Description of the link table.
+        :param primary_ids: IDs of the rows that the links start from.
+        :param link_type: Only include links of this type. None means links without a
+            type; leave it out to include every link.
+        :return: For each row, its links in order. A link to a missing row is included
+            without the row, and a row without links has an empty group.
         """
 
     @abc.abstractmethod
@@ -1023,23 +1117,19 @@ class PortableMacrosAPI(abc.ABC):
         | None = None,
     ) -> NormalizedIdentityMigrationReport:
         """
-        Inspect existing identity declarations for stale keys and scoped collisions.
+        Look for simplified keys that are out of date or shared by several rows.
 
-        Inspect applicable built-in declarations plus database declarations, which
-        override built-ins for the same display column. Skip declarations whose table,
-        display or scope columns are absent; missing identity columns count as needing
-        backfill for non-NULL derived values. Collisions are reported only for
-        declarations requesting uniqueness, grouped by derived non-NULL key and scope.
-        Rows are counted per declaration, so a table with two identities is examined
-        twice. No schema or data is changed.
+        Nothing is changed. A table with two kinds of key is counted twice.
 
         Example:
-            With concrete macros, report = macros.audit_normalized_identities() lets a
-            caller inspect report.collisions before requesting migration.
+            Check ``report.collisions`` before calling
+            :meth:`migrate_normalized_identities`.
 
 
-        :return: NormalizedIdentityMigrationReport with examined/update-needed counts,
-            collisions and zero rows_updated.
+        :param target_profiles: Rules for simplifying values to use in place of the
+            stored ones, by ``(table, column)``, or None. Use this to try out a change
+            of rules.
+        :return: Report of what was checked and what would change.
         """
 
     @abc.abstractmethod
@@ -1050,27 +1140,19 @@ class PortableMacrosAPI(abc.ABC):
         | None = None,
     ) -> NormalizedIdentityMigrationReport:
         """
-        Install identity metadata, backfill derived keys and request uniqueness indexes.
+        Fill in simplified keys and add the indexes that keep them unique.
 
-        Inspect applicable built-in and database declarations, reject derived-key
-        collisions before changes, then create the declaration catalog, add missing
-        nullable TEXT identity columns and backfill stale keys. Seed compatible
-        column-metadata catalogs and request partial unique indexes, including separate
-        NULL-scope patterns. Existing index names are included in indexes_created
-        because CREATE INDEX IF NOT EXISTS does not report whether an index was newly
-        created. Changes share a portable transaction; unrelated tables are not created
-        or merged.
-
-        Example:
-            After inspecting an audit report without collisions, use
-            macros.migrate_normalized_identities() to install missing keys and report
-            the backfill count.
+        Missing key columns are created as well. This either succeeds completely or
+        changes nothing.
 
 
-        :return: NormalizedIdentityMigrationReport with rows updated, added column names
-            and requested index names.
-        :raises DatabaseIntegrityError: Normalization reveals duplicate scoped keys for
-            a unique identity declaration.
+        :param target_profiles: Rules for simplifying values to use in place of the
+            stored ones, by ``(table, column)``, or None. Use this to try out a change
+            of rules.
+        :return: Report of the changes. ``indexes_created`` also names indexes that
+            already existed.
+        :raises DatabaseIntegrityError: If several rows would share a key. Nothing is
+            changed in that case.
         """
 
     @abc.abstractmethod
@@ -1265,22 +1347,30 @@ class PortableMacrosAPI(abc.ABC):
     @abc.abstractmethod
     def delete_rows_by_id(self, table: str, row_ids: Iterable[int]) -> None:
         """
-        Delete physical rows in bounded IN batches within one transaction.
+        Delete several rows by ID.
 
-        Validate the table and all integer IDs before effects. Duplicate IDs
-        collapse and missing IDs are no-ops. Schema cascades apply. This neither
-        chooses retention policy nor removes physical files.
+        This either succeeds completely or changes nothing. Rows that depend on these
+        are deleted too, where the schema says so. Files are not touched.
+
+
+        :param table: Name of the table.
+        :param row_ids: IDs of the rows. Missing ones are ignored.
+        :return: None.
         """
 
     @abc.abstractmethod
     def update_rows(self, table: str, updates: Mapping[int, Mapping[str, Any]]) -> None:
         """
-        Update physical rows atomically, batching consecutive matching shapes.
+        Change several rows, each in its own way.
 
-        Copy and validate every payload before writes; reject ID-column changes.
-        Derive comparison keys through the same declarations as update_row.
-        Empty payloads and missing IDs are no-ops. Preserve input order so trigger
-        and uniqueness behavior does not depend on grouping by column names.
+        This either succeeds completely or changes nothing. Normalized keys are
+        recalculated.
+
+
+        :param table: Name of the table.
+        :param updates: New column values by row ID. Missing rows are ignored. The ID
+            column cannot be changed.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -1294,13 +1384,17 @@ class PortableMacrosAPI(abc.ABC):
         additional_values: Mapping[str, Any] | None = None,
     ) -> dict[Any, Any | None]:
         """
-        Find many physical vocabulary rows using the scalar matching policy.
+        Find which rows hold each of several values, ignoring unimportant differences in
+        spelling.
 
-        Return original hashable inputs mapped to IDs or None. Equivalent text
-        spellings can share an ID; duplicate inputs collapse. Declared stored text
-        keys use bounded IN queries. Other policies retain scalar matching rules.
-        Scope fields are required exactly as for ensure_table_values. No writes
-        or independent snapshot transaction are made.
+
+        :param table: Name of the table.
+        :param value_column: Name of the column that holds the values.
+        :param values: Values to look for.
+        :param id_column: Name of the ID column, or None for the usual one.
+        :param additional_values: Values of other columns that narrow the search, by
+            column name.
+        :return: For each value given, the ID of its row or None.
         """
 
     @abc.abstractmethod
@@ -1314,14 +1408,20 @@ class PortableMacrosAPI(abc.ABC):
         additional_values: Mapping[str, Any] | None = None,
     ) -> dict[Any, Any]:
         """
-        Ensure physical vocabulary rows atomically using shared matching rules.
+        Find the rows for several values, adding those that are missing.
 
-        Materialize and preflight input before writes. Declared stored text keys
-        use bounded batch lookups and insert each missing normalized key once,
-        preserving its first supplied spelling. Existing spellings remain intact.
-        Other policies retain scalar ensure behavior. Reread after conflict-aware
-        inserts and reject unresolved values or duplicate matches; late failures
-        roll back the whole batch, including inside an enclosing transaction.
+        Spellings already stored are kept. If two of the values given differ only in
+        spelling, the first is stored. This either succeeds completely or changes
+        nothing.
+
+
+        :param table: Name of the table.
+        :param value_column: Name of the column that holds the values.
+        :param values: Values to look for.
+        :param id_column: Name of the ID column, or None for the usual one.
+        :param additional_values: Values of other columns that narrow the search and are
+            stored with new rows, by column name.
+        :return: For each value given, the ID of its row.
         """
 
     @abc.abstractmethod
@@ -1333,13 +1433,16 @@ class PortableMacrosAPI(abc.ABC):
         row_ids: Iterable[int] | None = None,
     ) -> NormalizedIdentityMigrationReport:
         """
-        Audit a table's declared keys without changing rows or schema.
+        Look for simplified keys in one table that are out of date or would clash.
 
-        Select declarations by display-column name and optionally select row IDs.
-        Counts include all scanned rows: collisions compare proposed selected keys
-        with unchanged stored keys on other rows. Unrelated collisions are omitted.
-        An empty selection is a no-op. Missing IDs select no rows. This read uses
-        the current connection without opening a new snapshot transaction.
+        Nothing is changed.
+
+
+        :param table: Name of the table.
+        :param value_columns: Names of the columns whose keys to check, or None for all
+            of them.
+        :param row_ids: IDs of the rows to check, or None for all of them.
+        :return: Report of the problems found.
         """
 
     @abc.abstractmethod
@@ -1351,13 +1454,18 @@ class PortableMacrosAPI(abc.ABC):
         row_ids: Iterable[int] | None = None,
     ) -> NormalizedIdentityMigrationReport:
         """
-        Atomically repair selected derived keys without schema or display edits.
+        Recalculate simplified keys in one table.
 
-        Audit within the write transaction and reject collisions before effects.
-        Clear changing keys before setting their final values to support key swaps
-        under unique indexes. Existing constraints can reject repair (for example,
-        a nonnullable key); any failure rolls back this entire call. Source text,
-        scope fields, identity declarations and indexes are never rewritten here.
+        Only the keys are changed, never the values they come from. This either succeeds
+        completely or changes nothing.
+
+
+        :param table: Name of the table.
+        :param value_columns: Names of the columns whose keys to repair, or None for all
+            of them.
+        :param row_ids: IDs of the rows to repair, or None for all of them.
+        :return: Report of the changes.
+        :raises DatabaseIntegrityError: If several rows would share a key.
         """
 
     @abc.abstractmethod
@@ -1463,7 +1571,7 @@ class DatabaseMacrosAPI[DatabaseContextT = object](PortableMacrosAPI, abc.ABC):
 
         :param db: Database providing driver_wrapper, driver connections, row helpers
             and portable macro services; None represents a detached provider.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -1487,7 +1595,7 @@ class DatabaseMacrosAPI[DatabaseContextT = object](PortableMacrosAPI, abc.ABC):
         :param item_id: ID or key value matched in table_id_col.
         :param new_value: Replacement stored value; None also clears an available
             identity column.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...

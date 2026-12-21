@@ -1,9 +1,5 @@
 """
-Relationships between different database tables.
-
-Abstract declarations describe the concrete facade conventions; their bodies do not
-execute database operations. Cardinality, priority handling and cleanup remain
-implementation-specific.
+Define how the facade links rows of different tables.
 """
 
 from __future__ import annotations
@@ -15,15 +11,13 @@ from typing import Any, Iterable, Literal, Optional, Union, overload
 
 class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
     """
-    Declare relationships between different database tables.
+    Create, read, order and remove links between rows of different main tables.
 
-    Implement all abstract members before instantiation. Cardinality, priority handling
-    and cleanup remain implementation-specific.
+    A *link row* is the row in the link table; a *linked row* is the row at its other
+    end. Links can have a type, such as an author's role, and a priority, where the
+    highest comes first.
 
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DatabaseInterlinkRowsMixinAPI)
-        True
+    The method notes describe LiuXin's own ``Database`` class.
     """
 
     @overload
@@ -32,12 +26,18 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         self, primary_row: "RowT", secondary_row: "RowT", onelink: Literal[True] = True
     ) -> Optional["RowT"]:
         """
-        Return the link rows connecting two endpoints.
+        Return the link row that joins two rows.
 
-        :param primary_row: First endpoint row.
-        :param secondary_row: Second endpoint row.
-        :param onelink: Return one link row when true, otherwise all matching links.
-        :return: Link row, row list or None according to cardinality and the request.
+
+        :param primary_row: Row at one end.
+        :param secondary_row: Row at the other end, in a different table.
+        :param onelink: Expect at most one link. Pass False to get all of them, for rows
+            that are linked with several types.
+        :return: One link row, or a list of them if ``onelink`` is False; None if the
+            rows are not linked.
+        :raises InputIntegrityError: If the two tables cannot be linked.
+        :raises DatabaseIntegrityError: If there are several links and ``onelink`` is
+            True.
         """
         ...
 
@@ -47,12 +47,18 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         self, primary_row: "RowT", secondary_row: "RowT", onelink: Literal[False]
     ) -> Optional[list["RowT"]]:
         """
-        Return the link rows connecting two endpoints.
+        Return the link row that joins two rows.
 
-        :param primary_row: First endpoint row.
-        :param secondary_row: Second endpoint row.
-        :param onelink: Return one link row when true, otherwise all matching links.
-        :return: Link row, row list or None according to cardinality and the request.
+
+        :param primary_row: Row at one end.
+        :param secondary_row: Row at the other end, in a different table.
+        :param onelink: Expect at most one link. Pass False to get all of them, for rows
+            that are linked with several types.
+        :return: One link row, or a list of them if ``onelink`` is False; None if the
+            rows are not linked.
+        :raises InputIntegrityError: If the two tables cannot be linked.
+        :raises DatabaseIntegrityError: If there are several links and ``onelink`` is
+            True.
         """
         ...
 
@@ -62,12 +68,18 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         self, primary_row: "RowT", secondary_row: "RowT", onelink: bool
     ) -> Optional[Union["RowT", list["RowT"]]]:
         """
-        Return the link rows connecting two endpoints.
+        Return the link row that joins two rows.
 
-        :param primary_row: First endpoint row.
-        :param secondary_row: Second endpoint row.
-        :param onelink: Return one link row when true, otherwise all matching links.
-        :return: Link row, row list or None according to cardinality and the request.
+
+        :param primary_row: Row at one end.
+        :param secondary_row: Row at the other end, in a different table.
+        :param onelink: Expect at most one link. Pass False to get all of them, for rows
+            that are linked with several types.
+        :return: One link row, or a list of them if ``onelink`` is False; None if the
+            rows are not linked.
+        :raises InputIntegrityError: If the two tables cannot be linked.
+        :raises DatabaseIntegrityError: If there are several links and ``onelink`` is
+            True.
         """
         ...
 
@@ -76,26 +88,18 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         self, primary_row: "RowT", secondary_row: "RowT", onelink: bool = True
     ) -> Optional[Union["RowT", list["RowT"]]]:
         """
-        Find relationship Rows connecting one ordered endpoint pair.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Reject same-table or unlinked schemas. Search by the primary ID and compare
-        secondary IDs as text; this does not filter relationship types.
-
-        Example:
-            For compatible rows, links = db.get_interlink_row(agent, work,
-            onelink=False) returns every matching relationship or None.
+        Return the link row that joins two rows.
 
 
-        :param primary_row: Primary endpoint Row.
-        :param secondary_row: Secondary endpoint Row in a different table.
-        :param onelink: Require at most one match when True; otherwise return all
-            matches.
-        :return: None for no matches; one Row when onelink=True, otherwise a nonempty
-            list.
-        :raises InputIntegrityError: The tables are identical or have no relationship
-            table.
-        :raises DatabaseIntegrityError: Multiple matches exist while onelink=True.
+        :param primary_row: Row at one end.
+        :param secondary_row: Row at the other end, in a different table.
+        :param onelink: Expect at most one link. Pass False to get all of them, for rows
+            that are linked with several types.
+        :return: One link row, or a list of them if ``onelink`` is False; None if the
+            rows are not linked.
+        :raises InputIntegrityError: If the two tables cannot be linked.
+        :raises DatabaseIntegrityError: If there are several links and ``onelink`` is
+            True.
         """
 
     @abc.abstractmethod
@@ -103,22 +107,16 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         self, primary_row: "RowT", secondary_table: str
     ) -> list["RowT"]:
         """
-        Return relationship Rows from one endpoint to a target table.
+        Return the link rows from one row to another table.
 
-        Abstract hook; subclasses supply the operation. Concrete Database behavior: A
-        DatabaseIntegrityError resolving priority leaves search order intact; missing
-        keys or incomparable sort values are not suppressed.
-
-        Example:
-            For a compatible schema, db.get_interlink_rows(agent, "works") returns link
-            records rather than work records.
+        These are sorted with the lowest priority first, the opposite
+        of :meth:`get_interlinked_rows`.
 
 
-        :param primary_row: Primary endpoint Row.
-        :param secondary_table: Different table whose relationship Rows are requested.
-        :return: List of relationship Rows, sorted by ascending priority when that
-            column resolves.
-        :raises InputIntegrityError: Same-table or unavailable interlink schema.
+        :param primary_row: Row to start from.
+        :param secondary_table: Name of the other table.
+        :return: The link rows.
+        :raises InputIntegrityError: If the two tables cannot be linked.
         """
 
     @abc.abstractmethod
@@ -130,31 +128,19 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         **kwargs: Any,
     ) -> list["RowT | None"]:
         """
-        Resolve endpoint Rows reached through inter-table relationships.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Validate keywords, target table argument, concrete Row type, target category and
-        different endpoint tables in that order. Only a missing priority key suppresses
-        sorting. Duplicate target IDs are preserved; type values are compared without
-        normalization.
-
-        Example:
-            For an existing agent Row, works =
-            db.get_interlinked_rows(target_row=agent, secondary_table="works",
-            type_filter="author") follows only author links.
+        Return the rows that one row is linked to in another table.
 
 
-        :param target_row: Primary endpoint Row; primary_row is also accepted as a
-            compatibility keyword alias.
-        :param secondary_table: Required target main/helper table.
-        :param type_filter: Optional exact relationship type.
-        :param kwargs: Optional primary_row alias, accepted only when target_row is
-            None; unknown keywords are rejected.
-        :return: Endpoint Row list, descending by link priority when available; [] when
-            no link table or matches exist. Missing endpoint records remain None.
-        :raises TypeError: Keywords are unexpected or secondary_table is missing.
-        :raises InputIntegrityError: The seed is not a concrete Row, the target category
-            is invalid, or the tables match.
+        :param target_row: Row to start from.
+        :param secondary_table: Name of the other table. It is required.
+        :param type_filter: Only follow links of exactly this type; None follows every
+            type.
+        :param kwargs: ``primary_row`` is accepted as an older name for ``target_row``.
+        :return: The linked rows, highest priority first. A row linked twice appears
+            twice, and a link to a missing row gives None.
+        :raises TypeError: If ``secondary_table`` is missing or another keyword is
+            given.
+        :raises InputIntegrityError: If the row or the table cannot be used.
         """
 
     @abc.abstractmethod
@@ -162,21 +148,13 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         self, target_row: "RowT", secondary_column: str
     ) -> set[Any]:
         """
-        Collect distinct column values from linked endpoint Rows.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Collect distinct column values from linked endpoint Rows.
-
-        Example:
-            For an agent linked to works, db.get_interlink_values(agent, "work_title")
-            collects linked title values.
+        Collect one column's values from the rows that a row is linked to.
 
 
-        :param target_row: Seed Row.
-        :param secondary_column: Column whose owning table is identified by the wrapper.
-        :return: Set of values; relationship priority and duplicates are discarded.
-        :raises TypeError: A retrieved column value is unhashable.
-        :raises DatabaseIntegrityError: A relationship refers to a missing endpoint.
+        :param target_row: Row to start from.
+        :param secondary_column: Column to read. Its table is found automatically.
+        :return: Set of values.
+        :raises DatabaseIntegrityError: If a link leads to a missing row.
         """
 
     @abc.abstractmethod
@@ -189,31 +167,23 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         **col_value_pairs: Any,
     ) -> "RowT":
         """
-        Create and read back a relationship within one macro transaction.
+        Link two rows.
 
-        Check link-table existence and endpoint IDs before allocation. Highest/lowest
-        use whole-column integer extrema plus/minus one, with an empty-table fallback of
-        one. For not_set, a colliding non-null default may be replaced by the next
-        priority for this primary/type. Default allocation, population and readback
-        share the caller's transaction; any failure rolls back the whole operation.
-
-        Example:
-            For a compatible writable schema, link = db.interlink_rows(agent, work,
-            priority="highest", type="author") creates a relationship above the current
-            global priority maximum.
+        This either succeeds completely or changes nothing.
 
 
-        :param primary_row: Primary endpoint with a non-None ID.
-        :param secondary_row: Secondary endpoint with a non-None ID.
-        :param priority: Number, None for zero, highest/lowest, or the exact not_set
-            sentinel.
-        :param type: Optional type value stored unchanged when non-None.
-        :param col_value_pairs: Additional relationship columns resolved by the wrapper.
-        :return: Persisted generic Row including database defaults.
-        :raises InputIntegrityError: No relationship table, a missing endpoint ID, or an
-            unsupported active priority value.
-        :raises DatabaseIntegrityError: Nonempty-table extrema cannot be converted, or
-            insertion or population violates a constraint.
+        :param primary_row: Row at one end.
+        :param secondary_row: Row at the other end, in a different table.
+        :param priority: Position among the links: a number, ``"highest"`` or
+            ``"lowest"`` to go before or after every existing link, None for 0, or
+            ``"not_set"`` for the database's default.
+        :param type: Type of the link, or None.
+        :param col_value_pairs: Values for other link columns, by their short names.
+        :return: The new link row.
+        :raises InputIntegrityError: If the tables cannot be linked, a row has no ID or
+            the priority is not valid.
+        :raises DatabaseIntegrityError: If the link breaks a rule of the database, such
+            as a second link where only one is allowed.
         """
 
     @abc.abstractmethod
@@ -226,27 +196,19 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         force_priority: Optional[Union[int, float, str]] = None,
     ) -> None:
         """
-        Recreate a source row relationships on a destination using the normal link
-        writer.
+        Link a second row to everything that a first row is linked to.
 
-        Reverse each target list before creation. Original type and extra relationship
-        attributes are not copied. Creation and optional priority swaps share one
-        macro transaction; failures roll back the complete operation.
-
-        Example:
-            For compatible rows in the same table, db.dupe_interlinks(source,
-            destination, restrict_to_tables=["works"]) recreates links to works using
-            default relationship attributes.
+        The order is kept, but link types and other link columns are not copied. This
+        either succeeds completely or changes nothing.
 
 
-        :param src_row: Row whose linked endpoints are read.
-        :param dst_row: Row that will acquire new relationships.
-        :param swap_priorities: Exchange source/destination priorities after each
-            creation.
-        :param restrict_to_tables: Target table iterable, or all main tables except the
-            source table.
-        :param force_priority: Priority argument for new links, or None for the normal
-            highest default.
+        :param src_row: Row whose links are copied.
+        :param dst_row: Row that gets the new links, in the same table.
+        :param swap_priorities: Exchange the priorities of each old link and its copy.
+        :param restrict_to_tables: Names of the tables to copy links to, or None for
+            every main table.
+        :param force_priority: Priority for all of the new links, or None to keep their
+            order.
         :return: None.
         """
 
@@ -255,17 +217,16 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         self, src_row: "RowT", dst_row_1: "RowT", dst_row_2: "RowT"
     ) -> None:
         """
-        Exchange two existing relationship priorities atomically.
+        Exchange the priorities of two links from the same row.
 
-        Both destination Rows must belong to the same table. Resolve each unique
-        relationship, use a temporary NULL or unused integer priority, and restore both final
-        values in one macro transaction. Failures roll back the entire exchange;
-        nested calls join the caller's transaction through a savepoint.
+        This either succeeds completely or changes nothing.
 
-        :param src_row: Common persisted endpoint.
-        :param dst_row_1: First linked endpoint.
-        :param dst_row_2: Second linked endpoint in the same target table.
-        :return: None; swapping a link with itself is a no-op.
+
+        :param src_row: Row that both links start from.
+        :param dst_row_1: Row at the end of the first link.
+        :param dst_row_2: Row at the end of the second link, in the same table as the
+            first.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -277,28 +238,20 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         **col_value_pairs: Any,
     ) -> "RowT":
         """
-        Modify the unique relationship Row and synchronize requested fields.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Resolve a priority column even when unchanged is requested. Highest/lowest use
-        whole-column integer extrema; extra keyword columns can override earlier
-        assignments. No rollback is added around sync. Missing links are rejected before
-        column resolution or mutation.
-
-        Example:
-            For an existing unique relationship, db.update_interlink(agent, work,
-            priority=10) persists its new priority.
+        Change the columns of an existing link.
 
 
-        :param primary_row: Primary endpoint.
-        :param secondary_row: Secondary endpoint.
-        :param priority: unchanged, highest, lowest, a Number, or None for zero.
-        :param col_value_pairs: Other link-column values, resolved after priority
-            processing.
-        :return: Updated relationship Row.
-        :raises InputIntegrityError: The link is missing or the priority is unsupported.
-        :raises DatabaseIntegrityError: The pair is ambiguous, extrema are invalid, or
-            synchronization fails.
+        :param primary_row: Row at one end.
+        :param secondary_row: Row at the other end, in a different table.
+        :param priority: Position among the links: a number, ``"highest"`` or
+            ``"lowest"`` to go before or after every existing link, None for 0, or
+            ``"unchanged"``.
+        :param col_value_pairs: New values for other link columns, by their short names.
+        :return: The changed link row.
+        :raises InputIntegrityError: If the rows are not linked or the priority is not
+            valid.
+        :raises DatabaseIntegrityError: If the rows have several links or the change
+            breaks a rule of the database.
         """
 
     @abc.abstractmethod
@@ -306,48 +259,34 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         self, primary_row: "RowT", secondary_table: str, ordered_ids: Iterable[int]
     ) -> None:
         """
-        Assign successive global highest priorities in reverse requested ID order.
+        Put a row's links to one table in a given order.
 
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Require only equal list lengths, then map current endpoints by integer ID and
-        process a reversed copy of ordered_ids. Duplicate or unknown IDs are not
-        prevalidated; repeated updates can fail after earlier changes.
-
-        Example:
-            For three uniquely linked endpoints, db.update_interlink_priority(agent,
-            "works", [third_id, first_id, second_id]) makes that the descending-priority
-            order.
+        The links are changed one at a time, so a failure can leave them partly
+        reordered. Use a transaction to avoid that.
 
 
-        :param primary_row: Seed Row.
-        :param secondary_table: Target endpoint table.
-        :param ordered_ids: Desired target IDs, consumed once into a list before
-            length validation and reverse-order updates.
+        :param primary_row: Row that the links start from.
+        :param secondary_table: Name of the other table.
+        :param ordered_ids: IDs of all of the linked rows, first to last.
         :return: None.
-        :raises AssertionError: The number of linked endpoints differs from ordered_ids.
-        :raises KeyError: A requested ID is absent from the linked endpoint map.
+        :raises AssertionError: If the number of IDs differs from the number of linked
+            rows.
+        :raises KeyError: If an ID is not one of the linked rows.
         """
 
     @abc.abstractmethod
     def unlink_interlink(self, primary_row: "RowT", secondary_row: "RowT") -> None:
         """
-        Delete the unique relationship Row connecting an endpoint pair.
+        Remove the one link between two rows. The rows themselves stay.
 
-        Abstract hook; subclasses supply the operation. Concrete Database behavior: Uses
-        the single-link lookup; multiple matches raise and a missing match reaches
-        delete(None). Endpoint records are retained.
-
-        Example:
-            For an existing unique relationship, db.unlink_interlink(agent, work)
-            deletes its link Row.
+        For rows with several links, use :meth:`unlink_all`.
 
 
-        :param primary_row: Primary endpoint.
-        :param secondary_row: Secondary endpoint.
+        :param primary_row: Row at one end.
+        :param secondary_row: Row at the other end, in a different table.
         :return: None.
-        :raises DatabaseIntegrityError: The endpoint pair has multiple relationship
-            Rows.
-        :raises InputIntegrityError: No relationship exists for the endpoint pair.
+        :raises InputIntegrityError: If the rows are not linked.
+        :raises DatabaseIntegrityError: If the rows have several links.
         """
 
     @abc.abstractmethod
@@ -358,14 +297,14 @@ class DatabaseInterlinkRowsMixinAPI[RowT](abc.ABC):
         type_filter: Optional[str] = None,
     ) -> None:
         """
-        Delete every matching relationship while retaining both endpoint tables.
+        Remove all links from one row to another table. The rows themselves stay.
 
-        Delete link records directly, including multiple types between the same pair.
-        A type filter selects an exact stored value. All deletions form one macro
-        transaction and nested calls respect the caller's transaction ownership.
+        This either succeeds completely or changes nothing.
 
-        :param primary_row: Persisted seed endpoint.
-        :param secondary_table: Different endpoint table.
-        :param type_filter: Exact type to remove, or None for every type.
-        :return: None; an empty match is harmless.
+
+        :param primary_row: Row that the links start from.
+        :param secondary_table: Name of the other table.
+        :param type_filter: Only remove links of exactly this type; None removes every
+            type.
+        :return: None.
         """

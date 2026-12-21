@@ -361,7 +361,7 @@ class StoreFileAPI(StoreCoreAPI, abc.ABC):
     """
     Declare a configured Store's byte API: core primitives plus convenience reads and writes.
 
-    ``StoreCoreAPI`` defines the required primitives. ``StoreFileAPI`` in
+    ``StoreCoreAPI`` defines the required primitives. ``StoreFileBase`` in
     ``LiuXin_alpha_plugins.storage`` implements the buffered reads, staged writes,
     digesting, copying, moving and try-style helpers over them.
     """
@@ -460,13 +460,17 @@ class StoreFileAPI(StoreCoreAPI, abc.ABC):
         if_version: str | None = None,
     ) -> BinaryIO | None:
         """
-        Open a reader or return None only when opening reports genuine absence.
+        Open an object for reading, or return None if it does not exist.
 
-        The caller owns a returned stream. Deferred not-found failures from a lazy reader remain
-        visible during later reads.
+        Every other problem is raised as usual. An object that disappears after it was
+        opened can still raise an error while it is being read.
 
 
-        :return: Open reader, or None when get raises StoreNotFound.
+        :param location: Location of the object in this Store.
+        :param offset: Position in bytes to start from.
+        :param length: Largest number of bytes to read, or None for the rest.
+        :param if_version: Version that the object must still have, or None for any.
+        :return: Open stream, which the caller must close, or None.
         """
         ...
 
@@ -508,12 +512,16 @@ class StoreFileAPI(StoreCoreAPI, abc.ABC):
         if_version: str | None = None,
     ) -> bytes | None:
         """
-        Materialize bytes or return None only for absence during open, read, or cleanup.
+        Read an object into memory, or return None if it does not exist.
 
-        Other validation, availability, permission, version, and integrity failures propagate.
+        Every other problem is raised as usual.
 
 
-        :return: Materialized bytes, or None when read_bytes raises StoreNotFound.
+        :param location: Location of the object in this Store.
+        :param offset: Position in bytes to start from.
+        :param length: Largest number of bytes to read, or None for the rest.
+        :param if_version: Version that the object must still have, or None for any.
+        :return: The content, or None.
         """
         ...
 
@@ -613,20 +621,15 @@ class StoreFileAPI(StoreCoreAPI, abc.ABC):
         prefix: Location | None = None,
     ) -> Iterator[StoreInventoryEntry]:
         """
-        Enumerate discovery entries, including objects with unknown sizes.
+        List the objects in the Store, even those whose size is not known.
 
-        The default derives entries from authoritative ``FileInfo`` values. Driver-backed Stores
-        override this to preserve optional-size inventory without forcing a ``stat`` call.
-
-        The default calls each FileInfo.as_inventory_entry and therefore retains the stat cost of
-        iter_file_infos. It does not itself discover unknown-size objects.
-
-        Example:
-            >>> entries = list(store.iter_inventory_entries())  # doctest: +SKIP
+        ``StoreFileBase`` in ``LiuXin_alpha_plugins.storage`` asks for each object's
+        details one by one. A Store whose driver can list objects cheaply should
+        override that.
 
 
-        :param prefix: Optional owned prefix forwarded to iter_file_infos.
-        :return: Lazy inventory-entry projections of the default per-object FileInfo results.
+        :param prefix: Only list objects under this location, or None for all of them.
+        :return: Iterator over the entries.
         """
         ...
 
@@ -640,20 +643,17 @@ class StoreFileAPI(StoreCoreAPI, abc.ABC):
         snapshot_token: str | None = None,
     ) -> StoreInventoryPage:
         """
-        Return one resumable inventory page when inherently supported.
-
-        This default ignores all supplied arguments and performs no inventory call or pagination
-        validation.
-
-        Example:
-            >>> page = store.inventory_page(limit=500)  # doctest: +SKIP
+        List one page of the objects in the Store, if it supports paging.
 
 
-        :param prefix: Optional owned prefix for a supporting implementation.
-        :param cursor: Optional opaque continuation token from a preceding page.
-        :param limit: Optional requested maximum entries, interpreted by the backend.
-        :param snapshot_token: Optional backend snapshot identity used for continuation.
-        :return: StoreInventoryPage in a supporting override; this default raises StoreUnsupportedOperation.
+        :param prefix: Only list objects under this location, or None for all of them.
+        :param cursor: ``next_cursor`` from the previous page, or None for the first.
+        :param limit: Largest number of entries wanted, or None to let the Store decide.
+        :param snapshot_token: ``snapshot_token`` from the previous page, to keep
+            reading the same state of the Store, or None.
+        :return: The page.
+        :raises StoreUnsupportedOperation: If the Store does not support paging, as in
+            ``StoreFileBase``.
         """
         ...
 
@@ -666,25 +666,17 @@ class StoreFileAPI(StoreCoreAPI, abc.ABC):
         chunk_size: int = 1024 * 1024,
     ) -> Digest:
         """
-        Compute an object digest by streaming through the configured store.
+        Compute the digest of an object's content.
 
-        A concrete store may override this method to expose an authoritative driver-side digest.
-        The algorithm remains a string because Python providers and backend-native implementations
-        can extend the supported set at runtime; a closed enum would incorrectly narrow that
-        contract.
-
-        Validate chunk size, translate hashlib ValueError to StoreUnsupportedOperation, and then
-        open an unversioned stream. Falsey reads mean EOF; nonempty reads must be bytes. Stream
-        cleanup is owned here. This default does not select a native protocol on its own.
-
-        Example:
-            >>> digest = store.compute_digest(location, "sha256")  # doctest: +SKIP
+        ``StoreFileBase`` reads the whole object to do this. A Store whose driver can
+        supply a reliable digest should override that.
 
 
-        :param location: Routed object Location belonging to this configured Store.
-        :param algorithm: Runtime-supported hashlib algorithm name; sha256 by default.
-        :param chunk_size: Positive maximum bytes requested per source read; 1 MiB by default.
-        :return: Normalized Digest of bytes observed through the opened stream.
+        :param location: Location of the object in this Store.
+        :param algorithm: Name of the hash algorithm.
+        :param chunk_size: Largest number of bytes to read at a time.
+        :return: The digest.
+        :raises StoreUnsupportedOperation: If the algorithm is not available.
         """
         ...
 
@@ -697,13 +689,15 @@ class StoreFileAPI(StoreCoreAPI, abc.ABC):
         chunk_size: int = 1024 * 1024,
     ) -> Digest | None:
         """
-        Compute an object digest or return None only for genuine absence.
+        Compute the digest of an object's content, or return None if it does not exist.
 
-        Unsupported algorithms, invalid chunk sizes, and all non-absence Store failures remain
-        visible.
+        Every other problem is raised as usual.
 
 
-        :return: Computed Digest, or None when compute_digest raises StoreNotFound.
+        :param location: Location of the object in this Store.
+        :param algorithm: Name of the hash algorithm.
+        :param chunk_size: Largest number of bytes to read at a time.
+        :return: The digest, or None.
         """
         ...
 
@@ -716,23 +710,18 @@ class StoreFileAPI(StoreCoreAPI, abc.ABC):
         mode: WriteMode = WriteMode.CREATE_ONLY,
     ) -> FileInfo:
         """
-        Copy by verified streaming unless a concrete store overrides it.
+        Copy an object within the Store.
 
-        Stat once, then pass if_version only when conditional_read is advertised and the observed
-        version is non-None.
-        Otherwise read unversioned.
-        Destination verification uses the observed size/digest.
-        The default does not forward placement hints or native metadata, and a close
-        failure can occur after destination commit.
-
-        Example:
-            >>> info = store.copy(source, destination)  # doctest: +SKIP
+        The copy is checked against the size and digest of the original.
+        ``StoreFileBase`` reads and writes the content, and does not carry over the
+        original's own metadata.
 
 
-        :param source: Owned source Location whose content is copied.
-        :param destination: Owned destination Location subject to the requested collision policy.
-        :param mode: Destination collision policy; CREATE_ONLY unless explicitly overridden.
-        :return: Destination metadata returned by put after source-stream cleanup.
+        :param source: Location of the original.
+        :param destination: Location for the copy, in the same Store.
+        :param mode: What to do if something is already there. By default, the copy
+            fails.
+        :return: Details of the copy.
         """
         ...
 

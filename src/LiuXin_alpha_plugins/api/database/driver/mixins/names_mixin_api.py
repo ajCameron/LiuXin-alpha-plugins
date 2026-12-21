@@ -1,9 +1,5 @@
 """
-Specify schema lookup and conventional table/column naming.
-
-A generated name is not proof of table existence or safe SQL syntax. Helpers
-distinguish naming conventions from cached schema membership; sentinel values and
-legacy wrapper handling are documented per method.
+Define how a driver works out table and column names.
 """
 
 from __future__ import annotations
@@ -17,17 +13,12 @@ from typing import Literal, Optional
 # Todo: I suspect this is used EVERYWHERE. So let's try and dry out the code base.
 class DriverNamesMixinAPI(abc.ABC):
     """
-    Specify schema lookup and conventional table/column naming.
+    Work out table and column names from the naming conventions.
 
-    A generated name is not proof of table existence or safe SQL syntax. Helpers
-    distinguish naming conventions from cached schema membership; sentinel values and
-    legacy wrapper handling are documented per method. Abstract members must be
-    implemented by a backend; their empty bodies return None when called directly.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DriverNamesMixinAPI)
-        True
+    A table has a plural name, such as ``works``, and its columns begin with the
+    singular, such as ``work_title``. Methods that build a name do not check that the
+    table exists. The method notes describe how LiuXin's SQL drivers behave; where
+    SQLite and PostgreSQL differ, they say so.
     """
 
     # Todo: First class method. Should be used in more places. Including custom columns.
@@ -35,58 +26,37 @@ class DriverNamesMixinAPI(abc.ABC):
     @abc.abstractmethod
     def direct_validate_table_name(table_name: str) -> bool:
         """
-        Test a name against the ASCII letters-and-underscores regular expression.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Digits are rejected. The regex uses dollar anchoring, so it also accepts a
-        trailing newline; this is not a complete SQL identifier validation rule.
-
-        Example:
-            >>> driver.direct_validate_table_name("works")  # doctest: +SKIP
+        Return whether a name contains only letters and underscores.
 
 
-        :param table_name: Table name used by the naming convention or schema lookup.
-        :return: Whether the regex matches the supplied string.
+        :param table_name: Name to check. It need not exist.
+        :return: True if it does. Digits are not allowed.
         """
 
     @abc.abstractmethod
     def direct_validate_existing_table_name(self, test_name: str) -> bool:
         """
-        Check a trimmed name against cached tables and selected symmetric wrappers.
+        Return whether a table exists, accepting some quoted forms of its name.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Reject semicolon, colon and ampersand. Accept bare names or backtick, backslash,
-        percent and underscore wrappers; this tests existing-name membership and does
-        not guarantee accepted wrappers are valid SQL syntax.
-
-        Example:
-            >>> driver.direct_validate_existing_table_name("works")  # doctest: +SKIP
+        A quoted form that is accepted here is not necessarily valid in SQL.
 
 
-        :param test_name: Candidate coerced to Unicode; decoding failure raises
-            InputIntegrityError.
-        :return: Whether the name matches an accepted existing-table spelling.
+        :param test_name: Name to check.
+        :return: True if the table exists.
+        :raises InputIntegrityError: If the name cannot be read as text.
         """
 
     @staticmethod
     @abc.abstractmethod
     def direct_get_column_base(table_name: str) -> str:
         """
-        Use the shared plural/singular mapper to obtain a column prefix.
+        Return the prefix of a table's columns, which is the singular of its name.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.direct_get_column_base("works")  # doctest: +SKIP
+        For example, ``works`` gives ``work``.
 
 
-        :param table_name: Table name passed unchanged to the shared mapper.
-        :return: Canonical singular prefix.
+        :param table_name: Name of the table.
+        :return: The prefix.
         """
 
     # Todo: The two methods seem to be doing the same thing
@@ -94,34 +64,28 @@ class DriverNamesMixinAPI(abc.ABC):
     @abc.abstractmethod
     def direct_get_table_col_base(table_name: str) -> str:
         """
-        Return the singular table base using the pluralizers module.
+        Return the prefix of a table's columns, which is the singular of its name.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.direct_get_table_col_base("works")  # doctest: +SKIP
+        For example, ``works`` gives ``work``. This is the same
+        as :meth:`direct_get_column_base`.
 
 
-        :param table_name: Table name used by the naming convention or schema lookup.
-        :return: The conventional singular column base.
+        :param table_name: Name of the table.
+        :return: The prefix.
         """
 
     @staticmethod
     @abc.abstractmethod
     def direct_get_column_name(table_name: str) -> str:
         """
-        Map a plural table name to its conventional singular column base.
+        Return the prefix of a table's columns, which is the singular of its name.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.direct_get_column_name("works")  # doctest: +SKIP
+        For example, ``works`` gives ``work``. This is the same
+        as :meth:`direct_get_column_base`.
 
 
-        :param table_name: Table name used by the naming convention or schema lookup.
-        :return: The pluralizer's singular form.
+        :param table_name: Name of the table.
+        :return: The prefix.
         """
 
     @abc.abstractmethod
@@ -129,22 +93,13 @@ class DriverNamesMixinAPI(abc.ABC):
         self, table: str, tables_and_columns: Optional[dict[str, list[str]]] = None
     ) -> str:
         """
-        Choose literal datestamp, otherwise the shortest recognized timestamp heading.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Recognize _datestamp, _timestamp and their _ep_k variants. Unknown tables or
-        absent candidates raise InputIntegrityError; ties preserve schema order.
-
-        Example:
-            >>> driver.direct_get_datestamp_column("works")  # doctest: +SKIP
+        Return the column that records when a row was changed.
 
 
-        :param table: Existing table name used for schema lookup.
-        :param tables_and_columns: Accepted but ignored; the current schema mapping is
-            always fetched.
-        :return: The selected timestamp column name.
+        :param table: Name of an existing table.
+        :param tables_and_columns: Accepted but not used.
+        :return: Name of the column.
+        :raises InputIntegrityError: If the table is unknown or has no such column.
         """
 
     @abc.abstractmethod
@@ -152,151 +107,99 @@ class DriverNamesMixinAPI(abc.ABC):
         self, table: str, tables_and_columns: Optional[dict[str, list[str]]] = None
     ) -> str:
         """
-        Choose literal id, otherwise the shortest heading ending in _id.
+        Return a table's ID column.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Length ties preserve schema order. Unknown tables or absent candidates raise
-        InputIntegrityError; this does not inspect primary-key constraints.
-
-        Example:
-            >>> driver.direct_get_id_column("works")  # doctest: +SKIP
+        This goes by name: ``id``, or else the shortest name ending in ``_id``. The
+        primary key is not looked at.
 
 
-        :param table: Existing table name used for schema lookup.
-        :param tables_and_columns: Accepted but ignored; the current schema mapping is
-            always fetched.
-        :return: The selected ID column name.
+        :param table: Name of an existing table.
+        :param tables_and_columns: Accepted but not used.
+        :return: Name of the column.
+        :raises InputIntegrityError: If the table is unknown or has no such column.
         """
 
     @staticmethod
     @abc.abstractmethod
     def get_allowed_types_table_name(for_table: str) -> str:
         """
-        Prefix the supplied table spelling with ``allowed_types__``.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.get_allowed_types_table_name(
-            ...     "agent_work_links"
-            ... )  # doctest: +SKIP
+        Return the name of the table that lists a link table's allowed types.
 
 
-        :param for_table: Table whose allowed-type lookup name is derived.
-        :return: Allowed-type table name; no validation or SQL escaping is performed.
+        :param for_table: Name of the link table.
+        :return: The name with ``allowed_types__`` in front.
         """
 
     @abc.abstractmethod
     def get_allowed_types_table_name_intralinks(self, for_table: str) -> str:
         """
-        Build the allowed-type name from a repeated, unmodified main-table spelling.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.get_allowed_types_table_name_intralinks(
-            ...     "works"
-            ... )  # doctest: +SKIP
+        Return the name of the table that lists allowed types for links within a table.
 
 
-        :param for_table: Table whose allowed-type lookup name is derived.
-        :return: Allowed-type name for the repeated main-table intralink spelling.
+        :param for_table: Name of the main table.
+        :return: The name.
         """
 
     @abc.abstractmethod
     def direct_get_display_column(self, table_name: str) -> str:
         """
-        Choose the shortest non-ID column without mutating the schema cache.
+        Choose a column to represent a table's rows when shown to people.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Ties preserve heading order. A table with no remaining columns raises
-        DatabaseIntegrityError; the choice is a naming heuristic, not semantic metadata.
-
-        Example:
-            >>> driver.direct_get_display_column("works")  # doctest: +SKIP
+        This is a guess: the shortest column name that is not the ID.
 
 
-        :param table_name: Table name used by the naming convention or schema lookup.
-        :return: The selected display column name.
+        :param table_name: Name of an existing table.
+        :return: Name of the column.
+        :raises DatabaseIntegrityError: If the table has no other column.
         """
 
     # Todo: This sounds like several others methods...
     @abc.abstractmethod
     def direct_get_full_column_name(self, target_table: str) -> Optional[str]:
         """
-        Find the first heading ending in _full, ignoring suffix case.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.direct_get_full_column_name("series")  # doctest: +SKIP
+        Return the column that holds a row's full path in a tree.
 
 
-        :param target_table: Existing table whose derived column is required.
-        :return: The matching column, or ``None``; unknown table keys raise KeyError.
+        :param target_table: Name of an existing table.
+        :return: The first column ending in ``_full``, or None.
+        :raises KeyError: If the table is unknown.
         """
 
     @staticmethod
     @abc.abstractmethod
     def get_interlink_table_name(table1: str, table2: str) -> tuple[str, str]:
         """
-        Sort supplied table names, singularize each and derive link table/prefix names.
+        Return the names used for the link table between two main tables.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Sorting occurs before singularization; no table existence or identifier
-        validation is performed.
-
-        Example:
-            >>> driver.get_interlink_table_name("agents", "works")  # doctest: +SKIP
+        The order of the tables does not matter.
 
 
-        :param table1: First table whose singular prefix participates in the link name.
-        :param table2: Second table whose singular prefix participates in the link name.
-        :return: Pair of plural link-table name and singular column prefix.
+        :param table1: Name of one main table.
+        :param table2: Name of the other main table.
+        :return: Name of the link table, and the prefix of its columns.
         """
 
     @abc.abstractmethod
     def direct_get_parent_column_name(self, table_name: str) -> str | Literal[False]:
         """
-        Find a heading ending in _parent or _parent_id, ignoring case.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        When several match, prefer a sole _parent_id candidate; otherwise raise
-        DatabaseIntegrityError. An unknown table raises InputIntegrityError.
-
-        Example:
-            >>> driver.direct_get_parent_column_name("series")  # doctest: +SKIP
+        Return the column that points to a row's parent in a tree.
 
 
-        :param table_name: Table name used by the naming convention or schema lookup.
-        :return: The parent column name, or ``False`` when there is none.
+        :param table_name: Name of an existing table.
+        :return: Name of the column, or False if the table is not a tree.
+        :raises InputIntegrityError: If the table is unknown.
+        :raises DatabaseIntegrityError: If several columns could be the one.
         """
 
     @abc.abstractmethod
     def direct_get_tree_id_column(self, target_table: str) -> Optional[str]:
         """
-        Find the first heading ending in _tree_id, ignoring suffix case.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.direct_get_tree_id_column("series")  # doctest: +SKIP
+        Return the column that identifies which tree a row belongs to.
 
 
-        :param target_table: Existing table whose derived column is required.
-        :return: The matching column, or ``None``; unknown table keys raise KeyError.
+        :param target_table: Name of an existing table.
+        :return: The first column ending in ``_tree_id``, or None.
+        :raises KeyError: If the table is unknown.
         """
 
     @staticmethod
@@ -305,21 +208,12 @@ class DriverNamesMixinAPI(abc.ABC):
         primary_table: str, secondary_table: str
     ) -> tuple[str, str]:
         """
-        Sort supplied table names, singularize each and derive link table/prefix names.
+        Return the names used for the link table between two main tables.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Sorting occurs before singularization; no table existence or identifier
-        validation is performed.
-
-        Example:
-            >>> driver._get_link_table_name_col_name(
-            ...     "agents", "works"
-            ... )  # doctest: +SKIP
+        The order of the tables does not matter.
 
 
-        :param primary_table: First table sorted before singularization.
-        :param secondary_table: Second table sorted before singularization.
-        :return: Pair of plural link-table name and singular column prefix.
+        :param primary_table: Name of one main table.
+        :param secondary_table: Name of the other main table.
+        :return: Name of the link table, and the prefix of its columns.
         """

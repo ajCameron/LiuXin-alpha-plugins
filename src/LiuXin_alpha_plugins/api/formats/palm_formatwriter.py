@@ -1,15 +1,7 @@
 # -*- coding: utf-8 -*-
 
 """
-Define the shared Palm database format-writer interface.
-
-The module keeps compatibility policy, normalization and resource ownership explicit
-for callers.
-
-Example:
-    Exercise formatwriter through a consuming regression::
-
-        python -m pytest -q tests/file_formats/pdb/test_pdb_modernized.py
+Define the writer interface for the formats stored in Palm databases.
 """
 
 from __future__ import annotations
@@ -25,27 +17,22 @@ __docformat__ = "restructuredtext en"
 
 class FormatWriter(object):
     """
-    Provide the formatwriter contract for validated ebook processing.
+    Write a book as one of the ebook formats held in Palm databases.
 
-    Example:
-        Exercise FormatWriter through a consuming regression::
-
-            python -m pytest -q tests/file_formats/pdb/test_pdb_modernized.py
+    Unlike :class:`~LiuXin_alpha_plugins.api.formats.palm_formatreader.FormatReader`,
+    this is an ordinary class: a subclass that misses a method can be created, and fails
+    when that method is called.
     """
 
     def __init__(self: _typing.Self, opts: _typing.Any, log: _typing.Any) -> None:
         """
-        Initialize and validate the formatwriter state.
-
-        Example:
-            Exercise FormatWriter.  init   through a consuming regression::
-
-                python -m pytest -q tests/file_formats/pdb/test_pdb_modernized.py
+        Keep the output options and log for a later write.
 
 
-        :param opts: Value supplied for opts under the utility contract.
-        :param log: Value supplied for log under the utility contract.
-        :return: None; validated state is stored on the receiving object.
+        :param opts: Output options for this conversion.
+        :param log: Conversion log to write to.
+        :return: None.
+        :raises NotImplementedError: Always; subclasses must override this.
         """
         raise NotImplementedError()
 
@@ -56,18 +43,13 @@ class FormatWriter(object):
         metadata: _typing.Any = None,
     ) -> None:
         """
-        Write content under the format's safety and compatibility rules.
-
-        Example:
-            Exercise FormatWriter.write content through a consuming regression::
-
-                python -m pytest -q tests/file_formats/pdb/test_pdb_modernized.py
+        Write a complete Palm database, header included.
 
 
-        :param oeb_book: Value supplied for oeb book under the utility contract.
-        :param output_stream: Value supplied for output stream under the utility contract.
-        :param metadata: Value supplied for metadata under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param oeb_book: Converted book to write.
+        :param output_stream: Open binary stream to write to; the caller closes it.
+        :param metadata: Metadata for the database, or None to use what the book holds.
+        :return: None.
+        :raises NotImplementedError: Always; subclasses must override this.
         """
         raise NotImplementedError()

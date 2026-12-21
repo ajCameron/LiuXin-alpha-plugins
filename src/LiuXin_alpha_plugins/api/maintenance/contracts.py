@@ -1,4 +1,6 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Define what a maintenance plugin implements, and how it is told about changes.
+"""
 
 from __future__ import annotations
 
@@ -18,34 +20,21 @@ from LiuXin_alpha_plugins.api.maintenance.plugins import (
 
 class MaintenanceCallbackSinkAPI(Protocol):
     """
-    Specify the lightweight dirty-event callbacks invoked by driver hooks.
+    Receive notices of changed rows from the database's triggers.
 
-    Callbacks enqueue maintenance notifications; they do not synchronously repair rows.
-    The concrete sink uses legacy row/interlink queues plus a manual event queue for new
-    rows. This contract does not register SQL functions or guarantee their arity;
-    registration belongs to the driver.
-
-    Example:
-        sink: MaintenanceCallbackSinkAPI = callback_sink
-        sink.dirty_record("works", work_id)
+    Each method only queues a notice and returns. It does not check that the table or
+    row exists.
     """
 
     @abc.abstractmethod
     def dirty_record(self, table: str, row_id: int) -> None:
         """
-        Enqueue a notification that an existing row needs maintenance.
-
-        Concrete dispatch places a (table, row_id) tuple on the engine’s main-row queue
-        without checking table eligibility or changing the database. This queue is
-        separate from Database.dirty_records_queue.
-
-        Example:
-            sink.dirty_record("works", work_id)
+        Queue a notice that an existing row has changed.
 
 
-        :param table: Table name converted to text by the concrete callback sink.
-        :param row_id: Row ID converted to int by the concrete callback sink.
-        :return: None; the abstract method supplies no operational default.
+        :param table: Name of the row's table.
+        :param row_id: ID of the row.
+        :return: None.
         """
 
         ...
@@ -53,19 +42,12 @@ class MaintenanceCallbackSinkAPI(Protocol):
     @abc.abstractmethod
     def new_dirty_record(self, table: str, row_id: int) -> None:
         """
-        Enqueue a typed new-row notification for maintenance plugins.
-
-        The concrete sink adds a DirtyRowEvent with kind=new_dirty_row to the manual
-        event queue, not the legacy main-row queue. No row is created by this
-        notification.
-
-        Example:
-            sink.new_dirty_record("works", work_id)
+        Queue a notice that a row has been added.
 
 
-        :param table: Table name converted to text.
-        :param row_id: New row ID converted to int.
-        :return: None; the abstract method supplies no operational default.
+        :param table: Name of the row's table.
+        :param row_id: ID of the row.
+        :return: None.
         """
 
         ...
@@ -75,22 +57,15 @@ class MaintenanceCallbackSinkAPI(Protocol):
         self, update_type: str, table1: str, table2: str, table1_id: int, table2_id: int
     ) -> None:
         """
-        Enqueue a notification describing a changed relation between two rows.
-
-        The concrete sink queues a five-item tuple for later DirtyInterlinkEvent
-        conversion. It neither writes the relation nor verifies that either row exists.
-
-        Example:
-            sink.dirty_interlink_record("update", "works", "agents", work_id, agent_id)
+        Queue a notice that a link between two rows has changed.
 
 
-        :param update_type: Update label preserved as text without validating a fixed
-            vocabulary.
-        :param table1: First endpoint table name.
-        :param table2: Second endpoint table name.
-        :param table1_id: First endpoint ID converted to int.
-        :param table2_id: Second endpoint ID converted to int.
-        :return: None; the abstract method supplies no operational default.
+        :param update_type: What happened to the link. The text is not checked.
+        :param table1: Name of the first row's table.
+        :param table2: Name of the second row's table.
+        :param table1_id: ID of the first row.
+        :param table2_id: ID of the second row.
+        :return: None.
         """
 
         ...
@@ -98,26 +73,25 @@ class MaintenanceCallbackSinkAPI(Protocol):
 
 class MaintenancePluginAPI(Protocol):
     """
-    Define optional lifecycle/filter hooks and the required maintenance batch handler.
+    Keep some derived data up to date when rows change.
 
-    name identifies the installed implementation, dependencies precede priority,
-    and enabled_by_default supplies its initial persisted setting. The legacy
-    queue adapter treats that setting as advisory. Plugins may implement this shape
-    without subclassing this protocol. ``MaintenancePluginBase`` in
-    ``LiuXin_alpha_plugins.maintenance`` supplies default hooks that do nothing, accept
-    every event and preserve every event separately.
+    LiuXin collects changes to the plugin's tables, drops the ones it does not want,
+    merges duplicates and passes the rest to :meth:`handle_events` in batches.
+    ``MaintenancePluginBase`` in ``LiuXin_alpha_plugins.maintenance`` provides defaults
+    for the optional methods, so most plugins implement only ``handle_events``.
 
-    mode declares LAZY or PROMPT consistency independently of priority. Install
-    physical-table subscriptions with MaintenanceRuntime for transactional prompt
-    effects and durable lazy obligations. The old queue engine is a transient
-    compatibility adapter; now=True there is not a consistency guarantee.
 
-    Example::
-
-        class MyPlugin(MaintenancePluginAPI):
-            name = "my-maintenance"
-            def handle_events(self, context, events):
-                return process_events(context.db, events)
+    :ivar name: Unique name, under which the plugin is installed.
+    :ivar version: Version of the plugin. Changing it makes an installed plugin go
+        through an upgrade.
+    :ivar tables: Names of the tables to watch.
+    :ivar dependencies: Names of plugins that must run before this one.
+    :ivar mode: Whether work must finish with the change itself or can follow later.
+    :ivar priority: Order among plugins that do not depend on each other; the highest
+        runs first.
+    :ivar enabled_by_default: Whether the plugin is on when first installed.
+    :ivar retry_limit: How many times to retry failed work.
+    :ivar retry_backoff_s: Seconds to wait before retrying.
     """
 
     name: str = "maintenance-plugin"
@@ -132,69 +106,50 @@ class MaintenancePluginAPI(Protocol):
 
     def startup(self, context: MaintenancePluginContext) -> None:
         """
-        Provide a no-op default for plugin initialization.
+        Prepare the plugin before background maintenance starts.
 
-        The engine calls startup when its background loop begins, and for a plugin
-        registered while the thread is alive. Manual run_once does not automatically
-        invoke startup.
-
-        Example:
-            plugin.startup(context)
+        Running maintenance by hand does not call this.
 
 
-        :param context: Maintenance context containing the database and optional logger.
-        :return: None; this default creates no resources.
+        :param context: The plugin's database access and logger.
+        :return: None.
         """
         ...
 
     def shutdown(self, context: MaintenancePluginContext) -> None:
         """
-        Provide a no-op default for plugin resource cleanup.
+        Release what the plugin holds when background maintenance stops.
 
-        The background engine calls shutdown in reverse plugin order when leaving its
-        loop. Manual run_once does not supply a shutdown lifecycle.
-
-        Example:
-            plugin.shutdown(context)
+        Plugins are shut down in the reverse of their starting order. Running
+        maintenance by hand does not call this.
 
 
-        :param context: Maintenance context containing the database and optional logger.
-        :return: None; this default releases no resources.
+        :param context: The plugin's database access and logger.
+        :return: None.
         """
         ...
 
     def wants_event(self, event: MaintenanceEvent) -> bool:
         """
-        Accept every maintenance event unless a plugin overrides this filter.
-
-        The engine evaluates interest before coalescing. Override to limit kinds/tables
-        without consuming or mutating the shared event list.
-
-        Example:
-            if plugin.wants_event(event):
-                selected.append(event)
+        Return whether the plugin needs to know about an event.
 
 
-        :param event: Event considered for this plugin’s batch.
-        :return: True in this default implementation.
+        :param event: Event to consider. Other plugins may receive it too, so do not
+            change it.
+        :return: True to receive it. This must be a real ``bool``.
         """
         ...
 
     def coalesce_key(self, event: MaintenanceEvent) -> Hashable | None:
         """
-        Disable event coalescing by returning None by default.
+        Return a key that marks events as duplicates of each other.
 
-        The engine keeps only the last interested event per non-None key within one
-        dispatch batch, independently for each plugin. Unkeyed events precede collapsed
-        groups in the dispatched list. A key must be hashable; returning an unhashable
-        object fails during grouping outside the hook’s exception handler.
-
-        Example:
-            key = plugin.coalesce_key(event)  # None preserves this event independently.
+        Within a batch, only the last event with a given key is kept. Use this when
+        handling a row once covers all of its changes.
 
 
-        :param event: Interested event being considered for duplicate collapse.
-        :return: None to preserve this event, or an override’s hashable grouping key.
+        :param event: Event that the plugin wants.
+        :return: Hashable key, or None to keep the event whatever the others are.
         """
         ...
 
@@ -203,24 +158,17 @@ class MaintenancePluginAPI(Protocol):
         self, context: MaintenancePluginContext, events: Iterable[MaintenanceEvent]
     ) -> MaintenancePluginResult:
         """
-        Require a plugin to process its selected, coalesced event batch.
+        Bring the derived data up to date for a batch of events.
 
-        The base body raises NotImplementedError. The engine records results by plugin
-        name. MaintenanceRuntime rolls back a failed/incomplete batch and retains
-        lazy retry evidence. Use context.connection for all database effects;
-        commit, rollback, close and a second connection are forbidden.
-
-        Example:
-            result = plugin.handle_events(context, selected_events)
+        Make every database change through ``context.connection``, and do not commit,
+        roll back or close it. If this raises, or the result does not account for every
+        event, the changes are undone. Work in lazy mode is then retried later.
 
 
-        :param context: Maintenance context containing the database and optional logger.
-        :param events: Iterable of events accepted by this plugin; the engine currently
-            supplies a list.
-        :return: MaintenancePluginResult with
-            handled/deferred/errors counts.
-        :raises NotImplementedError: The abstract base implementation is called
-            directly.
+        :param context: The plugin's database access and logger.
+        :param events: Events to handle, already filtered and merged.
+        :return: How many events were handled.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
 
         raise NotImplementedError

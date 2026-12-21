@@ -1,5 +1,5 @@
 """
-Preference declarations; defined in ``api.preferences.schema`` and re-exported here.
+Re-export the preference declaration from ``api.preferences.schema``.
 """
 
 __stability__ = "stable"

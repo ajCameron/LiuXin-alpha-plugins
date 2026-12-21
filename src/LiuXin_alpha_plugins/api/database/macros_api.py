@@ -67,7 +67,7 @@ class MacrosAPI[DatabaseContextT = object](
         :param src_col: Source endpoint column.
         :param dst_col: Destination endpoint column.
         :param values: Iterable of (source_id, destination_id) pairs, materialized once.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -77,11 +77,17 @@ class MacrosAPI[DatabaseContextT = object](
         self, table: str, column: str, column_values: Iterable[Iterable[Any]]
     ) -> None:
         """
-        Delete equality matches through the portable transaction owner.
+        Delete the rows whose column has any of several values.
 
-        Validate the table, column and all one-cell bindings before writing.
-        Preserve SQL equality semantics for None. A failing batch rolls back;
-        nested operations compose inside the caller's portable transaction.
+        This either succeeds completely or changes nothing, and joins a transaction that
+        is already open.
+
+
+        :param table: Name of the table.
+        :param column: Name of the column to compare.
+        :param column_values: Values to match, as a sequence of one-value sequences,
+            such as ``[(1,), (2,)]``. None matches nothing.
+        :return: None.
         """
         ...
 
@@ -90,11 +96,17 @@ class MacrosAPI[DatabaseContextT = object](
         self, table: str, col_1: str, col_2: str, column_values: Iterable[Iterable[Any]]
     ) -> None:
         """
-        Delete matching column pairs through the portable transaction owner.
+        Delete the rows in which two columns have given values.
 
-        Validate both physical columns and every binding before effects. Bind
-        values with equality predicates; None does not match SQL NULL. Batch
-        failures roll back without committing an enclosing portable transaction.
+        This either succeeds completely or changes nothing, and joins a transaction that
+        is already open.
+
+
+        :param table: Name of the table.
+        :param col_1: Name of the first column.
+        :param col_2: Name of the second column.
+        :param column_values: Pairs of values to match. None matches nothing.
+        :return: None.
         """
         ...
 
@@ -118,7 +130,7 @@ class MacrosAPI[DatabaseContextT = object](
         :param update_column: Column to update and compare with its old value.
         :param other_column: Additional equality column.
         :param values: Iterable of (new_value, old_value, other_column_value) triples.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -142,7 +154,7 @@ class MacrosAPI[DatabaseContextT = object](
             executing the script.
         :param conn: Optional project SQLite-compatible connection; None selects the
             implementation’s default connection.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -150,10 +162,15 @@ class MacrosAPI[DatabaseContextT = object](
     @abc.abstractmethod
     def delete_in_table(self, table: str, column: str, value: Any) -> None:
         """
-        Delete equality matches through the validated portable row primitive.
+        Delete the rows whose column has a given value.
 
-        The selected column need not be unique. No match is a no-op, and None
-        does not match SQL NULL. Reuse the caller's portable transaction.
+        This joins a transaction that is already open.
+
+
+        :param table: Name of the table.
+        :param column: Name of the column to compare. It need not be unique.
+        :param value: Value to match. None matches nothing.
+        :return: None.
         """
         ...
 
@@ -174,7 +191,7 @@ class MacrosAPI[DatabaseContextT = object](
         :param temp_tables: Iterable of validated temporary table identifiers.
         :param conn: Optional project SQLite-compatible connection; None selects the
             implementation’s default connection.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -201,7 +218,7 @@ class MacrosAPI[DatabaseContextT = object](
         :param link_col: Column compared with bound values.
         :param value_for_clear: Integer scalar, or iterable of one-item parameter
             sequences.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -385,7 +402,7 @@ class MacrosAPI[DatabaseContextT = object](
         :param values: Iterable of scalar values wrapped into one-item bindings.
         :param conn: Optional project SQLite-compatible connection; None selects the
             implementation’s default connection.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -417,7 +434,7 @@ class MacrosAPI[DatabaseContextT = object](
         :param priority_col: Priority column used both for MAX and insertion.
         :param left_id: Source ID whose priority group is inspected.
         :param right_id: Target ID to insert.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -453,7 +470,7 @@ class MacrosAPI[DatabaseContextT = object](
             left_link_col.
         :param id_pairs: Optional iterable of two-item bindings, also in emitted
             right/left column order.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -497,7 +514,7 @@ class MacrosAPI[DatabaseContextT = object](
 
         :param target_str: Substring passed as the SQL replace search argument.
         :param replacement: Replacement substring passed as a bound argument.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -520,7 +537,7 @@ class MacrosAPI[DatabaseContextT = object](
 
         :param target_str: Substring passed as the SQL replace search argument.
         :param replacement: Replacement substring passed as a bound argument.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -540,7 +557,7 @@ class MacrosAPI[DatabaseContextT = object](
 
         :param target_str: Substring passed as the SQL replace search argument.
         :param replacement: Replacement substring passed as a bound argument.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -575,7 +592,7 @@ class MacrosAPI[DatabaseContextT = object](
         :param new_type: Optional non-None replacement type applied after the priority
             update.
         :param new_priority: Only the literal MAX mode is supported.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         :raises AssertionError: new_priority is not MAX when assertions are enabled.
         """
 
@@ -594,7 +611,7 @@ class MacrosAPI[DatabaseContextT = object](
 
 
         :param new_val: Value written to database_version_version.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -612,7 +629,7 @@ class MacrosAPI[DatabaseContextT = object](
 
 
         :param new_val: Value written to library_id_uuid without format validation here.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...
@@ -638,7 +655,7 @@ class MacrosAPI[DatabaseContextT = object](
         :param table_id_col: Retained argument; current implementation does not use it.
         :param item_id: ID passed to db.get_row_from_id.
         :param new_value: Replacement value assigned to the row.
-        :return: None; the abstract method supplies no implementation.
+        :return: None.
         """
 
         ...

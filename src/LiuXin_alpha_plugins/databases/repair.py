@@ -14,12 +14,15 @@ from decimal import Decimal
 
 def repair_json_scalar(value: object) -> dict[str, str]:
     """
-    Preserve native temporal, decimal and binary values with explicit type tags.
+    Turn a database value that JSON cannot hold into one that it can.
 
-    JSON-native values retain their ordinary shape. This default hook is used for
-    both state fingerprints and stored receipts; unsupported values are refused,
-    never silently replaced by repr or truncated. Receipts are inspection records,
-    not a JSON command format for replaying database writes.
+    Dates, decimals and bytes become dictionaries that name their type, so nothing is
+    lost. Pass this as ``default`` to :func:`json.dumps` when recording a repair.
+
+
+    :param value: Value to convert.
+    :return: The converted value.
+    :raises TypeError: If the value is of any other kind.
     """
     if isinstance(value, (datetime, date, time)):
         return {"$type": type(value).__name__, "iso": value.isoformat()}

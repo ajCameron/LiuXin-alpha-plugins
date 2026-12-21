@@ -15,12 +15,8 @@ from LiuXin_alpha_plugins.errors import (
 
 class LiuXinDatabaseException(LiuXinException):
     """
-    Root of the database exceptions.
-
-    Example:
-        Exercise LiuXinDatabaseException through a regression in the LiuXin-alpha repository::
-
-            python -m pytest -q tests/surfaces/test_surface_read_errors.py
+    Group every error raised by the database layer, so that one ``except`` can catch
+    them all.
     """
 
 
