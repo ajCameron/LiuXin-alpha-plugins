@@ -77,9 +77,9 @@ class MetadataReaderMixinBase:
 
     Both calibre-style readers
     and :class:`~LiuXin_alpha_plugins.native_families.LXMetadataReaderPluginBase` use
-    this mixin. When it is listed after ``PluginBase``, the identity attributes set here
-    (``author``, ``version``, ``plugin_type`` and ``supported_platforms``) are hidden by
-    the ones on ``PluginBase``.
+    this mixin. List it before ``PluginBase``; otherwise the ``author``, ``version``,
+    ``plugin_type`` and ``supported_platforms`` set here are hidden by the ones on
+    ``PluginBase``.
 
 
     :ivar file_types: Extensions this reader understands, lower case and without dots.
@@ -137,13 +137,13 @@ class MetadataReaderMixinBase:
             return self.get_metadata(stream=md_file_stream, ftype=ftype)
 
 
-class MetadataReaderPluginBase(Plugin, MetadataReaderMixinBase):
+class MetadataReaderPluginBase(MetadataReaderMixinBase, Plugin):
     """
     Read metadata from a set of file types, in calibre's plugin style.
 
-    Set ``file_types`` and implement ``get_metadata``. Set ``author``, ``plugin_type``
-    and ``supported_platforms`` as well: those defaults come from ``PluginBase``, not
-    from the reader mixin.
+    Set ``file_types`` and implement ``get_metadata``. Set ``author`` and ``version`` as
+    well; the defaults are calibre's. The reader is listed for every platform unless
+    ``supported_platforms`` says otherwise.
     """
 
     def __init__(

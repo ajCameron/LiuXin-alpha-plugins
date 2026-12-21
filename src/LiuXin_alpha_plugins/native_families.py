@@ -18,7 +18,7 @@ __copyright__ = "Kovid Goyal and calibre contributors; extracted via LiuXin-alph
 import os
 import pathlib
 from copy import deepcopy
-from typing import Any, BinaryIO, Iterable, Literal, Optional, TypeVar, Union
+from typing import Any, BinaryIO, Iterable, Literal, Optional, Self, TypeVar, Union
 
 from LiuXin_alpha_plugins.application import PluginBase as Plugin
 from LiuXin_alpha_plugins.application import _translate as _
@@ -476,7 +476,7 @@ class MetadataTransformBase(LiuXinPluginBase):
         raise NotImplementedError("You need to actually work out how to do this.")
 
 
-class LXMetadataReaderPluginBase(LiuXinPluginBase, _MetadataReaderPlugin):
+class LXMetadataReaderPluginBase(_MetadataReaderPlugin, LiuXinPluginBase):
     """
     Read a book's metadata, using LiuXin's own reader conventions.
 
@@ -578,24 +578,24 @@ class ArchiveBase(LiuXinPluginBase):
         """
         Record how the archive should be opened, without opening it.
 
-        Two results may surprise a subclass. ``write_type`` is checked even when it is
-        None or the mode is ``"r"``, so construction fails unless ``write_formats``
-        contains the value given. Also, ``file_ext`` receives the path *without* its
-        extension, not the extension.
+        ``self.file_name`` and ``self.file_ext`` hold the two parts of the file's name;
+        the extension has no leading dot and is empty if there is none.
 
 
         :param file_path: Archive to open or create.
         :param mode: ``"r"`` to read, ``"w"`` to create or replace, ``"a"`` to add to.
         :param compression_flags: Format-specific compression settings.
-        :param write_type: Archive type to write; must be one of ``write_formats``.
+        :param write_type: Archive type to write, one of ``write_formats``, or None to
+            leave the choice to the subclass or when only reading.
         :param password: Password for the archive. It is required, so pass an empty
             string if there is none.
         :return: None.
-        :raises NotImplementedError: If ``write_type`` is not in ``write_formats``.
+        :raises NotImplementedError: If ``write_type`` is given but is not in
+            ``write_formats``.
         """
         super().__init__(plugin_path="builtin")
         self.file_path = file_path
-        file_ext = os.path.splitext(file_path)[0]
+        file_ext = os.path.splitext(file_path)[1]
         if file_ext.startswith("."):
             file_ext = file_ext[1:]
         self.file_ext = file_ext
@@ -603,11 +603,7 @@ class ArchiveBase(LiuXinPluginBase):
         self.mode = mode
         self.compression_flags = compression_flags
         self.write_type = write_type
-        if (
-            write_type is not None
-            and (not self.write_formats)
-            or write_type not in self.write_formats
-        ):
+        if write_type is not None and write_type not in self.write_formats:
             err_str = "This class has been called with an invalid write plugin_type - valid write types: {}".format(
                 self.write_formats
             )
@@ -858,17 +854,14 @@ class ArchiveBase(LiuXinPluginBase):
         """
         raise NotImplementedError
 
-    def __enter__(self):
+    def __enter__(self) -> Self:  # pyright: ignore[reportIncompatibleMethodOverride]
         """
         Begin a ``with`` block that closes the archive at the end.
 
-        This returns None, so create the archive first and then write ``with archive:``.
-        ``with Archive(...) as archive`` would bind None.
 
-
-        :return: None.
+        :return: This archive, for ``with Archive(...) as archive``.
         """
-        pass
+        return self
 
     def __exit__(self, exc_type=None, exc_val=None, exc_tb=None, *args):
         """
