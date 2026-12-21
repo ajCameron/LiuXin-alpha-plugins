@@ -1,11 +1,5 @@
 """
-Export raw main-table and directed link-table cache contracts.
-
-Tables are storage-facing objects independent of display fields or views.
-The package exposes metadata/cardinality values, main-table contracts, link
-value records and cardinality-specific lookup/update APIs. Compatibility
-spellings retain their owning module's objects; application presentation
-and coordinated writes belong to the composed Cache facade.
+Provide default implementations of the cached table interfaces.
 """
 
 __stability__ = "experimental"

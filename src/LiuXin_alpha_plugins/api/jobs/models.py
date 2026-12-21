@@ -1,4 +1,6 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Define the values a running job reports.
+"""
 
 from __future__ import annotations
 
@@ -10,12 +12,13 @@ import dataclasses
 @dataclasses.dataclass(slots=True, frozen=True)
 class JobProgressUpdate:
     """
-    Partial progress observation supplied by a running job handler.
+    Describe how far a job has got.
 
-    Example:
-        Exercise JobProgressUpdate through a regression in the LiuXin-alpha repository::
 
-            python -m pytest -q tests/jobs/test_jobs_repository.py
+    :ivar progress_current: Units completed, or None if unknown.
+    :ivar progress_total: Units expected, or None if unknown.
+    :ivar progress_unit: What is being counted, such as ``"files"``.
+    :ivar progress_message: Short text about the current activity.
     """
 
     progress_current: int | None = None

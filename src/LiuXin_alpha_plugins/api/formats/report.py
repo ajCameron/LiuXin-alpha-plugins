@@ -1,13 +1,9 @@
 """
-Capture structured conversion events, timings, warnings and artifacts.
+Record what a conversion lost, dropped or warned about.
 
-The module keeps compatibility policy, normalization and resource ownership explicit
-for callers.
-
-Example:
-    Exercise report through a regression in the LiuXin-alpha repository::
-
-        python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+A :class:`ConversionReport` travels with one conversion. Code that cannot carry
+something across adds a :class:`ConversionLossEvent`, so the loss can be shown or stored
+instead of disappearing into a log.
 """
 
 from __future__ import annotations
@@ -22,12 +18,18 @@ from typing import Any, Iterable, Mapping
 @dataclass(frozen=True, slots=True)
 class ConversionLossSample:
     """
-    Provide the conversionlosssample contract for validated ebook processing.
+    Show one piece of text affected by a loss, with its Unicode code points.
+
+    The code points identify characters that a terminal, log or target encoding may not
+    be able to display.
 
     Example:
-        Exercise ConversionLossSample through a regression in the LiuXin-alpha repository::
+        >>> ConversionLossSample.from_text("é").codepoints
+        ('U+00E9',)
 
-            python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+
+    :ivar text: The affected text.
+    :ivar codepoints: Each character of ``text`` in ``U+XXXX`` form.
     """
 
     text: str
@@ -36,17 +38,11 @@ class ConversionLossSample:
     @classmethod
     def from_text(cls: type[_typing.Self], text: str) -> "ConversionLossSample":
         """
-        Perform the from text operation under explicit file-format and conversion rules.
-
-        Example:
-            Exercise ConversionLossSample.from text through a regression in the LiuXin-alpha repository::
-
-                python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+        Make a sample from text, working out its code points.
 
 
-        :param text: Text parsed, normalized or rendered.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param text: The affected text. It is kept whole, so pass an excerpt.
+        :return: A sample with one code point per character.
         """
         return cls(
             text=text,
@@ -55,16 +51,10 @@ class ConversionLossSample:
 
     def to_mapping(self: _typing.Self) -> dict[str, object]:
         """
-        Perform the to mapping operation under explicit file-format and conversion rules.
-
-        Example:
-            Exercise ConversionLossSample.to mapping through a regression in the LiuXin-alpha repository::
-
-                python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+        Return the sample as a dictionary of JSON-compatible values.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: A dictionary with ``text`` and ``codepoints``.
         """
         return {
             "text": self.text,
@@ -75,12 +65,21 @@ class ConversionLossSample:
 @dataclass(frozen=True, slots=True)
 class ConversionLossEvent:
     """
-    Carry normalized conversionlossevent data across the conversion pipeline.
+    Describe one kind of content loss found during a conversion.
 
-    Example:
-        Exercise ConversionLossEvent through a regression in the LiuXin-alpha repository::
+    Repeated losses of the same kind are one event with a ``count``, not many events.
 
-            python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+
+    :ivar phase: Stage of the conversion that noticed the loss.
+    :ivar code: Short stable identifier for the kind of loss, for programs to match on.
+    :ivar message: Explanation for people.
+    :ivar count: How many times the loss occurred.
+    :ivar recoverable: Whether the converter carried on with usable output.
+    :ivar source_format: Format converted from, when known.
+    :ivar target_format: Format converted to, when known.
+    :ivar edge_name: Name of the conversion edge in use, when known.
+    :ivar samples: Examples of the affected text; not necessarily every occurrence.
+    :ivar details: Extra structured facts about the loss.
     """
 
     phase: str
@@ -96,16 +95,13 @@ class ConversionLossEvent:
 
     def to_mapping(self: _typing.Self) -> dict[str, object]:
         """
-        Perform the to mapping operation under explicit file-format and conversion rules.
+        Return the event as a dictionary, including its samples.
 
-        Example:
-            Exercise ConversionLossEvent.to mapping through a regression in the LiuXin-alpha repository::
-
-                python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+        ``details`` is copied as it stands, so the result is JSON-compatible only if the
+        details are.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: A new dictionary keyed by attribute name.
         """
         return {
             "phase": self.phase,
@@ -124,12 +120,22 @@ class ConversionLossEvent:
 @dataclass(slots=True)
 class ConversionReport:
     """
-    Carry normalized conversionreport data across the conversion pipeline.
+    Collect the warnings and losses from one conversion.
 
     Example:
-        Exercise ConversionReport through a regression in the LiuXin-alpha repository::
+        >>> report = ConversionReport(source_format="epub", target_format="txt")
+        >>> event = report.add_loss_event(
+        ...     phase="output", code="images-dropped", message="No images in TXT", count=3
+        ... )
+        >>> event.target_format, report.to_mapping()["loss_event_count"]
+        ('txt', 1)
 
-            python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+
+    :ivar source_format: Format converted from, when known.
+    :ivar target_format: Format converted to, when known.
+    :ivar edge_name: Name of the conversion edge in use, when known.
+    :ivar loss_events: Losses in the order they were reported.
+    :ivar warnings: Plain-text warnings in the order they were reported.
     """
 
     source_format: str | None = None
@@ -146,19 +152,15 @@ class ConversionReport:
         edge_name: str | None = None,
     ) -> None:
         """
-        Perform the apply context defaults operation under explicit file-format and conversion rules.
+        Fill in the formats and edge name where the report has none.
 
-        Example:
-            Exercise ConversionReport.apply context defaults through a regression in the LiuXin-alpha repository::
-
-                python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+        Values already set are kept. Events recorded earlier are not updated.
 
 
-        :param source_format: Value supplied for source format under the utility contract.
-        :param target_format: Value supplied for target format under the utility contract.
-        :param edge_name: Value supplied for edge name under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param source_format: Source format to use if none is set.
+        :param target_format: Target format to use if none is set.
+        :param edge_name: Edge name to use if none is set.
+        :return: None.
         """
         if self.source_format is None:
             self.source_format = source_format
@@ -169,17 +171,11 @@ class ConversionReport:
 
     def add_warning(self: _typing.Self, message: str) -> None:
         """
-        Perform the add warning operation under explicit file-format and conversion rules.
-
-        Example:
-            Exercise ConversionReport.add warning through a regression in the LiuXin-alpha repository::
-
-                python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+        Add a warning that is not about lost content.
 
 
-        :param message: Value supplied for message under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param message: Text to show to people.
+        :return: None.
         """
         self.warnings.append(message)
 
@@ -198,26 +194,20 @@ class ConversionReport:
         details: Mapping[str, Any] | None = None,
     ) -> ConversionLossEvent:
         """
-        Perform the add loss event operation under explicit file-format and conversion rules.
-
-        Example:
-            Exercise ConversionReport.add loss event through a regression in the LiuXin-alpha repository::
-
-                python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+        Record a loss, taking missing context from the report.
 
 
-        :param phase: Value supplied for phase under the utility contract.
-        :param code: Value supplied for code under the utility contract.
-        :param message: Value supplied for message under the utility contract.
-        :param count: Value supplied for count under the utility contract.
-        :param recoverable: Value supplied for recoverable under the utility contract.
-        :param source_format: Value supplied for source format under the utility contract.
-        :param target_format: Value supplied for target format under the utility contract.
-        :param edge_name: Value supplied for edge name under the utility contract.
-        :param samples: Value supplied for samples under the utility contract.
-        :param details: Value supplied for details under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param phase: Stage of the conversion that noticed the loss.
+        :param code: Short stable identifier for the kind of loss.
+        :param message: Explanation for people.
+        :param count: How many times the loss occurred.
+        :param recoverable: Whether the converter carried on with usable output.
+        :param source_format: Source format; None uses the report's.
+        :param target_format: Target format; None uses the report's.
+        :param edge_name: Conversion edge; None uses the report's.
+        :param samples: Examples of the affected text.
+        :param details: Extra structured facts, copied into the event.
+        :return: The event that was added.
         """
         event = ConversionLossEvent(
             phase=phase,
@@ -240,16 +230,13 @@ class ConversionReport:
 
     def to_mapping(self: _typing.Self) -> dict[str, object]:
         """
-        Perform the to mapping operation under explicit file-format and conversion rules.
+        Return the report as a dictionary, with totals for the loss events.
 
-        Example:
-            Exercise ConversionReport.to mapping through a regression in the LiuXin-alpha repository::
-
-                python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+        ``loss_event_count`` and ``recoverable_loss_event_count`` count events, not the
+        occurrences in each event's ``count``.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: A new dictionary with the context, warnings, totals and events.
         """
         return {
             "source_format": self.source_format,

@@ -561,19 +561,21 @@ class ContextMetadataSource[MetadataT](Protocol):
 @dataclass(slots=True)
 class LegacySourceOption:
     """
-    Describe one typed, validated metadata-source configuration option.
+    Describe one setting of a calibre-style metadata source.
 
     Example:
-        Exercise Option with the owning regression module::
+        >>> option = LegacySourceOption("server", "choices", "uk", "Server", "", ["uk"])
+        >>> option.choices
+        {'uk': 'uk'}
 
-            python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
 
-    :ivar name: Source option identifier.
-    :ivar type: Declared value kind.
-    :ivar default: Default value supplied by the source.
-    :ivar label: Display label.
-    :ivar desc: Help description.
-    :ivar choices: Optional allowed values; iterable choices normalize to a dictionary.
+    :ivar name: Name of the setting.
+    :ivar type: Kind of value: ``number``, ``string``, ``bool`` or ``choices``.
+    :ivar default: Value used until the user changes it.
+    :ivar label: Short name shown to users.
+    :ivar desc: Longer explanation shown to users.
+    :ivar choices: Allowed values with the text shown for each, or None. A plain list of
+        values can be given, and becomes a dictionary.
     """
 
     name: str
@@ -585,12 +587,10 @@ class LegacySourceOption:
 
     def __post_init__(self) -> None:
         """
-        Perform the base post init operation with explicit ordering and failure behavior.
+        Turn a plain list of choices into a dictionary.
 
-        Example:
-            Exercise Option.  post init   with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Nothing is checked: neither ``type`` nor whether the default is one of the
+        choices.
 
 
         :return: None.

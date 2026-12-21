@@ -1,10 +1,7 @@
 """
-Define mutable endpoint, property and destination-replacement payloads.
+Define the records that describe a link and the properties stored on it.
 
-Dataclass mixins compose association identities, optional metadata and
-destination-value intentions. They preserve supplied objects without
-validation or copying; concrete field setters interpret supported properties
-and decide whether None means no update or an explicit clear.
+They only carry values. Nothing here checks them or touches the database.
 """
 
 from __future__ import annotations
@@ -25,14 +22,17 @@ T = TypeVar("T")
 @dataclasses.dataclass
 class SrcDstIDMixin:
     """
-    Identify a directed association by table labels and endpoint IDs.
-
-    All four values are required. The mutable dataclass does not resolve
-    table names, coerce IDs or verify that a physical link exists.
+    Identify the two rows at the ends of a link.
 
     Example:
         >>> SrcDstIDMixin("books", 1, "tags", 7).dst_table_id
         7
+
+
+    :ivar src_table: Name of the source table.
+    :ivar src_table_id: ID of the source row.
+    :ivar dst_table: Name of the destination table.
+    :ivar dst_table_id: ID of the destination row.
     """
 
     src_table: MainTableName
@@ -44,15 +44,23 @@ class SrcDstIDMixin:
 @dataclasses.dataclass
 class LinkPropertiesMixin:
     """
-    Carry optional priority, type and provenance properties for a link.
+    Hold the optional properties of a link.
 
-    priority, primary, type, origin, policy, data and index all default to
-    None. Type annotations add no runtime validation; consumers decide which
-    columns are supported and how absent values are handled.
+    None means that a property is empty when reading, and "do not change it" when
+    writing. Few link tables have a column for every property.
 
     Example:
         >>> LinkPropertiesMixin(priority=0).primary is None
         True
+
+
+    :ivar priority: Position among related links, highest first.
+    :ivar primary: Whether this is the main link of its kind.
+    :ivar type: Type of the link, such as an author's role.
+    :ivar origin: Where the link came from, such as an import.
+    :ivar policy: Rule that controls how the link may be changed.
+    :ivar data: Extra text.
+    :ivar index: Position within the linked thing, such as a number in a series.
     """
 
     priority: Optional[int] = None
@@ -67,11 +75,7 @@ class LinkPropertiesMixin:
 @dataclasses.dataclass
 class IndividualLinkProperties(LinkPropertiesMixin, SrcDstIDMixin):
     """
-    Combine directed endpoint identities with optional association metadata.
-
-    Dataclass inheritance places required endpoint fields before optional
-    property fields in construction. The value is mutable and performs no link
-    lookup or metadata validation.
+    Describe one existing link: the rows it joins and its properties.
 
     Example:
         >>> props = IndividualLinkProperties("books", 1, "tags", 7, priority=3)
@@ -83,15 +87,21 @@ class IndividualLinkProperties(LinkPropertiesMixin, SrcDstIDMixin):
 @dataclasses.dataclass
 class LinkDstUpdateMixin(Generic[T]):
     """
-    Describe a destination column value with an optional explicit row identity.
+    Say which destination row a link should lead to.
 
-    Require destination table, target column and desired optional value.
-    The destination ID defaults to None; consumers choose whether to match an
-    existing row or create one. Construction itself resolves nothing.
+    With an ID, that row is used. Without one, LiuXin's backends look for a row that
+    already holds the value and otherwise create it.
 
     Example:
         >>> LinkDstUpdateMixin("tags", "name", "Science Fiction").dst_table_id is None
         True
+
+
+    :ivar dst_table: Name of the destination table.
+    :ivar dst_table_target_column: Destination column that holds the value.
+    :ivar dst_col_val: Value the destination row should have. It is written to the row
+        even when the row is chosen by ID.
+    :ivar dst_table_id: ID of an existing destination row, or None to go by value.
     """
 
     dst_table: MainTableName
@@ -103,12 +113,7 @@ class LinkDstUpdateMixin(Generic[T]):
 @dataclasses.dataclass
 class LinkDstUpdate(LinkPropertiesMixin, LinkDstUpdateMixin[T]):
     """
-    Combine destination replacement intentions with optional link metadata.
-
-    Required destination labels/value precede the optional destination ID
-    and link properties. No copying or validation is performed. A concrete
-    replacement helper may select by explicit ID or value, write the destination
-    value and apply supported non-None metadata.
+    Describe one wanted link: the destination row and the link's properties.
 
     Example:
         >>> update = LinkDstUpdate("tags", "name", "Science Fiction", priority=2)

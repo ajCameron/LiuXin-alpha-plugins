@@ -1,4 +1,6 @@
-"""Capture existing Provider entry-point and descriptor contracts passively."""
+"""
+Find Providers and extensions in the installed Python packages.
+"""
 
 __stability__ = "stable"
 
@@ -20,7 +22,12 @@ GROUP = "liuxin.provider_descriptors"
 
 
 def discover_packages() -> tuple[PluginRegistration, ...]:
-    """Combine package contracts, sharing the distribution row for mixed packages."""
+    """
+    Find every Provider and extension offered by installed packages.
+
+
+    :return: Registrations. A package that offers both is listed once.
+    """
     from LiuXin_alpha_plugins.registry.extensions import discover_extensions
 
     rows = []
@@ -36,7 +43,15 @@ def discover_packages() -> tuple[PluginRegistration, ...]:
 
 
 def discover_providers() -> tuple[PluginRegistration, ...]:
-    """Read each entry-point group once; keep every conflicting contribution."""
+    """
+    Find every Provider offered by installed packages.
+
+    If several packages offer a Provider with the same name, all are listed, and marked
+    as unavailable.
+
+
+    :return: One registration for each package, then one for each Provider.
+    """
     providers = tuple(metadata.entry_points(group="liuxin.providers"))
     descriptors = tuple(metadata.entry_points(group=GROUP))
     distributions: dict[str, PluginRegistration] = {}
@@ -95,16 +110,31 @@ def discover_providers() -> tuple[PluginRegistration, ...]:
 
 
 def provider_snapshot() -> RegistrySnapshot:
-    """Capture only Provider package declarations for a standalone host."""
+    """
+    Find the installed Providers and return them as a snapshot.
+
+    This is a shortcut for a host that uses only Providers.
+
+
+    :return: The snapshot.
+    """
     return PluginRegistry((discover_providers,)).refresh()
 
 
 def read_descriptor(name: str, providers: tuple, entries: tuple) -> dict[str, Any]:
     """
-    Read an optional bounded manifest belonging to the selected distribution.
+    Read the JSON file that describes a Provider's settings.
 
-    Descriptor entry-point values are package-relative JSON paths, not Python
-    objects. They are never loaded. Ambiguous or invalid declarations fail closed.
+    The file is optional. Without one, a minimal description marked ``limited`` is
+    returned.
+
+
+    :param name: Name of the Provider.
+    :param providers: Entry points that offer a Provider with this name.
+    :param entries: Entry points that give the location of its description.
+    :return: The description.
+    :raises PluginRegistryError: If the name is offered more than once, or the file is
+        not valid or not part of the same package.
     """
     if len(providers) != 1:
         raise PluginRegistryError(

@@ -1,4 +1,10 @@
-"""Mutable inherited conversion options, distinct from passive option descriptions."""
+"""
+Hold the mutable option classes used by calibre-style conversion plugins.
+
+A conversion plugin declares its settings as :class:`OptionRecommendation` objects: an
+option plus the value the plugin suggests for it. These are not the passive option
+descriptions in ``LiuXin_alpha_plugins.api.conversion``, which are separate types.
+"""
 
 from __future__ import annotations
 
@@ -11,12 +17,16 @@ six_unicode = unicode = str
 
 class LegacyConversionOption:
     """
-    Class representing a conversion option.
+    Describe one conversion setting: its name, help text and allowed values.
+
+    Options are identified by name alone. Two options with the same name are equal and
+    hash alike, whatever their help or choices, so a set or dictionary keeps only one of
+    them.
 
     Example:
-        Exercise ConversionOption through a consuming regression::
-
-            python -m pytest -q tests/plugins/test_plugin_base.py
+        >>> option = LegacyConversionOption("base_font_size", "Base font size in pts.")
+        >>> option.long_switch
+        'base-font-size'
     """
 
     def __init__(
@@ -28,20 +38,20 @@ class LegacyConversionOption:
         choices: _typing.Any = None,
     ) -> None:
         """
-        Set parameters for the conversion option.
-
-        Example:
-            Exercise ConversionOption.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Create an option and check it.
 
 
-        :param name: Field, file, function or resource name addressed by the operation.
-        :param option_help: Value supplied for option help under the utility contract.
-        :param long_switch: Value supplied for long switch under the utility contract.
-        :param short_switch: Value supplied for short switch under the utility contract.
-        :param choices: Value supplied for choices under the utility contract.
-        :return: None; validated state is stored on the receiving object.
+        :param name: Name of the setting, written as a Python identifier. Although the
+            signature allows None, a name is required.
+        :param option_help: Help text shown to users. This is also required.
+        :param long_switch: Command-line switch without dashes; defaults to ``name``
+            with underscores turned into hyphens.
+        :param short_switch: One-letter command-line switch, or None.
+        :param choices: Allowed values, or None when any value is accepted.
+        :return: None.
+        :raises ValueError: If the name does not begin like an identifier or the help
+            text is empty.
+        :raises AttributeError: If both ``name`` and ``long_switch`` are None.
         """
         self.name = _typing.cast(str, name)
         self.option_help = option_help
@@ -54,16 +64,14 @@ class LegacyConversionOption:
 
     def validate_parameters(self: _typing.Self) -> None:
         """
-        Validate the parameters passed to :meth:`__init__`.
+        Check that the option has a usable name and some help text.
 
-        Example:
-            Exercise ConversionOption.validate parameters through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Only the start of the name is checked, so ``"font-size"`` is accepted.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: None.
+        :raises ValueError: If the name does not begin like an identifier or the help
+            text is empty.
         """
         if re.match("[a-zA-Z_]([a-zA-Z0-9_])*", self.name) is None:
             raise ValueError(self.name + " is not a valid Python identifier")
@@ -72,47 +80,34 @@ class LegacyConversionOption:
 
     def __hash__(self: _typing.Self) -> _typing.Any:
         """
-        hash of the name of the conversion option.
-
-        Example:
-            Exercise ConversionOption.  hash   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Hash the option by its name.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: Hash of ``name``.
         """
         return hash(self.name)
 
     def __eq__(self: _typing.Self, other: _typing.Any) -> bool:
         """
-        Hash check that the other option is the same as this one.
+        Compare by hash, which means by name.
 
-        Example:
-            Exercise ConversionOption.  eq   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Because only hashes are compared, an option also equals the plain string of its
+        own name.
 
 
-        :param other: Value supplied for other under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param other: Option, or any other hashable value.
+        :return: True when both hashes are the same.
+        :raises TypeError: If ``other`` is not hashable.
         """
         return hash(self) == hash(other)
 
     def clone(self: _typing.Self) -> _typing.Any:
         """
-        Returns a clone of this option.
-
-        Example:
-            Exercise ConversionOption.clone through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Copy the option.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: A new option with the same values. The ``choices`` object itself is
+            shared.
         """
         return LegacyConversionOption(
             name=self.name,
@@ -125,12 +120,18 @@ class LegacyConversionOption:
 
 class OptionRecommendation:
     """
-    Provide a recommended value for an option.
+    Pair a conversion option with a suggested value and how strongly it is suggested.
+
+    Input plugins, output plugins and users can all suggest a value for the same
+    setting. The conversion host uses ``level`` (``LOW``, ``MED`` or ``HIGH``) to decide
+    which suggestion wins.
 
     Example:
-        Exercise OptionRecommendation through a consuming regression::
-
-            python -m pytest -q tests/plugins/test_plugin_base.py
+        >>> recommendation = OptionRecommendation(
+        ...     name="margin", option_help="Page margin in pts.", recommended_value=5.0
+        ... )
+        >>> recommendation.option.name, recommendation.level == OptionRecommendation.LOW
+        ('margin', True)
     """
 
     LOW = 1
@@ -144,19 +145,17 @@ class OptionRecommendation:
         **kwargs: _typing.Any,
     ) -> None:
         """
-        Includes the recommended value of the options and the strength of the recommendation (low, medium, high).
-
-        Example:
-            Exercise OptionRecommendation.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Create a recommendation for an existing option or a new one.
 
 
-        :param recommended_value: Value supplied for recommended value under the utility
-            contract.
-        :param level: Value supplied for level under the utility contract.
-        :param kwargs: Keyword values forwarded to the compatibility implementation.
-        :return: None; validated state is stored on the receiving object.
+        :param recommended_value: Suggested value: a string, a number or None.
+        :param level: Strength of the suggestion: ``LOW``, ``MED`` or ``HIGH``.
+        :param kwargs: Either ``option``, an existing :class:`LegacyConversionOption`,
+            or the arguments to build one. When ``option`` is given, any others are
+            ignored.
+        :return: None.
+        :raises ValueError: If the value has another type or is not among the option's
+            choices, or if a new option is invalid.
         """
         self.level = level
         self.recommended_value = recommended_value
@@ -168,31 +167,19 @@ class OptionRecommendation:
     @property
     def option_help(self: _typing.Self) -> _typing.Any:
         """
-        Returns help for the option this is a recommendation for.
-
-        Example:
-            Exercise OptionRecommendation.option help through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return the help text of the option being recommended.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: The option's help text.
         """
         return self.option.option_help
 
     def clone(self: _typing.Self) -> _typing.Any:
         """
-        Returns a duplicate of this recommendation.
-
-        Example:
-            Exercise OptionRecommendation.clone through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Copy the recommendation together with its option.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: A new recommendation whose option can be changed separately.
         """
         return OptionRecommendation(
             recommended_value=self.recommended_value,
@@ -202,16 +189,12 @@ class OptionRecommendation:
 
     def validate_parameters(self: _typing.Self) -> None:
         """
-        Check the parameters provided to this class are semantically correct.
-
-        Example:
-            Exercise OptionRecommendation.validate parameters through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Check that the recommended value is one the option can take.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: None.
+        :raises ValueError: If the option has choices and the value is not one of them,
+            or if the value is not a string, a number or None.
         """
         if self.option.choices and self.recommended_value not in self.option.choices:
             raise ValueError(

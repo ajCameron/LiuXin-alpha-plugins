@@ -14,7 +14,7 @@ application is not needed to import or test the SDK.
 
 ## Installation
 
-The current checkout is **0.2.0, unreleased**, with the import name
+The current checkout is **0.2.1, unreleased**, with the import name
 `LiuXin_alpha_plugins`. Production PyPI publication remains deferred. Install
 from this checkout using Python 3.14 or newer:
 
@@ -75,9 +75,9 @@ Each of the 27 families has [member docstrings, a focused guide and a runnable e
 
 ## Compatibility and status
 
-`0.2.0` identifies the next distribution version; it does **not** mean
-production-ready. It renames the 0.1.x import namespace to `LiuXin_alpha_plugins`;
-update imports and require `liuxin-alpha-plugins>=0.2.0,<0.3` together. There is no
+`0.2.1` identifies the next distribution version; it does **not** mean
+production-ready. `0.2.0` was never published. The 0.2.x series renames the 0.1.x
+import namespace to `LiuXin_alpha_plugins`; update imports and require `liuxin-alpha-plugins>=0.2.0,<0.3` together. There is no
 lowercase compatibility alias. Supported public imports and documented contracts
 remain compatible within `0.2.x`; later breaking changes require `0.3.0` and
 migration notes. Private internals are not covered.

@@ -1,9 +1,8 @@
 """
-Reserve the namespace for driver dirty-record tracking contracts.
+Hold a place for a driver interface that records changed rows.
 
-This module currently defines no classes or functions. The direct_dirty_record hook
-is declared on DatabaseDriverAPI; importing this placeholder does not create queues
-or persist notifications.
+Nothing is defined here. The existing method, ``direct_dirty_record``, is on
+``DatabaseDriverAPI``.
 """
 
 __stability__ = "stable"

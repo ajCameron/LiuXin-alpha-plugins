@@ -1,9 +1,5 @@
 """
-Specify selection, sizing and deletion of pending import groups.
-
-Shared SQL implementations read the lowest pending group without dequeueing it, sum
-recorded byte sizes, and delete an explicitly selected group. This interface does
-not start ingestion or process archive contents.
+Define how a driver handles groups of files waiting to be imported.
 """
 
 __stability__ = "stable"
@@ -14,76 +10,41 @@ from typing import Any, Iterable, Mapping
 
 class DriverNewBooksCompressedFilesMixinAPI(abc.ABC):
     """
-    Specify selection, sizing and deletion of pending import groups.
+    Read and remove groups of files that are waiting to be imported.
 
-    Shared SQL implementations read the lowest pending group without dequeueing it, sum
-    recorded byte sizes, and delete an explicitly selected group. This interface does
-    not start ingestion or process archive contents. Abstract members must be
-    implemented by a backend; their empty bodies return None when called directly.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DriverNewBooksCompressedFilesMixinAPI)
-        True
+    The files of one book share a group ID in the ``new_books`` table. These methods
+    only manage that list and do not import anything. The method notes describe how
+    LiuXin's SQL drivers behave; where SQLite and PostgreSQL differ, they say so.
     """
 
     # Todo: Switch over to returning the affected ids?
     @abc.abstractmethod
     def direct_delete_book_group(self, group_id: int | str) -> None:
         """
-        Delete all rows for a bound group ID, then commit and close on success.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Translate sqlite3 ProgrammingError into ValueError; the error path has no
-        explicit connection cleanup.
-
-        Example:
-            >>> driver.direct_delete_book_group("1")  # doctest: +SKIP
+        Remove a group from the waiting list.
 
 
-        :param group_id: Group ID bound in the DELETE predicate.
-        :return: ``None``.
+        :param group_id: ID of the group.
+        :return: None.
+        :raises ValueError: If the ID is not a kind of value the database accepts.
         """
 
     @abc.abstractmethod
     def direct_get_next_book_group(self) -> tuple[list[dict[str, Any]], int | None]:
         """
-        Read rows with the smallest non-null group ID without dequeuing them.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Close the query connection on success. Rows have no explicit ordering; an empty
-        table returns ``([], None)``.
-
-        Example:
-            >>> driver.direct_get_next_book_group()  # doctest: +SKIP
+        Return the group with the lowest ID, without removing it.
 
 
-        :return: A pair of row dictionaries and the selected group ID, which may be
-            ``None``.
+        :return: The group's rows and its ID, or an empty list and None if nothing is
+            waiting.
         """
 
     @abc.abstractmethod
     def sum_book_group_sizes(self, book_group: Iterable[Mapping[str, Any]]) -> int:
         """
-        Sum new_book_size values without coercion or validation.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Missing keys and incompatible value types propagate their normal exceptions.
-
-        Example:
-            >>> driver.sum_book_group_sizes(
-            ...     [{"new_book_size": 12}, {"new_book_size": 5}]
-            ... )  # doctest: +SKIP
+        Add up the recorded sizes of a group's files.
 
 
-        :param book_group: Iterable of row mappings containing numeric ``new_book_size``
-            values.
-        :return: The sum of recorded sizes, conventionally bytes; zero for an empty
-            iterable.
+        :param book_group: The group's rows, each with ``new_book_size``.
+        :return: Total size in bytes; 0 for an empty group.
         """

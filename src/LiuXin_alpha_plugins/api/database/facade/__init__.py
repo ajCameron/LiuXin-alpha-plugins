@@ -1,8 +1,9 @@
 """
-Complete generic database-facade contracts, independent of host implementations.
+Define the interface of the database facade.
 
-Row, wrapper, SQL-helper and runtime-service types are supplied by the implementation.
-The existing driver and macro contracts remain independently selectable below a facade.
+The facade sits above a driver: it works with row objects, where a driver works with
+dictionaries, and it owns the connections and helper services. It is defined without
+depending on the host's own classes.
 """
 
 __stability__ = "experimental"

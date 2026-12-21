@@ -110,18 +110,13 @@ class StorageDriverLifecycleAPI(abc.ABC):
     @abc.abstractmethod
     def close(self) -> None:
         """
-        Release backend resources; repeated closure should be safe.
+        Release what the driver holds, such as connections.
 
-        The default returns None, matching ordinary context-manager cleanup semantics. Shutdown
-        observations remain available through status/probe rather than a second close-result type.
-        Subclasses owning connections, clients, or staged resources supply their own idempotent
-        release behavior.
-
-        Example:
-            >>> driver.close()  # doctest: +SKIP
+        Closing twice must be safe. ``StorageDriverLifecycleBase`` does nothing here, so
+        a driver that holds something must override it.
 
 
-        :return: None; this base implementation performs no cleanup.
+        :return: None.
         """
         ...
 

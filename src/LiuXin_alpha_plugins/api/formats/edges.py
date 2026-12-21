@@ -1,13 +1,9 @@
 """
-Model legal input/output format edges in the conversion graph.
+Describe one step a conversion could take from one ebook format to another.
 
-The module keeps compatibility policy, normalization and resource ownership explicit
-for callers.
-
-Example:
-    Exercise edges through a regression in the LiuXin-alpha repository::
-
-        python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+A :class:`ConversionEdge` is a plain record: "EPUB can become MOBI, by this route, at
+this preference". It performs no conversion. Edges are collected and searched
+by :class:`LiuXin_alpha_plugins.formats.edges.ConversionEdgeRegistry`.
 """
 
 from __future__ import annotations
@@ -25,12 +21,12 @@ from LiuXin_alpha_plugins.api.formats.base import (
 
 class ConversionEdgeKind(StrEnum):
     """
-    Provide the ConversionEdgeKind contract for validated ebook processing.
+    Name the route a conversion edge takes.
 
-    Example:
-        Exercise ConversionEdgeKind through a regression in the LiuXin-alpha repository::
-
-            python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+    ``OEB`` goes through the Open eBook (OEB) representation inherited from calibre: an
+    input plugin unpacks the source into an in-memory OEB book, shared transforms run on
+    it, and an output plugin writes the target. ``DIRECT`` converts source to target
+    without that intermediate book. ``EXTERNAL`` hands the work to a separate program.
     """
 
     # Todo: What does OEB do in this context?
@@ -42,12 +38,33 @@ class ConversionEdgeKind(StrEnum):
 @dataclass(frozen=True, slots=True)
 class ConversionEdge:
     """
-    Carry normalized ConversionEdge data across the conversion pipeline.
+    Describe one available conversion from a source format to a target format.
+
+    The record stores what it is given. Use the builders in
+    ``LiuXin_alpha_plugins.formats.edges`` to get normalized format names and a
+    conventional ``name``; :meth:`supports` normalizes only its arguments, so an edge
+    constructed with ``".EPUB"`` never matches.
 
     Example:
-        Exercise ConversionEdge through a regression in the LiuXin-alpha repository::
+        >>> edge = ConversionEdge("txt", "epub", ConversionEdgeKind.DIRECT, "demo")
+        >>> edge.supports(".TXT", "EPUB")
+        True
 
-            python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+
+    :ivar source_format: Normalized name of the format read.
+    :ivar target_format: Normalized name of the format written.
+    :ivar kind: Route the conversion takes.
+    :ivar name: Label for the edge. It also breaks ties between equal priorities.
+    :ivar priority: Preference among edges for the same formats; the lowest number is
+        tried first.
+    :ivar intermediate_format: Format passed through on the way, such as ``"oeb"``, or
+        None.
+    :ivar input_plugin_name: Name of the plugin that reads the source, when known.
+    :ivar output_plugin_name: Name of the plugin that writes the target, when known.
+    :ivar external_tool: Program that does the work, for an ``EXTERNAL`` edge.
+    :ivar external_tool_version: Version of that program, when known.
+    :ivar lossless: Whether content survives intact; None means nobody has said.
+    :ivar notes: Remarks for people reading the conversion graph.
     """
 
     source_format: str
@@ -65,18 +82,14 @@ class ConversionEdge:
 
     def supports(self: _typing.Self, source_format: str, target_format: str) -> bool:
         """
-        Perform the supports operation under explicit file-format and conversion rules.
-
-        Example:
-            Exercise ConversionEdge.supports through a regression in the LiuXin-alpha repository::
-
-                python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+        Return whether this edge converts exactly this pair of formats.
 
 
-        :param source_format: Value supplied for source format under the utility contract.
-        :param target_format: Value supplied for target format under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param source_format: Format or extension to convert from; case and one leading
+            dot are ignored.
+        :param target_format: Format or extension to convert to, normalized the same
+            way.
+        :return: True when both formats match.
         """
         source = _normalize_format_name(source_format)
         target = _normalize_format_name(target_format)
@@ -84,16 +97,11 @@ class ConversionEdge:
 
     def to_mapping(self: _typing.Self) -> dict[str, object]:
         """
-        Perform the to mapping operation under explicit file-format and conversion rules.
-
-        Example:
-            Exercise ConversionEdge.to mapping through a regression in the LiuXin-alpha repository::
-
-                python -m pytest -q tests/file_formats/conversion/test_conversion_top_level_smoke.py
+        Return the edge as a dictionary of JSON-compatible values.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: A new dictionary keyed by attribute name, with ``kind`` as its string
+            value and ``notes`` as a list.
         """
         return {
             "name": self.name,

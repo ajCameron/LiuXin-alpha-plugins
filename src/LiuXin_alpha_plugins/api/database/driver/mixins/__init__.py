@@ -1,8 +1,5 @@
 """
-Group the abstract driver contracts by operation family.
-
-Import each mixin from its owning module. This package initializer registers no
-driver, exports no aggregate mixin and opens no connections.
+Define the parts of the driver interface, one group of operations per module.
 """
 
 from __future__ import annotations

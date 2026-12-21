@@ -1,5 +1,5 @@
 """
-Default behaviour for maintenance plugins.
+Provide the default behaviour of maintenance plugins.
 """
 
 from __future__ import annotations
@@ -21,17 +21,15 @@ from LiuXin_alpha_plugins.api.maintenance.plugins import (
 
 class MaintenancePluginBase(MaintenancePluginAPI, abc.ABC):
     """
-    Supply default lifecycle, selection and coalescing behavior for plugins.
+    Provide the starting point for a maintenance plugin.
 
-    Declare a stable name/version, physical tables and optional dependencies.
-    Installation persists the declaration and enabled_by_default. Dependencies
-    precede priority ordering. mode defaults to LAZY; PROMPT runs in the source
-    write unit. Implement database-only effects through context.connection.
+    Set ``name``, ``version`` and ``tables``, and implement :meth:`handle_events`. By
+    default a plugin works in lazy mode, receives every change to its tables and handles
+    each one separately.
 
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(MaintenancePluginBase)
-        True
+
+    :ivar upgrades: How to upgrade from each older version. The other attributes are
+        described on ``MaintenancePluginAPI``.
     """
 
     name = "maintenance-plugin"
@@ -47,59 +45,41 @@ class MaintenancePluginBase(MaintenancePluginAPI, abc.ABC):
 
     def startup(self, context: MaintenancePluginContext) -> None:
         """
-        Provide a lifecycle hook that ignores the context and performs no work.
-
-        Example:
-            >>> worker.startup(context)  # doctest: +SKIP
+        Do nothing. Override this to prepare resources.
 
 
-        :param context: Database and logger context for this invocation.
+        :param context: The plugin's database access and logger.
         :return: None.
         """
         return None
 
     def shutdown(self, context: MaintenancePluginContext) -> None:
         """
-        Provide a lifecycle hook that ignores the context and performs no work.
-
-        Example:
-            >>> worker.shutdown(context)  # doctest: +SKIP
+        Do nothing. Override this to release resources.
 
 
-        :param context: Database and logger context for this invocation.
+        :param context: The plugin's database access and logger.
         :return: None.
         """
         return None
 
     def wants_event(self, event: MaintenanceEvent) -> bool:
         """
-        Accept every event unless a subclass narrows selection.
-
-        Durable execution requires an actual bool; False deliberately skips an
-        event, while None and other truthy/falsey values fail the whole invocation.
-
-        Example:
-            >>> worker.wants_event(event)  # doctest: +SKIP
+        Accept every event. Override this to be told about fewer.
 
 
-        :param event: Maintenance event to inspect or enqueue.
-        :return: True for every supplied event.
+        :param event: Event to consider.
+        :return: True.
         """
         return True
 
     def coalesce_key(self, event: MaintenanceEvent) -> Hashable | None:
         """
-        Keep an event independent of every other event in the batch.
-
-        Overrides must return a hashable key or None synchronously. Deferred
-        coroutine/generator results fail rather than silently acknowledging work.
-
-        Example:
-            >>> worker.coalesce_key(event)  # doctest: +SKIP
+        Keep every event. Override this to merge duplicates.
 
 
-        :param event: Maintenance event to inspect or enqueue.
-        :return: None, requesting passthrough rather than coalescing.
+        :param event: Event that the plugin wants.
+        :return: None, meaning that the event is not a duplicate of any other.
         """
         return None
 
@@ -110,18 +90,16 @@ class MaintenancePluginBase(MaintenancePluginAPI, abc.ABC):
         events: Iterable[MaintenanceEvent],
     ) -> MaintenancePluginResult:
         """
-        Require subclasses to implement batch processing.
+        Bring the derived data up to date for a batch of events.
 
-        The abstract base body raises NotImplementedError if called directly.
-
-        Example:
-            >>> worker.handle_events(context, events)  # doctest: +SKIP
+        Subclasses must override this, as described on
+        ``MaintenancePluginAPI.handle_events``.
 
 
-        :param context: Database and logger context for this invocation.
-        :param events: Iterable of events to process.
-        :return: No normal return from the base; implementations should return
-            MaintenancePluginResult.
+        :param context: The plugin's database access and logger.
+        :param events: Events to handle.
+        :return: How many events were handled.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 

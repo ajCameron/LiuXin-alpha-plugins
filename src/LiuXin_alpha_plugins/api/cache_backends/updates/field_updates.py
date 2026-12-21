@@ -1,10 +1,9 @@
 """
-Carry mutable field-value and relation replacement intentions for cache backends.
+Define the changes that can be made through a cache field.
 
-These dataclasses preserve supplied dictionaries, sets and sequences
-without copying, validation or ID normalization. Field deletion means clearing
-values or detaching relationships, while owner-row lifecycle stays with
-table/database APIs. Consumers apply creation, uniqueness and refresh policy.
+These records only carry the request; a field's ``update`` method carries it out. Sets
+and dictionaries are kept as given, not copied. IDs always refer to the source rows, the
+ones the field belongs to, and those rows are never deleted.
 """
 
 from __future__ import annotations
@@ -29,23 +28,33 @@ T = TypeVar("T")
 @dataclasses.dataclass
 class ManyManyInTwoTableFieldUpdate(Generic[T]):
     """
-    Describe plural source-keyed relation changes without deleting owners.
+    Change a field whose sources can have several shared values, such as tags.
 
-    Table labels and target column describe the destination projection.
-    added_maps and updated_maps are keyed by source IDs and carry sequences
-    of optional destination values. deleted_ids requests clearing/unlinking
-    source mappings; dirtied carries refresh hints. unique defaults false but
-    is not enforced by construction. All supplied containers remain shared.
-
-    link_replacements has an independent empty dict default for each instance.
-    Its per-source sequence describes desired destination links and metadata;
-    the consumer validates conflicts with value maps/deletions and controls
-    shared-destination reuse. Construction creates no rows or links.
+    ``added_maps`` and ``updated_maps`` change the text held by rows that are already
+    linked. To link a source to different rows, use ``link_replacements``. A source may
+    appear in only one of the two. Destination rows are shared here, so a changed value
+    is seen by every source linked to that row.
 
     Example:
-        >>> change = ManyManyInTwoTableFieldUpdate("books", "tags", "name", {}, {}, {1}, set())
+        >>> change = ManyManyInTwoTableFieldUpdate(
+        ...     "books", "tags", "name", {}, {}, {1}, set()
+        ... )
         >>> change.deleted_ids, change.unique
         ({1}, False)
+
+
+    :ivar src_table: Name of the source table.
+    :ivar dst_table: Name of the destination table.
+    :ivar dst_table_target_column: Destination column that holds the values.
+    :ivar added_maps: New values, as a mapping from source ID to sequence with one value
+        per existing link.
+    :ivar updated_maps: Changed values, in the same form. Backends treat both maps
+        alike, and this one wins if a source is in both.
+    :ivar deleted_ids: Sources whose links should be removed.
+    :ivar dirtied: Sources to refresh without changing them.
+    :ivar unique: Whether values are meant to be unique. This is a note, not a check.
+    :ivar link_replacements: The complete set of links each listed source should have,
+        in order. Its existing links are removed.
     """
 
     src_table: MainTableName
@@ -64,23 +73,33 @@ class ManyManyInTwoTableFieldUpdate(Generic[T]):
 @dataclasses.dataclass
 class ManyOneInTwoTableFieldUpdate(Generic[T]):
     """
-    Describe scalar source-keyed relation changes without deleting owners.
+    Change a field whose sources each have one shared value, such as a publisher.
 
-    Table labels and target column describe the destination projection.
-    added_maps and updated_maps are keyed by source IDs and carry optional
-    destination values. deleted_ids requests clearing/unlinking
-    source mappings; dirtied carries refresh hints. unique defaults false but
-    is not enforced by construction. All supplied containers remain shared.
-
-    create_missing_links and create_missing_related_rows default false.
-    Related-row creation requires link creation under the intended policy,
-    but this dataclass does not validate that combination. A concrete updater
-    can reuse an existing shared destination or create one when permitted.
+    If a source already has a link, its new value is written into the linked row. Such
+    rows are shared, so every other source linked to that row sees the change. A source
+    without a link needs ``create_missing_links``; the backend then uses an existing row
+    with that value, or creates one if ``create_missing_related_rows`` is also set.
 
     Example:
-        >>> change = ManyOneInTwoTableFieldUpdate("books", "tags", "name", {}, {}, {1}, set())
+        >>> change = ManyOneInTwoTableFieldUpdate(
+        ...     "books", "tags", "name", {}, {}, {1}, set()
+        ... )
         >>> change.deleted_ids, change.unique
         ({1}, False)
+
+
+    :ivar src_table: Name of the source table.
+    :ivar dst_table: Name of the destination table.
+    :ivar dst_table_target_column: Destination column that holds the values.
+    :ivar added_maps: New values, as a mapping from source ID to value.
+    :ivar updated_maps: Changed values, in the same form. Backends treat both maps
+        alike, and this one wins if a source is in both.
+    :ivar deleted_ids: Sources whose links should be removed.
+    :ivar dirtied: Sources to refresh without changing them.
+    :ivar unique: Whether values are meant to be unique. This is a note, not a check.
+    :ivar create_missing_links: Allow new links for sources that have none.
+    :ivar create_missing_related_rows: Allow new destination rows when none holds the
+        value. This needs ``create_missing_links`` as well.
     """
 
     src_table: MainTableName
@@ -98,23 +117,32 @@ class ManyOneInTwoTableFieldUpdate(Generic[T]):
 @dataclasses.dataclass
 class OneManyInTwoTableFieldUpdate(Generic[T]):
     """
-    Describe plural source-keyed relation changes without deleting owners.
+    Change a field whose sources can have several values of their own.
 
-    Table labels and target column describe the destination projection.
-    added_maps and updated_maps are keyed by source IDs and carry sequences
-    of optional destination values. deleted_ids requests clearing/unlinking
-    source mappings; dirtied carries refresh hints. unique defaults false but
-    is not enforced by construction. All supplied containers remain shared.
-
-    link_replacements has an independent empty dict default for each instance.
-    Its per-source sequence describes desired destination links and metadata;
-    the consumer validates conflicts with value maps/deletions and controls
-    exclusive-destination ownership. Construction creates no rows or links.
+    ``added_maps`` and ``updated_maps`` change the text held by rows that are already
+    linked. To link a source to different rows, use ``link_replacements``. A source may
+    appear in only one of the two.
 
     Example:
-        >>> change = OneManyInTwoTableFieldUpdate("books", "tags", "name", {}, {}, {1}, set())
+        >>> change = OneManyInTwoTableFieldUpdate(
+        ...     "books", "tags", "name", {}, {}, {1}, set()
+        ... )
         >>> change.deleted_ids, change.unique
         ({1}, False)
+
+
+    :ivar src_table: Name of the source table.
+    :ivar dst_table: Name of the destination table.
+    :ivar dst_table_target_column: Destination column that holds the values.
+    :ivar added_maps: New values, as a mapping from source ID to sequence with one value
+        per existing link.
+    :ivar updated_maps: Changed values, in the same form. Backends treat both maps
+        alike, and this one wins if a source is in both.
+    :ivar deleted_ids: Sources whose links should be removed.
+    :ivar dirtied: Sources to refresh without changing them.
+    :ivar unique: Whether values are meant to be unique. This is a note, not a check.
+    :ivar link_replacements: The complete set of links each listed source should have,
+        in order. Its existing links are removed.
     """
 
     src_table: MainTableName
@@ -133,18 +161,19 @@ class OneManyInTwoTableFieldUpdate(Generic[T]):
 @dataclasses.dataclass
 class OneOneInOneTableFieldUpdate(Generic[T]):
     """
-    Describe scalar value writes and clears for existing owner rows.
-
-    Required added_maps and updated_maps carry ID-to-optional-value mappings;
-    deleted_ids means clearing/nullifying the column rather than deleting rows.
-    dirtied carries owner refresh hints and unique defaults false. This mutable
-    dataclass retains the supplied containers without checking nullability, row
-    existence or uniqueness; concrete field updates enforce those constraints.
+    Change a field stored in the rows it belongs to.
 
     Example:
         >>> change = OneOneInOneTableFieldUpdate({}, {}, {7}, set())
         >>> change.deleted_ids
         {7}
+
+
+    :ivar added_maps: New values, keyed by row ID.
+    :ivar updated_maps: Changed values, keyed by row ID.
+    :ivar deleted_ids: Rows whose value should be emptied. The rows themselves stay.
+    :ivar dirtied: Rows to refresh without changing them.
+    :ivar unique: Whether values are meant to be unique. This is a note, not a check.
     """
 
     added_maps: dict[MainTableID, Optional[T]]

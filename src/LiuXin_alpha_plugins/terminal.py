@@ -1,5 +1,5 @@
 """
-Default behaviour for terminal lifecycle plugins.
+Provide terminal session hooks that do nothing.
 """
 
 from __future__ import annotations
@@ -15,42 +15,34 @@ class TerminalLifecyclePluginBase[BrowserT](
     TerminalLifecyclePluginAPI[BrowserT], abc.ABC
 ):
     """
-    Implement both terminal lifecycle hooks as no-ops; override the ones you need.
+    Provide the starting point for a terminal session plugin.
+
+    Both hooks do nothing; override the ones you need.
+
+    Example:
+        >>> plugin = TerminalLifecyclePluginBase[object]()
+        >>> plugin.on_startup(object()) is None
+        True
     """
 
     def on_startup(self, browser: BrowserT) -> None:
         """
-        Accept a session-start notification without changing the supplied host.
-
-        Override this hook to initialize plugin state. The base performs no setup
-        and does not track whether a startup notification has already occurred.
-
-        Example:
-            >>> TerminalLifecyclePluginBase[object]().on_startup(object()) is None
-            True
+        Do nothing. Override this to act on the start of a session.
 
 
-        :param browser: Caller-owned host for the session being started.
-        :return: ``None``; the base hook has no effect.
+        :param browser: The browser that is starting.
+        :return: None.
         """
         return None
 
     def on_shutdown(self, browser: BrowserT, *, reason: str) -> None:
         """
-        Accept a session-end notification without releasing or modifying host resources.
-
-        Override this hook for plugin-owned cleanup. The base neither validates
-        the reason nor requires a preceding startup call.
-
-        Example:
-            >>> plugin = TerminalLifecyclePluginBase[object]()
-            >>> plugin.on_shutdown(object(), reason="command:quit") is None
-            True
+        Do nothing. Override this to act on the end of a session.
 
 
-        :param browser: Caller-owned host whose session is ending.
-        :param reason: Caller-provided explanation of the shutdown, passed by keyword.
-        :return: ``None``; the base hook has no effect.
+        :param browser: The browser that is stopping.
+        :param reason: Why it is stopping, such as ``"command:quit"``.
+        :return: None.
         """
         return None
 

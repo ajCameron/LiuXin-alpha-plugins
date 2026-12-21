@@ -1,10 +1,8 @@
 """
-Export storage cache, field and table contracts through their compatibility package.
+Define the interfaces that a storage cache backend implements.
 
-Expose canonical APIs, capability metadata, key aliases, link values and
-legacy names from their owning modules. Concrete backends implement these
-contracts; the composed CacheAPI owns application search and coordinated
-writes. Package import does not construct or load a storage cache.
+Start with :class:`StorageCacheAPI`. Default implementations of these interfaces are in
+``LiuXin_alpha_plugins.caches``, under matching ``...Base`` names.
 """
 
 __stability__ = "experimental"

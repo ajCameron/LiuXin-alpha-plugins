@@ -1,5 +1,5 @@
 """
-Default behaviour for discovery sources.
+Provide the default part of a discovery source.
 """
 
 from __future__ import annotations
@@ -13,35 +13,31 @@ from LiuXin_alpha_plugins.api.discovery import DiscoverySourceAPI
 
 class DiscoverySourceBase(DiscoverySourceAPI, abc.ABC):
     """
-    Hold a discovery source's base URL; subclasses implement discovery.
+    Provide the starting point for a discovery source.
+
+    This stores the starting address. Subclasses implement ``startup`` and
+    ``discover_urls``.
     """
 
     _url: str
 
     def __init__(self, url: str) -> None:
         """
-        Retain the discovery root as text without normalization or probing.
-
-        Example:
-            >>> super().__init__(url='https://example.test/books/')  # doctest: +SKIP
+        Store the starting address without checking it or contacting it.
 
 
-        :param url: Root selector converted using str; validation belongs to the concrete source.
-        :return: None after assigning the private URL field.
+        :param url: Address to start from.
+        :return: None.
         """
         self._url = str(url)
 
     @property
     def url(self) -> str:
         """
-        Expose the stored discovery root without recomputing or validating it.
-
-        Example:
-            >>> source.url  # doctest: +SKIP
-            'https://example.test/books/'
+        Return the address that discovery starts from.
 
 
-        :return: Root text recorded by the base initializer.
+        :return: The address, as it was given.
         """
         return self._url
 

@@ -1,5 +1,9 @@
 """
-Retain bounded, safe observations without importing or probing plugin code.
+Remember what happened when each plugin was loaded, started and stopped.
+
+This lets the host explain why a plugin is missing. Only observations already made are
+recorded; nothing here imports or tests a plugin. Records are kept in memory for the
+life of the process.
 """
 
 __stability__ = "stable"
@@ -12,7 +16,15 @@ from typing import Literal
 @dataclass(frozen=True, slots=True)
 class PluginObservation:
     """
-    Separate discovery, initialization and cleanup evidence for one identity.
+    Record the latest result of one phase in one plugin's life.
+
+
+    :ivar identity: Name identifying the plugin or its declaration.
+    :ivar phase: Which phase was observed.
+    :ivar state: Short name for the result, such as ``"import_failed"``.
+    :ivar error_type: Class name of the exception, if there was one. Its message is left
+        out because it might contain private paths or credentials.
+    :ivar reason: Explanation that is safe to show, or None.
     """
 
     identity: str
@@ -35,10 +47,18 @@ def observe(
     reason: str | None = None,
 ) -> None:
     """
-    Keep the latest observation per identity/phase; never retain error text.
+    Record the latest result for one plugin and phase, replacing the previous one.
 
-    Callers supply static, operator-safe reason strings. History is bounded even
-    when a process repeatedly loads new external contributions.
+    Only the 4096 most recent records are kept.
+
+
+    :param identity: Name identifying the plugin or its declaration.
+    :param phase: Which phase was observed.
+    :param state: Short name for the result.
+    :param error: Exception that caused it, if any. Only its class name is kept.
+    :param reason: Explanation that is safe to show. Do not build it from the
+        exception's text.
+    :return: None.
     """
     observation = PluginObservation(
         identity, phase, state, None if error is None else type(error).__name__, reason
@@ -52,12 +72,25 @@ def observe(
 
 
 def observations() -> tuple[PluginObservation, ...]:
-    """Return an immutable snapshot without discovering additional plugins."""
+    """
+    Return the current records, least recently updated first.
+
+
+    :return: One record per plugin and phase.
+    """
     with _lock:
         return tuple(_observations.values())
 
 
 def import_failed(declaration: str, error: BaseException) -> None:
+    """
+    Record that a plugin supplied with the application could not be imported.
+
+
+    :param declaration: Name of the plugin's declaration.
+    :param error: Exception raised by the import.
+    :return: None.
+    """
     observe(
         declaration,
         "discovery",

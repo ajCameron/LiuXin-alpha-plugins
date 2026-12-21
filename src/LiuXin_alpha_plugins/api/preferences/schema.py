@@ -1,4 +1,6 @@
-"""Passive declarations and validation for namespaced plugin settings."""
+"""
+Declare which preferences a plugin has, and check their values.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +15,19 @@ from LiuXin_alpha_plugins.api.preferences.models import PreferenceError, _litera
 
 
 def _validate_secret_references(options: dict[str, Any]) -> None:
-    """Reject structured credentials and credential-bearing URLs without echoing them."""
+    """
+    Refuse passwords and keys that are written out in settings.
+
+    An option that holds a secret must have a name ending in ``_env`` and give the name
+    of an environment variable. Web addresses must not contain a password, query or
+    fragment, except for a ``search_url`` whose query holds only ``{searchTerms}``.
+
+
+    :param options: Options to check, including any nested inside them.
+    :return: None.
+    :raises ValueError: If a secret is written out, or the name of a variable is not
+        valid.
+    """
     for key, value in options.items():
         if not isinstance(key, str):
             raise ValueError("Provider option names must be strings.")
@@ -77,7 +91,27 @@ def _validate_secret_references(options: dict[str, Any]) -> None:
 
 
 class PreferenceDeclaration:
-    """Declare a contribution's fields, defaults and permitted host dependencies."""
+    """
+    Describe a plugin's preferences: their types, defaults and limits.
+
+    Each field is a dictionary with a ``type`` (``string``, ``boolean``, ``integer``,
+    ``number``, ``array`` or ``object``). It can also have ``default``, ``required``,
+    ``enum``, ``minimum``, ``maximum``, ``min_length``, ``items``,
+    ``operation_override`` and ``application_default``. The last names an application
+    setting whose value is used as the default.
+
+    Example:
+        >>> declaration = PreferenceDeclaration(
+        ...     "demo", {"limit": {"type": "integer", "default": 10, "minimum": 1}}
+        ... )
+        >>> declaration.validate({"limit": 5}, {})
+        ({'limit': 5}, {'limit': 10})
+
+
+    :ivar contribution: ID of the plugin.
+    :ivar application_keys: Application settings the plugin asks to read.
+    :ivar version: Version of this declaration.
+    """
 
     def __init__(
         self,
@@ -87,6 +121,19 @@ class PreferenceDeclaration:
         application_keys: tuple[str, ...] = (),
         version: int = 1,
     ) -> None:
+        """
+        Check and copy a declaration.
+
+
+        :param contribution: ID of the plugin.
+        :param fields: Field descriptions by preference name; at most 128.
+        :param application_keys: Names of the application settings the plugin asks to
+            read.
+        :param version: Version of the declaration, from 1. Raise it when the meaning of
+            stored values changes.
+        :return: None.
+        :raises PreferenceError: If any part of the declaration is not valid.
+        """
         from LiuXin_alpha_plugins.api.preferences.models import PreferenceScope
 
         PreferenceScope(contribution)
@@ -155,6 +202,12 @@ class PreferenceDeclaration:
                 self._validate_value(name, spec["default"])
 
     def document(self) -> dict[str, Any]:
+        """
+        Return the declaration as a dictionary that can be stored as JSON.
+
+
+        :return: A copy of the declaration.
+        """
         return {
             "version": self.version,
             "fields": deepcopy(self._fields),
@@ -162,6 +215,16 @@ class PreferenceDeclaration:
         }
 
     def _validate_value(self, key: str, value: Any) -> None:
+        """
+        Check one value against its field.
+
+
+        :param key: Name of the preference.
+        :param value: Value to check.
+        :return: None.
+        :raises PreferenceError: If the value has the wrong type or is outside its
+            limits.
+        """
         spec = self._fields[key]
         kind = spec["type"]
         valid = (
@@ -210,7 +273,18 @@ class PreferenceDeclaration:
         *,
         complete: bool = True,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Return effective values/defaults, with explicit host inheritance only."""
+        """
+        Check saved values and fill in the defaults.
+
+
+        :param overrides: Values that differ from the defaults.
+        :param application: Current application settings, for fields that take their
+            default from one.
+        :param complete: Require every field marked as required to have a value.
+        :return: The complete values, and the defaults on their own.
+        :raises PreferenceError: If a name is unknown, a value is not valid, a required
+            one is missing or a secret is written out.
+        """
         copied = _literal_copy(dict(overrides))
         if copied.keys() - self._fields.keys():
             raise PreferenceError("Unknown plugin preference field.")

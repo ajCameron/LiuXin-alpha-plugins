@@ -1,9 +1,5 @@
 """
-Specify column discovery and identifier lookup for database views.
-
-The shared SQL implementation inspects view headings and searches a conventional
-identifier column. Missing-row behavior differs from ordinary table row lookup;
-these hooks expose read operations only.
+Define how a driver reads database views.
 """
 
 from __future__ import annotations
@@ -19,38 +15,20 @@ from LiuXin_alpha_plugins.api.database.driver_types import QueryConnection
 # Todo: I suspect this is used EVERYWHERE. So let's try and dry out the code base.
 class DriverViewMixinAPI(abc.ABC):
     """
-    Specify column discovery and identifier lookup for database views.
+    Read the columns and rows of a database view.
 
-    The shared SQL implementation inspects view headings and searches a conventional
-    identifier column. Missing-row behavior differs from ordinary table row lookup;
-    these hooks expose read operations only. Abstract members must be implemented by a
-    backend; their empty bodies return None when called directly.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DriverViewMixinAPI)
-        True
+    The method notes describe how LiuXin's SQL drivers behave; where SQLite and
+    PostgreSQL differ, they say so.
     """
 
     @abc.abstractmethod
     def direct_get_view_column_headings(self, view: str) -> list[str]:
         """
-        Read relation column names in the order returned by PRAGMA TABLE_INFO.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Quote the relation name and inspect the primary connection's pending
-        schema without committing or closing it. Tables also work; unknown names
-        normally yield an empty list. Close the cursor on every path and close
-        any temporary connection opened when no primary exists. Errors propagate.
-
-        Example:
-            >>> driver.direct_get_view_column_headings("sample_view")  # doctest: +SKIP
+        Return a view's column names.
 
 
-        :param view: Relation name; no check distinguishes tables from views.
-        :return: A fresh list of column names, possibly empty.
+        :param view: Name of the view. A table also works.
+        :return: Names in order; empty if there is no such view.
         """
 
     @abc.abstractmethod
@@ -58,10 +36,13 @@ class DriverViewMixinAPI(abc.ABC):
         self, view: str, row_id: int, *, connection: QueryConnection | None = None
     ) -> dict[str, Any] | None:
         """
-        Read at most one view row by its literal id column, on one connection.
+        Return one row of a view by its ``id`` column.
 
-        Quote the relation name and inspect/convert it on the same schema snapshot.
-        Fetch at most two rows; duplicates raise DatabaseIntegrityError, missing
-        matches return None. Always close cursors and only owned connections.
-        Borrowed writes and transaction ownership remain with the caller.
+
+        :param view: Name of the view.
+        :param row_id: ID of the row.
+        :param connection: Connection to use, or None to open one. A connection passed
+            in is not closed.
+        :return: The row, or None if it does not exist.
+        :raises DatabaseIntegrityError: If several rows have the ID.
         """

@@ -1,4 +1,10 @@
-"""Shared font and screen calculations for conversion profile authors."""
+"""
+Provide base classes for conversion profiles.
+
+A profile describes a device or reader: its screen, resolution and font sizes. An input
+profile says what the source was designed for; an output profile says what the result
+should suit. The conversion uses the two to scale fonts, margins and images.
+"""
 
 from __future__ import annotations
 
@@ -24,12 +30,22 @@ FONT_SIZES = [
 
 class IOProfilePluginBase(BasePlugin):
     """
-    Base plugin for all file format Inputs and Outputs.
+    Work out page and font measurements from a device description.
 
-    Example:
-        Exercise IOProfilePluginBase through a consuming regression::
+    Subclasses set the class attributes. Each instance then provides the values derived
+    from them: ``width`` and ``height`` in pixels, ``width_pts`` and ``height_pts`` in
+    points, ``fkey`` (the plain size list), and the lookups ``fnames`` and ``fnums``.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+    ``FONT_SIZES`` names eight sizes, from ``xx-small`` up to HTML size 7, and they are
+    paired with ``fsizes`` in order. A ninth size, as in the default list, has no name
+    but stays in ``fkey``.
+
+
+    :ivar fbase: Normal text size in points.
+    :ivar fsizes: Font sizes in points, smallest first. On an instance this becomes a
+        list of ``(CSS name, HTML size number, points)`` tuples.
+    :ivar screen_size: Usable screen width and height in pixels.
+    :ivar dpi: Screen resolution in dots per inch.
     """
 
     fbase = 12
@@ -39,17 +55,12 @@ class IOProfilePluginBase(BasePlugin):
 
     def __init__(self: _typing.Self, *args: _typing.Any, **kwargs: _typing.Any) -> None:
         """
-        Initialize and validate the ioprofilepluginbase state.
-
-        Example:
-            Exercise IOProfilePluginBase.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Compute the measurements for this profile.
 
 
-        :param args: Positional values forwarded to the compatibility implementation.
-        :param kwargs: Keyword values forwarded to the compatibility implementation.
-        :return: None; validated state is stored on the receiving object.
+        :param args: Passed to ``PluginBase``: the plugin's ZIP path, or None.
+        :param kwargs: Passed to ``PluginBase``.
+        :return: None.
         """
         BasePlugin.__init__(self, *args, **kwargs)
         self.width, self.height = self.screen_size
@@ -65,17 +76,39 @@ class IOProfilePluginBase(BasePlugin):
 
 
 def _(value: str) -> str:
+    """
+    Return the text unchanged, marking it as text a host may translate.
+
+
+    :param value: Text to mark.
+    :return: The same text.
+    """
     return value
 
 
 class OutputProfileBase(IOProfilePluginBase):
     """
-    Output Profiles are for when you're producing documents for a specific device.
+    Describe the device or reader a converted book is meant for.
 
-    Example:
-        Exercise OutputProfile through a consuming regression::
+    The defaults suit reading on a computer or on an unknown device.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar short_name: Name used to select the profile in options.
+    :ivar comic_screen_size: Pixel size to which comic pages are scaled.
+    :ivar supports_mobi_indexing: Whether the device can use a MOBI index for
+        periodicals.
+    :ivar touchscreen: Whether the device has a touch screen, which changes the layout
+        of news downloads.
+    :ivar touchscreen_news_css: Extra CSS for news on touch screens.
+    :ivar extra_css_modules: Additional CSS modules the CSS parser should accept.
+    :ivar periodical_date_in_title: Whether to put the date in a periodical's title.
+    :ivar ratings_char: Character that draws one star of a rating.
+    :ivar empty_ratings_char: Character that draws a missing star.
+    :ivar unsupported_unicode_chars: Characters the device cannot show; they are
+        replaced with ASCII.
+    :ivar mobi_ems_per_blockquote: Left margin, in ems, that one MOBI ``blockquote``
+        represents.
+    :ivar epub_periodical_format: Special periodical format for EPUB, or None.
     """
 
     author = "Kovid Goyal"
@@ -102,12 +135,12 @@ class OutputProfileBase(IOProfilePluginBase):
 
 class InputProfileBase(IOProfilePluginBase):
     """
-    Default options for Input Profiles - used when converting ebooks to OEB as part of the conversion pipeline.
+    Describe the device or program a source book was designed for.
 
-    Example:
-        Exercise InputProfile through a consuming regression::
+    The defaults are for a book about which nothing is known.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar short_name: Name used to select the profile in options.
     """
 
     author = "Kovid Goyal"

@@ -1,4 +1,11 @@
-"""Public authoring contracts. Importing performs no discovery or assembly."""
+"""
+The job contracts: durable jobs, and one-off calls run by a job backend.
+
+There are two separate kinds of job here. A *durable* job is stored in the host's ledger
+and run by a worker; plugins implement :class:`JobHandlerAPI` for those. A *callable*
+job is a single function call described by a :class:`JobRequest` and run by
+a :class:`JobBackend`.
+"""
 
 __stability__ = "stable"
 

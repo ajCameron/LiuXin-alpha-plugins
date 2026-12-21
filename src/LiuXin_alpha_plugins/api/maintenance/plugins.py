@@ -1,11 +1,5 @@
 """
-Define maintenance plugin context, telemetry and lifecycle hooks.
-
-Plugins share a database and optional logger. The base supplies inert lifecycle
-hooks and accepts every event; subclasses must implement handle_events().
-Mode declarations distinguish lazy work from required transactional prompt work.
-MaintenanceRuntime supplies transaction-bound prompt and durable lazy execution.
-The historical queue engine remains an explicit compatibility route only.
+Define what a maintenance plugin is given and what it reports back.
 """
 
 from __future__ import annotations
@@ -28,17 +22,23 @@ if TYPE_CHECKING:
 @dataclasses.dataclass(slots=True)
 class MaintenancePluginContext[DatabaseContextT = object]:
     """
-    Carry the database and optional logger passed to a plugin.
+    Give a maintenance plugin its database access and logger.
 
-    Durable handlers receive connection, plugin_id and mode; db is None to prevent
-    accidental use of a facade that opens another write connection. The borrowed
-    connection permits row SQL only and expires when the handler returns. The old
-    queue adapter still supplies db/logger without a transaction guarantee.
+    Normally ``connection`` is set and ``db`` is None. Only the older queue-based engine
+    sets ``db``, and it gives no protection if the work fails partway.
 
     Example:
         >>> context = MaintenancePluginContext(db=None)
         >>> context.logger is None
         True
+
+
+    :ivar db: Database facade, under the older engine only.
+    :ivar logger: Logger to use, or None.
+    :ivar connection: Connection for all of the plugin's changes. It accepts SQL that
+        reads or changes rows, and stops working when the call returns.
+    :ivar plugin_id: Name of the plugin.
+    :ivar mode: When the work must be finished.
     """
 
     db: DatabaseContextT | None
@@ -51,17 +51,20 @@ class MaintenancePluginContext[DatabaseContextT = object]:
 @dataclasses.dataclass(slots=True)
 class MaintenancePluginResult:
     """
-    Report handled, deferred and error counts for a plugin batch.
+    Report what happened to a batch of events.
 
-    Counts default to zero and are not range-validated or aggregated by this record.
-    The durable runtime requires nonnegative integers, no deferred/errors, and
-    handled equal to the selected/coalesced event count. Anything else rolls back
-    the batch; lazy failures retain their obligation and retry evidence.
+    ``handled`` must equal the number of events received, and the others must be zero.
+    Otherwise the whole batch is undone.
 
     Example:
         >>> result = MaintenancePluginResult(handled=2)
         >>> result.handled, result.errors
         (2, 0)
+
+
+    :ivar handled: Number of events dealt with.
+    :ivar deferred: Number of events left for later.
+    :ivar errors: Number of events that failed.
     """
 
     handled: int = 0
@@ -72,15 +75,17 @@ class MaintenancePluginResult:
 @dataclasses.dataclass(frozen=True, slots=True)
 class MaintenancePluginUpgrade:
     """
-    Authorize one old version's explicit migration into this implementation.
+    Describe how to move from one older version of a plugin to this one.
 
-    replay_pending asserts that the new handler understands the captured old
-    events. Otherwise the old implementation must drain them first. A migration
-    callback receives a borrowed database-only context and the old declaration.
-    It must execute synchronously and return None; deferred work is rejected.
-    Its writes share the declaration/receipt transaction; external effects are
-    outside this contract. Projections of this plugin and its dependents are
-    invalidated before the callback and must be rebuilt under the new policy.
+    The plugin's derived data is treated as out of date after an upgrade and must be
+    rebuilt.
+
+
+    :ivar from_version: Version to upgrade from.
+    :ivar replay_pending: Whether this version can handle events recorded for the old
+        one. If not, the old version must finish them first.
+    :ivar migrate: Function that changes stored data, or None. It is given a context and
+        the old declaration. It must use only the context's connection, and return None.
     """
 
     from_version: str

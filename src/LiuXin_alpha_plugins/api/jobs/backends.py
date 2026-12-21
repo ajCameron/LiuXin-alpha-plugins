@@ -1,4 +1,10 @@
-"""Callable-job backend contracts; execution and process ownership belong to the host."""
+"""
+Describe a function call that a backend runs, possibly in another process.
+
+These records carry a call out to a :class:`JobBackend` and its outcome back. They are
+separate from durable jobs, which survive a restart; see
+``LiuXin_alpha_plugins.api.jobs.contracts`` for those.
+"""
 
 from __future__ import annotations
 
@@ -11,12 +17,21 @@ from typing import Any, Callable
 @dataclass
 class JobRequest:
     """
-    Description of a callable to execute.
+    Say which function to call, with what arguments and in what surroundings.
 
-    Example:
-        Exercise JobRequest through a consuming regression::
+    The function is named by import path, not passed as an object, so that another
+    process can find it.
 
-            python -m pytest -q tests/utils/jobs/test_jobs_manager.py
+
+    :ivar module_name: Import path of the module, or its source text when
+        ``module_is_source_code`` is true.
+    :ivar function_name: Name of the function within that module.
+    :ivar args: Positional arguments. They must be picklable for a process backend.
+    :ivar kwargs: Keyword arguments, with the same restriction.
+    :ivar module_is_source_code: Treat ``module_name`` as Python source to execute. The
+        source runs with the backend's full privileges, so it must be trusted.
+    :ivar cwd: Working directory for the call, or None to leave it alone.
+    :ivar env: Environment variables to set during the call, or None.
     """
 
     module_name: str
@@ -31,12 +46,17 @@ class JobRequest:
 @dataclass
 class JobExecution:
     """
-    Execution result returned by a backend.
+    Report how a call ended.
 
-    Example:
-        Exercise JobExecution through a consuming regression::
 
-            python -m pytest -q tests/utils/jobs/test_jobs_manager.py
+    :ivar ok: Whether the function returned normally.
+    :ivar result: The function's return value when ``ok`` is true.
+    :ivar traceback: Formatted traceback, or a short reason when the backend itself
+        stopped the call; None on success.
+    :ivar log_path: File holding the call's captured output, or None if none was kept.
+    :ivar timed_out: Whether the call was stopped by the timeout or by a failed
+        heartbeat.
+    :ivar aborted: Whether the call was stopped because the caller asked.
     """
 
     ok: bool
@@ -49,12 +69,10 @@ class JobExecution:
 
 class JobBackend(ABC):
     """
-    Backend interface for running a `JobRequest`.
+    Run a :class:`JobRequest` and report the outcome.
 
-    Example:
-        Exercise JobBackend through a consuming regression::
 
-            python -m pytest -q tests/utils/jobs/test_jobs_manager.py
+    :ivar name: Short name used to choose the backend, such as ``"process"``.
     """
 
     name: str
@@ -71,21 +89,23 @@ class JobBackend(ABC):
         log_path: str | None = None,
     ) -> JobExecution:
         """
-        Perform the run utility operation under explicit compatibility rules.
+        Run the request and wait for it to finish.
 
-        Example:
-            Exercise JobBackend.run through a consuming regression::
+        A failure inside the function is reported in the result, not raised. How
+        promptly a running call can be stopped depends on the backend: one that runs in
+        the caller's own process may only be able to check before it starts.
 
-                python -m pytest -q tests/utils/jobs/test_jobs_manager.py
 
-
-        :param request: Value supplied for request under the utility contract.
-        :param timeout: Maximum wait time before the operation fails.
-        :param no_output: Value supplied for no output under the utility contract.
-        :param heartbeat: Value supplied for heartbeat under the utility contract.
-        :param abort: Value supplied for abort under the utility contract.
-        :param log_path: Value supplied for log path under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param request: The call to make.
+        :param timeout: Seconds to allow. Backends may be unable to enforce this; a
+            negative value means no limit.
+        :param no_output: Discard the call's output instead of writing a log file.
+        :param heartbeat: Function the backend calls while waiting. Returning False
+            stops the job and reports it as timed out. None disables the check.
+        :param abort: Event-like object with ``is_set()``; when set, the job is stopped.
+            None disables the check.
+        :param log_path: File for the call's output, or None to let the backend choose.
+            Ignored when ``no_output`` is true.
+        :return: The outcome, whether the call succeeded, failed or was stopped.
         """
         raise NotImplementedError

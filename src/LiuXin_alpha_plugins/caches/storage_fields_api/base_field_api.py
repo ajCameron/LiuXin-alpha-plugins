@@ -1,10 +1,9 @@
 """
-Define shared field lifecycle contracts and declared storage shapes.
+Provide the starting point for cache fields.
 
-Basic field operations resolve tables and maintain value projections.
-Class attributes declare scalar/relation shape and mutation capabilities;
-these declarations do not enforce behavior or validate update payloads.
-Owner-row creation/deletion belongs to table/database APIs.
+A field gives access to one kind of value, such as titles or tags, without the caller
+knowing which table holds it. A *scalar* field reads a column of the row itself. A
+*relation* field reads a column of another table, reached through links.
 """
 
 from __future__ import annotations
@@ -47,16 +46,26 @@ class FieldBasicInterfaceBase(
     _FieldBasicInterfaceAPI[T, DatabaseT, RowT, InterlinkRowT]
 ):
     """
-    Define field loading and cache-maintenance hooks without owner-row deletion.
+    Load, refresh and describe one field of a storage cache.
 
-    Concrete fields provide read, table resolution, ID refresh and removal.
-    The base declares generic shape and false mutation capability flags, but
-    provides no runtime guard or automatic metadata initialization. A field
-    update must preserve owner-row lifecycle even if it mutates related rows.
+    The class flags tell callers what the field's ``update`` method may do. They are
+    descriptions only; nothing here enforces them. A field never deletes the rows it
+    belongs to. All the methods are still abstract here.
 
     Example:
-        >>> FieldBasicInterfaceAPI.deletes_owner_rows
+        >>> FieldBasicInterfaceBase.deletes_owner_rows
         False
+
+
+    :ivar metadata: Facts about the field, such as its data type.
+    :ivar name: Kind of value the field holds, in calibre's terms.
+    :ivar field_storage_shape: Where values are stored: ``"scalar"``, ``"relation"`` or
+        ``"generic"`` if undeclared.
+    :ivar mutates_links: Whether updates can add or remove links.
+    :ivar creates_related_rows: Whether updates can create rows in the linked table.
+    :ivar deletes_related_rows: Whether updates can delete rows from the linked table.
+    :ivar deletes_owner_rows: Whether updates can delete the rows the field belongs to.
+        This should stay False.
     """
 
     metadata: Mapping[str, object]
@@ -66,13 +75,10 @@ class FieldBasicInterfaceBase(
     @abc.abstractmethod
     def field_key(self) -> str:
         """
-        Canonical physical or relationship field identity.
-
-        Example:
-            ``field.field_key`` is the key used for canonical lookup in storage.fields.
+        Return the key under which the cache registers this field.
 
 
-        :return: Canonical field identity within the owning storage backend.
+        :return: Canonical name, such as ``works.work_title``.
         """
         raise NotImplementedError
 
@@ -105,17 +111,14 @@ class FieldBasicInterfaceBase(
     @abc.abstractmethod
     def read(self, db: "DatabaseT") -> None:
         """
-        Populate the field from its backend's selected storage state.
+        Load the field's values, replacing any it already holds.
 
-        Abstract contract. A field may project already loaded table snapshots
-        instead of fetching database rows itself.
-
-        Example:
-            A schema scalar field copies its owner table's loaded column into a value map.
+        The field may take its values from tables that are already in the cache, so load
+        those first.
 
 
-        :param db: Database reference used by the concrete implementation.
-        :return: None; the backend initializes or rebuilds field state.
+        :param db: Database to read from.
+        :return: None.
         """
 
     @abc.abstractmethod
@@ -126,16 +129,11 @@ class FieldBasicInterfaceBase(
         ],
     ) -> "StorageCacheSingleTableAPI[DatabaseT, RowT, InterlinkRowT]":
         """
-        Resolve a field's owner or endpoint table through its cache.
-
-        Abstract contract; reference validation and freshness are backend-specific.
-
-        Example:
-            A relation constructor resolves both books and tags through this hook.
+        Find one of the cache's main tables.
 
 
-        :param name: Main-table name or table API reference accepted by the backend.
-        :return: Resolved main-table cache object.
+        :param name: Table, or its name.
+        :return: The cached table.
         """
 
     @abc.abstractmethod
@@ -143,35 +141,27 @@ class FieldBasicInterfaceBase(
         self, ids: Iterable["MainTableID"], db: Optional["DatabaseT"] = None
     ) -> None:
         """
-        Refresh field state after selected owner IDs may have changed.
+        Bring the field up to date after some of its rows changed.
 
-        Abstract contract. The ID hint need not bound work: some implementations
-        rebuild all projections or require table data to be refreshed first.
-
-        Example:
-            A scalar backend can reread one changed title while a relation backend
-            can rebuild its projection for the same hint.
+        A backend may rebuild the whole field instead of only these rows. A relation
+        field reuses the cached tables, so refresh those first.
 
 
-        :param ids: Owner row identities indicating changed or removed state.
-        :param db: Optional database override interpreted by the backend.
-        :return: None; the backend repairs or rebuilds the field projection.
+        :param ids: IDs of the rows that changed or were deleted.
+        :param db: Database to read from; None uses the current one.
+        :return: None.
         """
 
     @abc.abstractmethod
     def remove_ids(self, ids: Iterable["MainTableID"]) -> None:
         """
-        Handle owner IDs removed elsewhere without deleting those database rows.
+        Forget rows that have already been deleted from the database.
 
-        Abstract contract. Backends may evict local entries or rebuild from
-        refreshed tables; this is not the owner-row deletion surface.
-
-        Example:
-            Notify a field after its owning database rows have already been removed.
+        This changes only the cache.
 
 
-        :param ids: Owner identities no longer needed in the field projection.
-        :return: None; the concrete field updates its cached view.
+        :param ids: IDs of the deleted rows.
+        :return: None.
         """
 
 
@@ -183,14 +173,12 @@ class ScalarFieldBasicInterfaceBase(
     FieldBasicInterfaceAPI[T, DatabaseT, RowT, InterlinkRowT],
 ):
     """
-    Declare a scalar value stored directly on its owning row.
+    Mark a field whose value is stored in the row it belongs to.
 
-    Set field_storage_shape to scalar and leave all link/related-row/owner-row
-    mutation flags false. Concrete updates can change or clear column values
-    without deleting owner rows; lifecycle hooks remain abstract.
+    An update can change or empty the column, but does not affect links or other rows.
 
     Example:
-        >>> ScalarFieldBasicInterfaceAPI.field_storage_shape
+        >>> ScalarFieldBasicInterfaceBase.field_storage_shape
         'scalar'
     """
 
@@ -209,15 +197,13 @@ class RelationFieldBasicInterfaceBase(
     FieldBasicInterfaceAPI[T, DatabaseT, RowT, InterlinkRowT],
 ):
     """
-    Declare a field whose values are reached through relationships.
+    Mark a field whose values are stored in another table and reached by links.
 
-    Set relation shape and mutates_links=True. Related-row creation/deletion
-    and owner-row deletion flags default false; these are class declarations,
-    not enforcement of concrete update policy. Backends define permitted
-    related-row operations while preserving owner rows.
+    An update can change links as well as values. A backend that also creates or deletes
+    rows in the linked table should set the matching flags.
 
     Example:
-        >>> RelationFieldBasicInterfaceAPI.mutates_links
+        >>> RelationFieldBasicInterfaceBase.mutates_links
         True
     """
 

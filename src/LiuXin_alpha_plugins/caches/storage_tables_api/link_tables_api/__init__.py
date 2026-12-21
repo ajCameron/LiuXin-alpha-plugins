@@ -1,9 +1,5 @@
 """
-Export directed link values and cardinality-specific table lookup contracts.
-
-Expose one-to-one, one-to-many, many-to-one and many-to-many APIs, plus
-the shared link base and Item/Calibre UUID lookup specialization. Physical
-link-row payloads and projected link values are separate return surfaces.
+Provide default implementations of the link table interfaces.
 """
 
 __stability__ = "experimental"

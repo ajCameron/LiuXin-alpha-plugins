@@ -1,5 +1,5 @@
 """
-Shared plugin contract values; no host assembly.
+Describe columns whose simplified values identify a row, such as a tag's name.
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """
-CLI command contracts; defined in ``api.cli`` and re-exported here.
+Re-export the CLI command protocols from ``api.cli``.
 """
 
 __stability__ = "stable"

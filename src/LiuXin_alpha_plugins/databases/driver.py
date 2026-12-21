@@ -1,5 +1,5 @@
 """
-Default behaviour for database drivers.
+Provide the default parts of a database driver.
 """
 
 from __future__ import annotations
@@ -16,32 +16,17 @@ from LiuXin_alpha_plugins.api.database.driver.mixins.properties_mixin_api import
 
 class DriverDatabasePropertiesMixinBase(DriverDatabasePropertiesMixinAPI, abc.ABC):
     """
-    Implement the per-column case-sensitivity aliases over the table-level primitives.
+    Provide the two older method names for case sensitivity.
     """
 
     def direct_is_column_case_sensitive(self, table: str, column: str) -> bool:
         """
-        Forward to the canonical case-sensitivity getter.
-
-        This concrete compatibility method forwards arguments unchanged and performs no
-        validation. Backend errors propagate. Return the canonical getter result
-        unchanged.
-
-        Example:
-            >>> from types import SimpleNamespace
-            >>> host = SimpleNamespace(
-            ...     direct_get_case_sensitivity=lambda table, column: False
-            ... )
-            >>> DriverDatabasePropertiesMixinBase.direct_is_column_case_sensitive(
-            ...     host, "works", "work_title"
-            ... )
-            False
+        Return whether capitals matter, by calling ``direct_get_case_sensitivity``.
 
 
-        :param table: Existing table name, canonicalized by the driver.
-        :param column: Physical column name, converted to text and checked against
-            headings.
-        :return: The case-sensitivity boolean from the resolved policy.
+        :param table: Name of an existing table.
+        :param column: Name of a column in that table.
+        :return: True if they matter.
         """
 
         return self.direct_get_case_sensitivity(table, column)
@@ -53,30 +38,13 @@ class DriverDatabasePropertiesMixinBase(DriverDatabasePropertiesMixinAPI, abc.AB
         case_sensitive: bool,
     ) -> None:
         """
-        Forward to the canonical case-sensitivity setter.
-
-        This concrete compatibility method forwards arguments unchanged and performs no
-        validation. Backend errors propagate. Discard the canonical setter result and
-        return None.
-
-        Example:
-            >>> from types import SimpleNamespace
-            >>> calls = []
-            >>> host = SimpleNamespace(
-            ...     direct_set_case_sensitivity=lambda *args: calls.append(args)
-            ... )
-            >>> DriverDatabasePropertiesMixinBase.direct_set_column_case_sensitive(
-            ...     host, "works", "work_title", False
-            ... )
-            >>> calls
-            [('works', 'work_title', False)]
+        Set whether capitals matter, by calling ``direct_set_case_sensitivity``.
 
 
-        :param table: Existing table name, canonicalized by the driver.
-        :param column: Physical column name, converted to text and checked against
-            headings.
-        :param case_sensitive: Exact bool controlling case-sensitive equality.
-        :return: None after the delegated write commits.
+        :param table: Name of an existing table.
+        :param column: Name of a column in that table.
+        :param case_sensitive: True if they matter.
+        :return: None.
         """
 
         self.direct_set_case_sensitivity(table, column, case_sensitive)
@@ -87,9 +55,9 @@ class DatabaseDriverBase[DatabaseContextT = object](
     DatabaseDriverAPI[DatabaseContextT],
 ):
     """
-    Compose the database driver API with the default implementations it offers.
+    Provide the starting point for a database driver.
 
-    Concrete drivers subclass this and implement the remaining abstract methods.
+    Subclass this and implement the remaining abstract methods of ``DatabaseDriverAPI``.
     """
 
 

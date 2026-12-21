@@ -1,4 +1,9 @@
-"""Shared native metadata-source declarations, caches and token helpers."""
+"""
+Provide the base class for plugins that look books up on the web.
+
+:class:`SourceBase` holds what calibre-style metadata sources share: options, a browser,
+small in-memory caches, and helpers that turn titles and authors into search terms.
+"""
 
 from __future__ import annotations
 
@@ -19,6 +24,15 @@ from LiuXin_alpha_plugins.application import _translate as _
 
 
 def _env_truthy(name: str, default: bool = False) -> bool:
+    """
+    Read an on/off setting from an environment variable.
+
+
+    :param name: Environment variable.
+    :param default: Result when the variable is not set.
+    :return: True for ``1``, ``true``, ``yes`` or ``on`` in any case, False for any
+        other value.
+    """
     raw = os.environ.get(name)
     if raw is None:
         return bool(default)
@@ -30,12 +44,30 @@ default_log = logging.getLogger(__name__)
 
 class SourceBase(Plugin):
     """
-    Define shared configuration, browser, cache, token and result contracts for metadata plugins.
+    Look up metadata and covers for books on one website or service.
 
-    Example:
-        Exercise Source with the owning regression module::
+    Subclasses declare ``capabilities`` and implement the matching
+    methods: :meth:`identify` to find metadata, :meth:`download_cover` to fetch covers.
+    Results go into a queue as they arrive, not in the return value. A host is needed
+    from the start, because construction loads the source's preferences.
 
-            python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+
+    :ivar capabilities: What the source can do: ``"identify"``, ``"cover"``, or both.
+    :ivar touched_fields: Metadata fields that :meth:`identify` may fill in, with
+        identifiers written as ``"identifier:isbn"``.
+    :ivar has_html_comments: Whether descriptions are returned as HTML.
+    :ivar supports_gzip_transfer_encoding: Whether to accept compressed responses.
+    :ivar ignore_ssl_errors: Skip certificate checks for this source. This allows its
+        traffic to be tampered with.
+    :ivar cached_cover_url_is_reliable: Whether a cached cover URL is known to lead to a
+        cover.
+    :ivar options: Settings for users to change, each with a ``name`` and ``default``.
+    :ivar config_help_message: Text shown above the settings, or None.
+    :ivar can_get_multiple_covers: Whether the source can return several covers for a
+        book.
+    :ivar auto_trim_covers: Whether borders should be trimmed from its covers.
+    :ivar prefer_results_with_isbn: Whether to rank results that have an ISBN above
+        others from this source.
     """
 
     type = _("Metadata source")
@@ -56,17 +88,16 @@ class SourceBase(Plugin):
 
     def __init__(self, *args, **kwargs):
         """
-        Initialize base state while preserving shared source configuration and caches.
+        Create the source with empty caches and load its preferences.
 
-        Example:
-            Exercise Source.  init   with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Every option's default is added to the preferences, along with an empty
+        ``ignore_fields`` list.
 
 
-        :param args: Positional command-line or initializer arguments.
-        :param kwargs: Keyword arguments forwarded to the shared implementation.
+        :param args: The first argument is the plugin's ZIP path; the rest are ignored.
+        :param kwargs: ``plugin_path`` may be given by name; the rest are ignored.
         :return: None.
+        :raises PluginHostUnavailable: If created without a host.
         """
         plugin_path = kwargs.get("plugin_path", None)
         if plugin_path is None and args:
@@ -85,59 +116,41 @@ class SourceBase(Plugin):
 
     def is_configured(self):
         """
-        Perform the base is configured operation with explicit ordering and failure behavior.
+        Return whether the source has all it needs to run.
 
-        Example:
-            Exercise Source.is configured with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Override this if the source needs an account or key.
 
 
-        :return: True when the described condition is satisfied; otherwise False.
+        :return: True by default.
         """
         return True
 
     def is_customizable(self):
         """
-        Perform the base is customizable operation with explicit ordering and failure behavior.
-
-        Example:
-            Exercise Source.is customizable with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Return whether the source has settings.
 
 
-        :return: True when the described condition is satisfied; otherwise False.
+        :return: Always True, even for a source without options.
         """
         return True
 
     def customization_help(self, gui: bool = False):
         """
-        Perform the base customization help operation with explicit ordering and failure behavior.
-
-        Example:
-            Exercise Source.customization help with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Say that settings are changed in the graphical interface.
 
 
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param gui: Ignored.
+        :return: A fixed message.
         """
         return "This plugin can only be customized using the GUI"
 
     def config_widget(self):
         """
-        Perform the base config widget operation with explicit ordering and failure behavior.
-
-        Example:
-            Exercise Source.config widget with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Refuse to create a settings widget, because none has been ported.
 
 
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :return: Never returns.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError(
             "GUI config widgets for metadata sources are not ported in this environment."
@@ -145,15 +158,10 @@ class SourceBase(Plugin):
 
     def save_settings(self, config_widget):
         """
-        Perform the base save settings operation with explicit ordering and failure behavior.
-
-        Example:
-            Exercise Source.save settings with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Save a settings widget by calling its ``commit`` method, if it has one.
 
 
-        :param config_widget: Configuration widget whose values should be persisted.
+        :param config_widget: Widget to save.
         :return: None.
         """
         if hasattr(config_widget, "commit"):
@@ -161,91 +169,61 @@ class SourceBase(Plugin):
 
     def get_prefs(self):
         """
-        Return prefs under this provider's cache and fallback policy.
-
-        Example:
-            Exercise Source.get prefs with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Return this source's preferences.
 
 
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :return: Dictionary-like object with a ``defaults`` mapping.
+        :raises PluginHostUnavailable: If the source has no host.
         """
         return self._require_runtime().metadata_sources_Source_get_prefs(self)
 
     def user_agent(self):
         """
-        Perform the base user agent operation with explicit ordering and failure behavior.
-
-        Example:
-            Exercise Source.user agent with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Return the ``User-Agent`` header to send.
 
 
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :return: Header value chosen by the host.
+        :raises PluginHostUnavailable: If the source has no host.
         """
         return self._require_runtime().metadata_sources_Source_user_agent(self)
 
     def _rotate_user_agents(self) -> bool:
         """
-        Perform the base rotate user agents operation with explicit ordering and failure behavior.
-
-        Example:
-            Exercise Source. rotate user agents with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Return whether each browser should get a new ``User-Agent``.
 
 
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :return: The ``LIUXIN_WEB_SOURCES_RANDOM_UA`` setting; off by default.
         """
         return _env_truthy("LIUXIN_WEB_SOURCES_RANDOM_UA", default=False)
 
     def _use_rich_headers(self) -> bool:
         """
-        Perform the base use rich headers operation with explicit ordering and failure behavior.
-
-        Example:
-            Exercise Source. use rich headers with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Return whether to send the fuller set of headers a desktop browser would.
 
 
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :return: The ``LIUXIN_WEB_SOURCES_RICH_HEADERS`` setting; on by default.
         """
         return _env_truthy("LIUXIN_WEB_SOURCES_RICH_HEADERS", default=True)
 
     def _create_browser(self):
         """
-        Perform the base create browser operation with explicit ordering and failure behavior.
-
-        Example:
-            Exercise Source. create browser with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Ask the host for a browser configured for this source.
 
 
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :return: New browser.
+        :raises PluginHostUnavailable: If the source has no host.
         """
         return self._require_runtime().metadata_sources_Source_create_browser(self)
 
     def browser(self):
         """
-        Create the standard-library browser adapter used by dependency-light source plugins.
+        Return a browser for one task or thread.
 
-        Example:
-            Exercise Source.browser with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Normally this is a clone of a browser that the source keeps. When ``User-Agent``
+        rotation is on, a new one is created each time.
 
 
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :return: Browser that the caller can use without affecting others.
         """
         if self._rotate_user_agents():
             return self._create_browser()
@@ -254,18 +232,15 @@ class SourceBase(Plugin):
         return self._browser.clone_browser()
 
     def get_related_isbns(self, id_):
-        """
-        Return related isbns under this provider's cache and fallback policy.
+        r"""
+        Find the cached ISBNs that led to one of this source's identifiers.
 
-        Example:
-            Exercise Source.get related isbns with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        The cache lock is held while the results are being iterated, so finish with the
+        iterator promptly.
 
 
-        :param id\\_: Provider identifier used for cache lookup or storage.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param id\_: This source's identifier for a book.
+        :return: Iterator over the ISBNs.
         """
         with self.cache_lock:
             for isbn, query in self._isbn_to_identifier_cache.items():
@@ -274,16 +249,11 @@ class SourceBase(Plugin):
 
     def cache_isbn_to_identifier(self, isbn, identifier):
         """
-        Update cache isbn to identifier while keeping related identifier and cover mappings coherent.
-
-        Example:
-            Exercise Source.cache isbn to identifier with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Remember which of this source's identifiers an ISBN belongs to.
 
 
-        :param isbn: ISBN value used for direct lookup or related-edition resolution.
-        :param identifier: Provider identifier associated with an ISBN cache entry.
+        :param isbn: ISBN.
+        :param identifier: This source's identifier for the book.
         :return: None.
         """
         with self.cache_lock:
@@ -291,67 +261,45 @@ class SourceBase(Plugin):
 
     def cached_isbn_to_identifier(self, isbn):
         """
-        Return cached isbn to identifier when present without network access.
-
-        Example:
-            Exercise Source.cached isbn to identifier with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Look up an ISBN remembered earlier, without using the network.
 
 
-        :param isbn: ISBN value used for direct lookup or related-edition resolution.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param isbn: ISBN.
+        :return: This source's identifier, or None if it is not cached.
         """
         with self.cache_lock:
             return self._isbn_to_identifier_cache.get(isbn, None)
 
     def cache_identifier_to_cover_url(self, id_, url):
-        """
-        Update cache identifier to cover url while keeping related identifier and cover mappings coherent.
-
-        Example:
-            Exercise Source.cache identifier to cover url with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        r"""
+        Remember where a book's cover is.
 
 
-        :param id\\_: Provider identifier used for cache lookup or storage.
-        :param url: Provider URL to normalize, request or associate with cached data.
+        :param id\_: This source's identifier for the book.
+        :param url: Address of the cover.
         :return: None.
         """
         with self.cache_lock:
             self._identifier_to_cover_url_cache[id_] = url
 
     def cached_identifier_to_cover_url(self, id_):
-        """
-        Return cached identifier to cover url when present without network access.
-
-        Example:
-            Exercise Source.cached identifier to cover url with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        r"""
+        Look up a cover address remembered earlier, without using the network.
 
 
-        :param id\\_: Provider identifier used for cache lookup or storage.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param id\_: This source's identifier for the book.
+        :return: Address of the cover, or None if it is not cached.
         """
         with self.cache_lock:
             return self._identifier_to_cover_url_cache.get(id_, None)
 
     def dump_caches(self):
         """
-        Serialize shared source caches for transfer or persistence.
-
-        Example:
-            Exercise Source.dump caches with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Copy both caches, so they can be handed to another process.
 
 
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :return: Dictionary with ``isbn_to_identifier`` and ``identifier_to_cover``
+            mappings.
         """
         with self.cache_lock:
             return {
@@ -361,15 +309,13 @@ class SourceBase(Plugin):
 
     def load_caches(self, dump):
         """
-        Restore shared source caches from a prior serialized dump.
+        Add entries from :meth:`dump_caches` to this source's caches.
 
-        Example:
-            Exercise Source.load caches with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Existing entries stay unless the dump has the same key.
 
 
-        :param dump: Serialized source-cache state to restore.
+        :param dump: Dictionary returned by :meth:`dump_caches`; missing parts are
+            ignored.
         :return: None.
         """
         with self.cache_lock:
@@ -380,18 +326,16 @@ class SourceBase(Plugin):
 
     def get_author_tokens(self, authors, only_first_author=True):
         """
-        Return normalized author search tokens, optionally restricting lookup to the first author.
+        Split author names into words suitable for a search.
 
-        Example:
-            Exercise Source.get author tokens with the owning regression module::
+        Punctuation is removed, and words of one or two letters, "von", "van" and
+        "Unknown" are left out. In a name containing a comma, the first word moves to
+        the end, so ``"Asimov, Isaac"`` gives ``Isaac`` then ``Asimov``.
 
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
 
-
-        :param authors: Author names used to construct or rank the provider query.
-        :param only_first_author: Value supplied for only first author.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param authors: Author names, or None.
+        :param only_first_author: Use only the first author.
+        :return: Iterator over the words, in their original case.
         """
         if not authors:
             return
@@ -415,19 +359,17 @@ class SourceBase(Plugin):
 
     def get_title_tokens(self, title, strip_joiners=True, strip_subtitle=False):
         """
-        Return normalized title search tokens with configurable joiner and subtitle stripping.
+        Split a title into words suitable for a search.
 
-        Example:
-            Exercise Source.get title tokens with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Edition notes in brackets, such as ``(2nd edition)`` or ``[Paperback]``, are
+        removed along with punctuation, and ``1,000`` becomes ``1000``.
 
 
-        :param title: Book title used to construct or rank the provider query.
-        :param strip_joiners: Value supplied for strip joiners.
-        :param strip_subtitle: Value supplied for strip subtitle.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param title: Title, or None.
+        :param strip_joiners: Leave out "a", "and", "the" and "&".
+        :param strip_subtitle: Also remove bracketed text and anything after a colon or
+            slash, unless almost nothing would be left.
+        :return: Iterator over the words, in their original case.
         """
         if not title:
             return
@@ -460,18 +402,16 @@ class SourceBase(Plugin):
 
     def split_jobs(self, jobs, num):
         """
-        Partition work items into a bounded number of balanced job lists.
+        Share work out evenly among a number of groups.
 
-        Example:
-            Exercise Source.split jobs with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Jobs are dealt out in turn, starting from the last, so the original order is not
+        kept.
 
 
-        :param jobs: Work items to partition into balanced job groups.
-        :param num: Maximum number of groups or results requested.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param jobs: Work items.
+        :param num: Number of groups wanted; anything below 1 counts as 1.
+        :return: Lists of jobs. Empty groups are left out, so there may be fewer than
+            ``num``.
         """
         groups = [[] for _ in range(max(1, int(num)))]
         pending = list(jobs)
@@ -484,17 +424,14 @@ class SourceBase(Plugin):
 
     def test_fields(self, mi):
         """
-        Return touched metadata fields that are absent or unusable on a result.
+        Find a field this source promises to fill but left empty on a result.
 
-        Example:
-            Exercise Source.test fields with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        This is a check for testing a source, using ``touched_fields``.
 
 
-        :param mi: Metadata object supplying identifiers or receiving normalized fields.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param mi: Metadata returned by the source.
+        :return: Name of one missing field, or None if every field is present. When
+            several are missing, which one is returned is arbitrary.
         """
         for key in self.touched_fields:
             if key.startswith("identifier:"):
@@ -507,15 +444,13 @@ class SourceBase(Plugin):
 
     def clean_downloaded_metadata(self, mi):
         """
-        Perform the base clean downloaded metadata operation with explicit ordering and failure behavior.
+        Tidy a result by calling its ``clean`` method, for English or unknown languages.
 
-        Example:
-            Exercise Source.clean downloaded metadata with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Other languages are left alone, because the tidying uses English capitalization.
+        Objects without a ``clean`` method are also left alone.
 
 
-        :param mi: Metadata object supplying identifiers or receiving normalized fields.
+        :param mi: Metadata to tidy in place.
         :return: None.
         """
         docase = getattr(mi, "language", None) == "eng" or getattr(
@@ -537,23 +472,23 @@ class SourceBase(Plugin):
         prefs_name="max_covers",
     ):
         """
-        Perform the base download multiple covers operation with explicit ordering and failure behavior.
+        Download several covers at once, with one thread each.
 
-        Example:
-            Exercise Source.download multiple covers with the owning regression module::
+        This returns when every download has finished, the time is up or ``abort`` is
+        set. Threads still running then are left to finish in the background and may
+        still add covers to the queue.
 
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
 
-
-        :param title: Book title used to construct or rank the provider query.
-        :param authors: Author names used to construct or rank the provider query.
-        :param urls: Ordered cover or provider URLs to process.
-        :param get_best_cover: Stop after the best usable cover when true.
-        :param timeout: Maximum duration in seconds for the network or worker operation.
-        :param result_queue: Queue receiving normalized metadata or cover results.
-        :param abort: Event-like cancellation signal checked before and during network work.
-        :param log: Logger receiving structured provider diagnostics.
-        :param prefs_name: Preference key controlling the cover-result limit.
+        :param title: Title of the book, used only in the log.
+        :param authors: Authors of the book, used only in the log.
+        :param urls: Addresses of the covers, best first.
+        :param get_best_cover: Download only the first.
+        :param timeout: Seconds to wait overall, and also the limit for each request.
+        :param result_queue: Queue that receives ``(source, image bytes)`` pairs.
+        :param abort: Event that stops the wait when set.
+        :param log: Log function.
+        :param prefs_name: Preference holding the maximum number of covers; None or
+            empty for no maximum.
         :return: None.
         """
         if not urls:
@@ -585,18 +520,16 @@ class SourceBase(Plugin):
 
     def download_image(self, url, timeout, log, result_queue):
         """
-        Resolve and download cover candidates, honor cancellation and enqueue valid image bytes.
+        Download one cover and put it in the queue.
 
-        Example:
-            Exercise Source.download image with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Any failure is logged and otherwise ignored, so an address without a result
+        simply adds nothing. The data is not checked to be an image.
 
 
-        :param url: Provider URL to normalize, request or associate with cached data.
-        :param timeout: Maximum duration in seconds for the network or worker operation.
-        :param log: Logger receiving structured provider diagnostics.
-        :param result_queue: Queue receiving normalized metadata or cover results.
+        :param url: Address of the cover.
+        :param timeout: Seconds to allow for the request.
+        :param log: Log function.
+        :param result_queue: Queue that receives a ``(source, image bytes)`` pair.
         :return: None.
         """
         try:
@@ -614,53 +547,40 @@ class SourceBase(Plugin):
 
     def get_book_url(self, identifiers):
         """
-        Return canonical provider link tuples for recognized metadata identifiers.
+        Return a link to the book's page on this source.
 
-        Example:
-            Exercise Source.get book url with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        The default has no links.
 
 
-        :param identifiers: Metadata identifier mapping used for direct lookup and cache
-            resolution.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param identifiers: The book's identifiers, keyed by type.
+        :return: An ``(identifier type, identifier, URL)`` tuple, or None if the source
+            does not recognize any of them.
         """
         return None
 
     def get_book_url_name(self, idtype, idval, url):
         """
-        Return canonical provider link tuples for recognized metadata identifiers.
-
-        Example:
-            Exercise Source.get book url name with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Return the text to show for a link from :meth:`get_book_url`.
 
 
-        :param idtype: Provider identifier scheme displayed by a source link.
-        :param idval: Provider identifier value displayed by a source link.
-        :param url: Provider URL to normalize, request or associate with cached data.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param idtype: Identifier type.
+        :param idval: Identifier.
+        :param url: Address of the page.
+        :return: The source's name by default.
         """
         return self.name
 
     def get_book_urls(self, identifiers):
         """
-        Return canonical provider link tuples for recognized metadata identifiers.
+        Return every link to the book on this source.
 
-        Example:
-            Exercise Source.get book urls with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Override this for a source that can offer several; the default
+        wraps :meth:`get_book_url`.
 
 
-        :param identifiers: Metadata identifier mapping used for direct lookup and cache
-            resolution.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param identifiers: The book's identifiers, keyed by type.
+        :return: Sequence of ``(identifier type, identifier, URL)`` tuples, possibly
+            empty.
         """
         data = self.get_book_url(identifiers)
         if data is None:
@@ -669,53 +589,36 @@ class SourceBase(Plugin):
 
     def get_cached_cover_url(self, identifiers):
         """
-        Return cached cover url when present without network access.
-
-        Example:
-            Exercise Source.get cached cover url with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Return the address of the book's cover, using only cached information.
 
 
-        :param identifiers: Metadata identifier mapping used for direct lookup and cache
-            resolution.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param identifiers: The book's identifiers, keyed by type.
+        :return: Address of the cover, or None. The default is always None; sources with
+            covers should override it.
         """
         return None
 
     def id_from_url(self, url):
         """
-        Extract a normalized provider identifier from a recognized canonical URL.
-
-        Example:
-            Exercise Source.id from url with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Recognize a link to a book on this source.
 
 
-        :param url: Provider URL to normalize, request or associate with cached data.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param url: Address to examine.
+        :return: An ``(identifier type, identifier)`` tuple, or None if it is not one of
+            this source's pages. The default is always None.
         """
         return None
 
     def identify_results_keygen(self, title=None, authors=None, identifiers={}):
         """
-        Build the stable comparison key used to rank one source's identify results.
-
-        Example:
-            Exercise Source.identify results keygen with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        Return a sort key that puts this source's best results first.
 
 
-        :param title: Book title used to construct or rank the provider query.
-        :param authors: Author names used to construct or rank the provider query.
-        :param identifiers: Metadata identifier mapping used for direct lookup and cache
-            resolution.
-        :return: The normalized provider value, metadata result or collection described
-            above.
+        :param title: Title searched for.
+        :param authors: Author names searched for.
+        :param identifiers: Identifiers searched for.
+        :return: Function taking a metadata result and returning its sort key.
+        :raises PluginHostUnavailable: If the source has no host.
         """
         return self._require_runtime().metadata_sources_Source_identify_results_keygen(
             self, title, authors, identifiers
@@ -732,23 +635,22 @@ class SourceBase(Plugin):
         timeout=30,
     ):
         """
-        Run provider lookup, honor cancellation, isolate per-result failures and enqueue normalized metadata.
+        Search for a book and queue the metadata found.
 
-        Example:
-            Exercise Source.identify with the owning regression module::
+        The default finds nothing. An implementation should put each result in
+        ``result_queue`` as soon as it has it, stop early once ``abort`` is set, and use
+        whichever search details were given.
 
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
 
-
-        :param log: Logger receiving structured provider diagnostics.
-        :param result_queue: Queue receiving normalized metadata or cover results.
-        :param abort: Event-like cancellation signal checked before and during network work.
-        :param title: Book title used to construct or rank the provider query.
-        :param authors: Author names used to construct or rank the provider query.
-        :param identifiers: Metadata identifier mapping used for direct lookup and cache
-            resolution.
-        :param timeout: Maximum duration in seconds for the network or worker operation.
-        :return: None.
+        :param log: Log for messages and errors.
+        :param result_queue: Queue that receives metadata objects.
+        :param abort: Event that is set when the search should stop.
+        :param title: Title, if known.
+        :param authors: Author names, if known.
+        :param identifiers: Identifiers keyed by type. Do not modify this; the default
+            is a shared dictionary.
+        :param timeout: Seconds to allow for each network request.
+        :return: None on success, or a message describing the failure.
         """
         return None
 
@@ -764,23 +666,21 @@ class SourceBase(Plugin):
         get_best_cover=False,
     ):
         """
-        Resolve and download cover candidates, honor cancellation and enqueue valid image bytes.
+        Find a book's cover and queue the image.
 
-        Example:
-            Exercise Source.download cover with the owning regression module::
-
-                python -m pytest -q tests/metadata/web_sources/test_web_sources_base.py
+        The default finds nothing. An implementation should
+        try :meth:`get_cached_cover_url` first and otherwise run :meth:`identify`.
 
 
-        :param log: Logger receiving structured provider diagnostics.
-        :param result_queue: Queue receiving normalized metadata or cover results.
-        :param abort: Event-like cancellation signal checked before and during network work.
-        :param title: Book title used to construct or rank the provider query.
-        :param authors: Author names used to construct or rank the provider query.
-        :param identifiers: Metadata identifier mapping used for direct lookup and cache
-            resolution.
-        :param timeout: Maximum duration in seconds for the network or worker operation.
-        :param get_best_cover: Stop after the best usable cover when true.
+        :param log: Log for messages and errors.
+        :param result_queue: Queue that receives ``(source, image bytes)`` pairs.
+        :param abort: Event that is set when the download should stop.
+        :param title: Title, if known.
+        :param authors: Author names, if known.
+        :param identifiers: Identifiers keyed by type. Do not modify this; the default
+            is a shared dictionary.
+        :param timeout: Seconds to allow for each network request.
+        :param get_best_cover: Return only the best cover when the source has several.
         :return: None.
         """
         return None

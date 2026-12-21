@@ -1,8 +1,5 @@
 """
-Declare DatabaseSearchMixinAPI operations for database facade implementations.
-
-Abstract bodies perform no backend work. Concrete behavior and its limitations are
-described for callers without changing that implementation.
+Define how the facade finds rows and values.
 """
 
 from __future__ import annotations
@@ -17,35 +14,21 @@ if TYPE_CHECKING:
 
 class DatabaseSearchMixinAPI[RowT](abc.ABC):
     """
-    Specify Row searches, scans, value sets and grouped iteration.
+    Find rows and collect column values.
 
-    Implement every abstract member before instantiating this interface. Backend
-    resource and transaction policies remain the concrete implementation responsibility.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DatabaseSearchMixinAPI)
-        True
+    The method notes describe LiuXin's own ``Database`` class.
     """
 
     @abc.abstractmethod
     def search(self, table: str, column: str, search_term: Any) -> list["RowT"]:
         """
-        Wrap every result of a single-column wrapper search in a facade Row.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Backend validation and coercion determine comparison behavior; the facade itself
-        does not convert the value. None matches SQL NULL on all supported SQL backends.
-
-        Example:
-            For an open db, db.search("works", "work_title", "Example") performs the
-            wrapper exact-match search and returns Rows.
+        Find the rows whose column has a given value.
 
 
-        :param table: Target table name.
-        :param column: Column to compare.
-        :param search_term: Search value passed unchanged to the wrapper.
-        :return: List of Rows, or [] when the backend finds no matches.
+        :param table: Name of the table.
+        :param column: Name of the column.
+        :param search_term: Value to match exactly, or None to find empty values.
+        :return: The matching rows.
         """
 
     @abc.abstractmethod
@@ -53,41 +36,26 @@ class DatabaseSearchMixinAPI[RowT](abc.ABC):
         self, search_index: SearchIndex, iterator_return: bool = False
     ) -> Any:
         """
-        Delegate a backend multi-column query and eagerly wrap every returned record.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior: No
-        query rewriting or validation is added here. Available comparison operators and
-        cross-table support depend on the driver; the legacy surface does not promise
-        arbitrary joins.
-
-        Example:
-            On a driver supporting multi-column predicates,
-            db.multi_column_search(predicates, iterator_return=True) still consumes the
-            backend result into a Row list.
+        Find the rows that meet several conditions at once.
 
 
-        :param search_index: Backend search specification, conventionally
-            column/operator/value triples.
-        :param iterator_return: Forward the backend iterator preference; this facade
-            still returns a list.
-        :return: Materialized list of Rows regardless of iterator_return.
+        :param search_index: Conditions as ``(column, operator, value)``, such as
+            ``("work_id", "IN", [1, 2])``. All the columns must be in the same table.
+        :param iterator_return: Read the rows one at a time internally. The result is
+            still a list.
+        :return: The matching rows.
         """
 
     @abc.abstractmethod
     def get_unique(self, target_column: str) -> set[Any]:
         """
-        Return the non-iterator unique-value set for a column.
+        Return the different values in a column.
 
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Return the non-iterator unique-value set for a column.
-
-        Example:
-            For an open db, db.get_unique("work_title") requests the same set as
-            db.get_values_set("work_title").
+        This is the same as :meth:`get_values_set`.
 
 
-        :param target_column: Column identifier understood by the backend.
-        :return: Set returned by get_values_set.
+        :param target_column: Name of the column. Its table is found automatically.
+        :return: Set of values.
         """
 
     @overload
@@ -96,11 +64,12 @@ class DatabaseSearchMixinAPI[RowT](abc.ABC):
         self, target_column: str, iterator_return: Literal[False] = False
     ) -> set[Any]:
         """
-        Return distinct values in the requested column.
+        Return the different values in a column.
 
-        :param target_column: Column whose distinct values are requested.
-        :param iterator_return: Return a lazy iterator when true, otherwise a materialized set.
-        :return: Distinct values as a set or iterator.
+
+        :param target_column: Name of the column. Its table is found automatically.
+        :param iterator_return: Return an iterator instead of a set.
+        :return: The values.
         """
         ...
 
@@ -110,11 +79,12 @@ class DatabaseSearchMixinAPI[RowT](abc.ABC):
         self, target_column: str, iterator_return: Literal[True]
     ) -> Iterator[Any]:
         """
-        Return distinct values in the requested column.
+        Return the different values in a column.
 
-        :param target_column: Column whose distinct values are requested.
-        :param iterator_return: Return a lazy iterator when true, otherwise a materialized set.
-        :return: Distinct values as a set or iterator.
+
+        :param target_column: Name of the column. Its table is found automatically.
+        :param iterator_return: Return an iterator instead of a set.
+        :return: The values.
         """
         ...
 
@@ -124,11 +94,12 @@ class DatabaseSearchMixinAPI[RowT](abc.ABC):
         self, target_column: str, iterator_return: bool
     ) -> set[Any] | Iterator[Any]:
         """
-        Return distinct values in the requested column.
+        Return the different values in a column.
 
-        :param target_column: Column whose distinct values are requested.
-        :param iterator_return: Return a lazy iterator when true, otherwise a materialized set.
-        :return: Distinct values as a set or iterator.
+
+        :param target_column: Name of the column. Its table is found automatically.
+        :param iterator_return: Return an iterator instead of a set.
+        :return: The values.
         """
         ...
 
@@ -137,58 +108,34 @@ class DatabaseSearchMixinAPI[RowT](abc.ABC):
         self, target_column: str, iterator_return: bool = False
     ) -> set[Any] | Iterator[Any]:
         """
-        Choose the driver unique-value set or iterator for a column.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Values are returned directly without Row wrapping or facade conversion.
-
-        Example:
-            For an open db, values = db.get_values_set("work_title",
-            iterator_return=False) collects distinct title values.
+        Return the different values in a column.
 
 
-        :param target_column: Column identifier used to locate its table.
-        :param iterator_return: True selects the driver iterator; False selects its set
-            result.
-        :return: Backend iterator or set of distinct values, according to
-            iterator_return.
+        :param target_column: Name of the column. Its table is found automatically.
+        :param iterator_return: Return an iterator instead of a set.
+        :return: The values.
         """
 
     @abc.abstractmethod
     def get_row_from_id(self, table: str, row_id: int) -> Optional["RowT"]:
         """
-        Fetch one stored record and wrap it unless the wrapper returns a false value.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Fetch one stored record and wrap it unless the wrapper returns a false value.
-
-        Example:
-            For an open db, row = db.get_row_from_id("works", work_id) retrieves that
-            identity or None.
+        Return one row by ID.
 
 
-        :param table: Table to query.
-        :param row_id: Row identity passed unchanged to the wrapper.
-        :return: Row bound to this facade, or None when no record is returned.
+        :param table: Name of the table.
+        :param row_id: ID of the row.
+        :return: The row, or None if it does not exist.
         """
 
     @abc.abstractmethod
     def get_random_row(self, table: str) -> "RowT":
         """
-        Wrap the record selected by the backend random-row helper.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        There is no missing-result guard. Under the current SQLite backend, an empty
-        table produces a Row with table=None whose row_id access fails.
-
-        Example:
-            For a nonempty works table, db.get_random_row("works") returns one existing
-            work Row.
+        Return a row chosen at random.
 
 
-        :param table: Table from which to choose a record.
-        :return: Row bound to this facade; an empty backend result can produce an
-            untyped Row.
+        :param table: Name of the table. Check first that it has rows: for an empty
+            table the result is a row object without a table or an ID.
+        :return: The row.
         """
 
     @abc.abstractmethod
@@ -200,25 +147,16 @@ class DatabaseSearchMixinAPI[RowT](abc.ABC):
         reverse: bool = False,
     ) -> Union[list["RowT"], Iterator["RowT"]]:
         """
-        Return an unsorted Row iterator or an optionally sorted materialized list.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior: List
-        mode delegates sorting to the wrapper. Iterator mode rejects reverse=True or any
-        non-None sort column before returning the generator.
-
-        Example:
-            For an open db, db.get_all_rows("works", iterator_return=False,
-            sort_column="work_id", reverse=True) requests a descending list.
+        Return every row of a table.
 
 
-        :param table: Table to scan.
-        :param iterator_return: True returns a lazy iterator; False materializes all
-            records.
-        :param sort_column: Optional sort column, supported only in list mode.
-        :param reverse: Request descending order, supported only in list mode.
-        :return: Row iterator or list according to iterator_return.
-        :raises NotImplementedError: Sorting or reverse order is requested in iterator
-            mode.
+        :param table: Name of the table.
+        :param iterator_return: Return an iterator, which uses little memory. Pass False
+            for a list, which can be sorted.
+        :param sort_column: Column to sort by; only for a list.
+        :param reverse: Sort in descending order; only for a list.
+        :return: The rows.
+        :raises NotImplementedError: If an iterator is asked to sort.
         """
 
     @abc.abstractmethod
@@ -226,22 +164,13 @@ class DatabaseSearchMixinAPI[RowT](abc.ABC):
         self, column: str, target_table: Optional[str] = None
     ) -> Iterator[list["RowT | None"]]:
         """
-        Yield one Row list per distinct grouping value, optionally following cross-table
-        links.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior: For
-        another target table, concatenate endpoints linked from each matching source Row
-        without deduplication. Distinct-value order is backend-defined. NULL values form their own group.
-
-        Example:
-            For an open db, list(db.chunk_iterator("work_title")) groups works by
-            distinct title values, with no promise of a fixed number of Rows per group.
+        Go through a table's rows in groups that share a value in one column.
 
 
-        :param column: Grouping column converted to text and resolved to its owning
-            table.
-        :param target_table: Target table for returned Rows; None or the column table
-            returns direct matches.
-        :return: Generator of Row lists; groups can be empty and have no fixed size
-            bound.
+        :param column: Column to group by. Its table is found automatically.
+        :param target_table: Name of another table, to return the linked rows from there
+            instead of the grouped rows themselves. A row can then appear more than once
+            in a group.
+        :return: Iterator over the groups, each a list of rows. The rows with an empty
+            value form one group.
         """

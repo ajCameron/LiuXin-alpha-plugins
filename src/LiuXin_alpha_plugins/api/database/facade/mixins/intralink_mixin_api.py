@@ -1,8 +1,5 @@
 """
-Directed relationships within one database table.
-
-Abstract declarations describe the concrete facade conventions; their bodies do not
-execute database operations. get_intralinked_rows returns opposite endpoint Rows.
+Define how the facade links rows within one table.
 """
 
 from __future__ import annotations
@@ -14,15 +11,12 @@ from typing import Optional
 
 class DatabaseIntralinkRowsMixinAPI[RowT](abc.ABC):
     """
-    Declare directed relationships within one database table.
+    Create, read and remove links between rows of the same table.
 
-    Implement all abstract members before instantiation. get_intralinked_rows
-    returns opposite endpoint Rows.
+    An example is a work that is a sequel to another. A link has a direction, from the
+    *primary* row to the *secondary* row.
 
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DatabaseIntralinkRowsMixinAPI)
-        True
+    The method notes describe LiuXin's own ``Database`` class.
     """
 
     @abc.abstractmethod
@@ -30,18 +24,17 @@ class DatabaseIntralinkRowsMixinAPI[RowT](abc.ABC):
         self, primary_row: "RowT", secondary_row: "RowT", link_type: str
     ) -> "RowT":
         """
-        Insert one complete directed relationship between rows in the same table.
+        Link two rows of the same table.
 
-        Normalize the type and enforce configured preference restrictions before
-        inserting. The complete insert and readback share one macro transaction;
-        constraint failures leave no placeholder. Nested calls use a savepoint.
 
-        :param primary_row: Persisted outgoing endpoint.
-        :param secondary_row: Persisted incoming endpoint in the same table.
-        :param link_type: Type converted to text, stripped and lowercased.
-        :return: Persisted relationship Row.
-        :raises InputIntegrityError: Invalid endpoints or a preference-rejected type.
-        :raises DatabaseIntegrityError: A database constraint rejects the relationship.
+        :param primary_row: Row the link starts from.
+        :param secondary_row: Row the link leads to, in the same table.
+        :param link_type: Type of the link. It is stored in lower case without
+            surrounding spaces.
+        :return: The new link row.
+        :raises InputIntegrityError: If the rows cannot be linked or the type is not
+            allowed.
+        :raises DatabaseIntegrityError: If the link breaks a rule of the database.
         """
 
     @abc.abstractmethod
@@ -49,24 +42,16 @@ class DatabaseIntralinkRowsMixinAPI[RowT](abc.ABC):
         self, primary_row: "RowT", secondary_row: "RowT"
     ) -> Optional["RowT"]:
         """
-        Find the unique directed self-link for an endpoint pair.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        Validate that a self-link table exists, search by primary ID, then compare
-        secondary IDs as text. Type is not filtered, so differently typed matches can be
-        ambiguous.
-
-        Example:
-            For same-table Rows, db.get_intralink_row(first, second) looks only in the
-            first-to-second direction.
+        Return the link row that leads from one row to another.
 
 
-        :param primary_row: Primary endpoint.
-        :param secondary_row: Secondary endpoint from the same table.
-        :return: Matching link Row, or None when absent.
-        :raises InputIntegrityError: Tables differ or the self-link table is
-            unavailable.
-        :raises DatabaseIntegrityError: More than one link matches the directed pair.
+        :param primary_row: Row the link starts from.
+        :param secondary_row: Row the link leads to, in the same table.
+        :return: The link row, or None if there is no link in this direction.
+        :raises InputIntegrityError: If the rows are in different tables or the table
+            has no such links.
+        :raises DatabaseIntegrityError: If there are several links, for example of
+            different types.
         """
 
     @abc.abstractmethod
@@ -78,25 +63,15 @@ class DatabaseIntralinkRowsMixinAPI[RowT](abc.ABC):
         link_type_filter: Optional[str] = None,
     ) -> list["RowT"]:
         """
-        Collect self-link Rows mentioning a seed in either endpoint column.
-
-        Abstract hook; subclasses supply the operation. Concrete Database behavior:
-        There is no deduplication or priority sort; a self-link can appear twice when
-        both directions are requested. With both direction flags false the result is
-        empty, although schema columns are still resolved.
-
-        Example:
-            For a seed Row, db.get_intralink_rows(seed, primary=False, secondary=True)
-            returns incoming self-links.
+        Return the link rows that start from or lead to a row.
 
 
-        :param row: Seed Row.
-        :param primary: Include relationships where the seed is primary.
-        :param secondary: Include relationships where the seed is secondary.
-        :param link_type_filter: Optional type compared as text without stripping or
-            lowercasing.
-        :return: Link Row list, primary-query results followed by secondary-query
-            results.
+        :param row: Row to look for.
+        :param primary: Include links that start from the row.
+        :param secondary: Include links that lead to the row.
+        :param link_type_filter: Only include links of exactly this type; None includes
+            every type. Types are stored in lower case.
+        :return: The link rows, those that start from the row first.
         """
 
     @abc.abstractmethod
@@ -104,17 +79,17 @@ class DatabaseIntralinkRowsMixinAPI[RowT](abc.ABC):
         self, primary_row: Optional["RowT"], secondary_row: Optional["RowT"]
     ) -> list["RowT"]:
         """
-        Return the opposite endpoint Rows of directed self-links.
+        Return the rows at the other end of a row's links.
 
-        Supply exactly one seed. A primary seed returns outgoing targets; a
-        secondary seed returns incoming sources. Distinct relationships may yield
-        the same endpoint more than once. Use get_intralink_rows for link records.
+        Give one of the two arguments: ``primary_row`` to follow links away from it, or
+        ``secondary_row`` to follow links back from it.
 
-        :param primary_row: Persisted outgoing seed, or None.
-        :param secondary_row: Persisted incoming seed, or None.
-        :return: Opposite endpoint Rows in query order.
-        :raises InputIntegrityError: Invalid seed combination or missing identity.
-        :raises DatabaseIntegrityError: A relationship references a missing endpoint.
+
+        :param primary_row: Row the links start from, or None.
+        :param secondary_row: Row the links lead to, or None.
+        :return: The linked rows. A row linked twice appears twice.
+        :raises InputIntegrityError: If neither or both are given, or the row has no ID.
+        :raises DatabaseIntegrityError: If a link leads to a missing row.
         """
 
     @abc.abstractmethod
@@ -122,20 +97,15 @@ class DatabaseIntralinkRowsMixinAPI[RowT](abc.ABC):
         self, primary_row: Optional["RowT"], secondary_row: Optional["RowT"]
     ) -> None:
         """
-        Delete a unique directed pair or every link in one endpoint direction.
+        Remove links within a table. The rows themselves stay.
 
-        Both seeds select a unique pair; only a primary seed selects all outgoing links.
-        Only a secondary seed selects all incoming links. The complete deletion uses
-        one macro transaction and preserves any outer caller transaction.
-
-        Example:
-            For a valid seed, db.unlinked_intralink(primary_row=seed,
-            secondary_row=None) removes its outgoing links and retains endpoint records.
+        Give both rows to remove the link from one to the other. Give only one to remove
+        every link that starts from it, or every link that leads to it.
 
 
-        :param primary_row: Primary seed, or None for incoming-only deletion.
-        :param secondary_row: Secondary seed, or None to delete all outgoing links.
-        :return: None; a missing explicitly requested pair is a no-op.
-        :raises InputIntegrityError: Both seeds are None.
-        :raises DatabaseIntegrityError: A requested pair has more than one link.
+        :param primary_row: Row the links start from, or None.
+        :param secondary_row: Row the links lead to, or None.
+        :return: None, even if there was nothing to remove.
+        :raises InputIntegrityError: If neither row is given.
+        :raises DatabaseIntegrityError: If the two rows have several links.
         """

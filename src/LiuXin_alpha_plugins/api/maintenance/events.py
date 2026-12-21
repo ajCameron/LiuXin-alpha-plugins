@@ -1,9 +1,8 @@
 """
-Represent maintenance requests as immutable, slotted dataclasses.
+Define the events that maintenance plugins receive.
 
-Each custom initializer assigns a fresh monotonic timestamp and UUID string. These
-records validate integer conversions but do not verify schema names, supported kinds
-or row existence.
+An event cannot be changed after it is created. Each has an ID and a creation time,
+which only makes sense in comparison with other events from the same run of the program.
 """
 
 from __future__ import annotations
@@ -30,15 +29,17 @@ MaintenanceEventKind = Literal[
 @dataclasses.dataclass(frozen=True, slots=True)
 class MaintenanceEvent:
     """
-    Store an event kind, monotonic creation time and UUID identity.
-
-    The frozen, slotted record uses generated defaults; annotations do not validate kind
-    membership.
+    Hold what every maintenance event has.
 
     Example:
         >>> event = MaintenanceEvent("tick")
         >>> event.kind, bool(event.event_id)
         ('tick', True)
+
+
+    :ivar kind: What kind of event this is.
+    :ivar created_at: When it was created, on the :func:`time.monotonic` clock.
+    :ivar event_id: Unique ID of the event.
     """
 
     kind: MaintenanceEventKind
@@ -49,14 +50,16 @@ class MaintenanceEvent:
 @dataclasses.dataclass(frozen=True, slots=True)
 class DirtyRowEvent(MaintenanceEvent):
     """
-    Identify a changed row by table and integer ID.
-
-    kind can distinguish new_dirty_row from dirty_row; it is stored as supplied.
+    Say that a row was added or changed.
 
     Example:
-        >>> event = DirtyRowEvent("creators", "7")
+        >>> event = DirtyRowEvent("creators", 7)
         >>> event.kind, event.row_id
         ('dirty_row', 7)
+
+
+    :ivar table: Name of the row's table.
+    :ivar row_id: ID of the row.
     """
 
     table: str = ""
@@ -66,22 +69,12 @@ class DirtyRowEvent(MaintenanceEvent):
         self, table: str, row_id: int, *, kind: MaintenanceEventKind = "dirty_row"
     ) -> None:
         """
-        Initialize immutable event fields with fresh timing and identity metadata.
-
-        Integer fields are coerced with int(); table/name/reason text uses str(value or
-        ""). Conversion errors propagate. Tick and shutdown kinds are fixed;
-        DirtyRowEvent accepts its supplied kind.
-
-        Example:
-            >>> event = DirtyRowEvent("creators", "7")
-            >>> event.kind, event.row_id
-            ('dirty_row', 7)
+        Create the event.
 
 
-        :param table: Table associated with the row or operation.
-        :param row_id: Row identifier converted to int by event/callback construction.
-        :param kind: Event kind stored without runtime membership validation; defaults
-            to dirty_row.
+        :param table: Name of the row's table.
+        :param row_id: ID of the row.
+        :param kind: ``"dirty_row"`` for a change or ``"new_dirty_row"`` for a new row.
         :return: None.
         """
         object.__setattr__(self, "kind", kind)
@@ -94,11 +87,17 @@ class DirtyRowEvent(MaintenanceEvent):
 @dataclasses.dataclass(frozen=True, slots=True)
 class RowChangeEvent(DirtyRowEvent):
     """
-    Describe a committed or in-transaction physical row change from the journal.
+    Say exactly how a row changed, from the catalogue's record of changes.
 
-    before/after contain identity columns, including foreign-key IDs needed for
-    deletion cleanup. Display values are read on the handler's bound connection.
-    change_id is monotonic within this catalogue's journal and survives restart.
+    Other columns are not included; read them through the plugin's connection.
+
+
+    :ivar change_id: Number of the change. It rises with each change and is never reused
+        in this catalogue.
+    :ivar operation: ``"insert"``, ``"update"``, ``"delete"`` or ``"manual"``.
+    :ivar before: The row's ID columns before the change, including those that point to
+        other rows, or None.
+    :ivar after: The same columns after the change, or None.
     """
 
     change_id: int = 0
@@ -117,10 +116,17 @@ class RowChangeEvent(DirtyRowEvent):
         after: Mapping[str, object] | None = None,
     ) -> None:
         """
-        Create an immutable journal event with copied before/after identity mappings.
+        Create the event from a recorded change.
 
-        The durable change ID defines event_id. Inserts use the new-row event kind;
-        other operations retain the ordinary dirty-row kind for existing consumers.
+
+        :param table: Name of the row's table.
+        :param row_id: ID of the row.
+        :param change_id: Number of the change. It also becomes the event's ID, so a
+            repeated delivery can be recognized.
+        :param operation: What happened to the row.
+        :param before: ID columns before the change, or None. They are copied.
+        :param after: ID columns after the change, or None. They are copied.
+        :return: None.
         """
         DirtyRowEvent.__init__(
             self,
@@ -142,12 +148,19 @@ class RowChangeEvent(DirtyRowEvent):
 @dataclasses.dataclass(frozen=True, slots=True)
 class DirtyInterlinkEvent(MaintenanceEvent):
     """
-    Describe a changed relationship with two endpoint tables and IDs.
+    Say that a link between two rows has changed.
 
     Example:
         >>> event = DirtyInterlinkEvent("UPDATE", "creators", "titles", 1, 2)
         >>> event.kind, event.table2_id
         ('dirty_interlink', 2)
+
+
+    :ivar update_type: What happened to the link.
+    :ivar table1: Name of the first row's table.
+    :ivar table2: Name of the second row's table.
+    :ivar table1_id: ID of the first row.
+    :ivar table2_id: ID of the second row.
     """
 
     update_type: str = ""
@@ -160,23 +173,14 @@ class DirtyInterlinkEvent(MaintenanceEvent):
         self, update_type: str, table1: str, table2: str, table1_id: int, table2_id: int
     ) -> None:
         """
-        Initialize immutable event fields with fresh timing and identity metadata.
-
-        Integer fields are coerced with int(); table/name/reason text uses str(value or
-        ""). Conversion errors propagate. Tick and shutdown kinds are fixed;
-        DirtyRowEvent accepts its supplied kind.
-
-        Example:
-            >>> event = DirtyInterlinkEvent("UPDATE", "creators", "titles", 1, 2)
-            >>> event.kind, event.table2_id
-            ('dirty_interlink', 2)
+        Create the event.
 
 
-        :param update_type: Relationship change label; false values become empty text.
-        :param table1: First relationship endpoint table.
-        :param table2: Second relationship endpoint table.
-        :param table1_id: First endpoint identifier, converted to int.
-        :param table2_id: Second endpoint identifier, converted to int.
+        :param update_type: What happened to the link. The text is not checked.
+        :param table1: Name of the first row's table.
+        :param table2: Name of the second row's table.
+        :param table1_id: ID of the first row.
+        :param table2_id: ID of the second row.
         :return: None.
         """
         object.__setattr__(self, "kind", "dirty_interlink")
@@ -192,11 +196,16 @@ class DirtyInterlinkEvent(MaintenanceEvent):
 @dataclasses.dataclass(frozen=True, slots=True)
 class RenameRequestEvent(MaintenanceEvent):
     """
-    Store a requested name change with an integer item ID.
+    Ask for a row to be given a new name.
 
     Example:
-        >>> RenameRequestEvent(1, "creators", None).value
-        ''
+        >>> RenameRequestEvent(1, "creators", "Ann Leckie").value
+        'Ann Leckie'
+
+
+    :ivar item_id: ID of the row.
+    :ivar table: Name of the row's table.
+    :ivar value: The new name.
     """
 
     item_id: int = 0
@@ -205,21 +214,12 @@ class RenameRequestEvent(MaintenanceEvent):
 
     def __init__(self, item_id: int, table: str, value: str) -> None:
         """
-        Initialize immutable event fields with fresh timing and identity metadata.
-
-        Integer fields are coerced with int(); table/name/reason text uses str(value or
-        ""). Conversion errors propagate. Tick and shutdown kinds are fixed;
-        DirtyRowEvent accepts its supplied kind.
-
-        Example:
-            >>> RenameRequestEvent(1, "creators", None).value
-            ''
+        Create the event.
 
 
-        :param item_id: Identifier of the row to rename.
-        :param table: Table associated with the row or operation.
-        :param value: Requested new name; event construction converts false values to
-            empty text.
+        :param item_id: ID of the row.
+        :param table: Name of the row's table.
+        :param value: The new name. None becomes empty text.
         :return: None.
         """
         object.__setattr__(self, "kind", "rename_request")
@@ -233,7 +233,7 @@ class RenameRequestEvent(MaintenanceEvent):
 @dataclasses.dataclass(frozen=True, slots=True)
 class TickEvent(MaintenanceEvent):
     """
-    Request a scheduling pass when no queued work is available.
+    Give plugins a chance to run when nothing has changed.
 
     Example:
         >>> TickEvent().kind
@@ -242,15 +242,7 @@ class TickEvent(MaintenanceEvent):
 
     def __init__(self) -> None:
         """
-        Initialize immutable event fields with fresh timing and identity metadata.
-
-        Integer fields are coerced with int(); table/name/reason text uses str(value or
-        ""). Conversion errors propagate. Tick and shutdown kinds are fixed;
-        DirtyRowEvent accepts its supplied kind.
-
-        Example:
-            >>> TickEvent().kind
-            'tick'
+        Create the event.
 
 
         :return: None.
@@ -263,33 +255,26 @@ class TickEvent(MaintenanceEvent):
 @dataclasses.dataclass(frozen=True, slots=True)
 class ShutdownEvent(MaintenanceEvent):
     """
-    Carry shutdown context as an ordinary maintenance event.
+    Tell plugins that maintenance is stopping.
 
-    The engine stop flag controls thread exit; enqueuing this record alone does not stop
-    the worker.
+    Queuing this event does not itself stop anything.
 
     Example:
         >>> ShutdownEvent("done").reason
         'done'
+
+
+    :ivar reason: Why maintenance is stopping.
     """
 
     reason: str = ""
 
     def __init__(self, reason: str = "") -> None:
         """
-        Initialize immutable event fields with fresh timing and identity metadata.
-
-        Integer fields are coerced with int(); table/name/reason text uses str(value or
-        ""). Conversion errors propagate. Tick and shutdown kinds are fixed;
-        DirtyRowEvent accepts its supplied kind.
-
-        Example:
-            >>> ShutdownEvent("done").reason
-            'done'
+        Create the event.
 
 
-        :param reason: Shutdown context, converted to text with false values becoming
-            empty text.
+        :param reason: Why maintenance is stopping.
         :return: None.
         """
         object.__setattr__(self, "kind", "shutdown")

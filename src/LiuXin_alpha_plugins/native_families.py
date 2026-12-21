@@ -1,4 +1,11 @@
-"""Native family defaults; catalogue and graphical execution remain host-owned."""
+"""
+Provide base classes for the smaller calibre-style plugin families.
+
+These cover catalogues, interface actions, preference pages, ebook stores, the viewer,
+library-close hooks, the book editor, metadata transforms, LiuXin's own metadata
+readers, and archives. Several only describe the plugin and leave loading or running it
+to the host, so they need a host to do anything useful.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +18,7 @@ __copyright__ = "Kovid Goyal and calibre contributors; extracted via LiuXin-alph
 import os
 import pathlib
 from copy import deepcopy
-from typing import Any, BinaryIO, Iterable, Literal, Optional, TypeVar, Union
+from typing import Any, BinaryIO, Iterable, Literal, Optional, Self, TypeVar, Union
 
 from LiuXin_alpha_plugins.application import PluginBase as Plugin
 from LiuXin_alpha_plugins.application import _translate as _
@@ -24,17 +31,29 @@ calibre_numeric_version = numeric_version = (0, 0, 0)
 
 
 def six_unicode(value: Any, encoding: str | None = None) -> str:
+    """
+    Return a value as text, decoding it first if it is bytes.
+
+
+    :param value: Value to convert.
+    :param encoding: Encoding for bytes; None means UTF-8.
+    :return: The text.
+    :raises UnicodeDecodeError: If the bytes are not valid in that encoding.
+    """
     return value.decode(encoding or "utf-8") if isinstance(value, bytes) else str(value)
 
 
 class CatalogPluginBase(Plugin):
     """
-    A plugin that implements a catalog generator.
+    Generate a catalogue of a library, such as a CSV file or an EPUB.
 
-    Example:
-        Exercise CatalogPlugin through a consuming regression::
+    Subclasses set ``file_types`` and implement :meth:`run`.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar file_types: Extensions of the catalogues this plugin can write.
+    :ivar cli_options: Command-line options, as ``CatalogCLIOption`` tuples.
+    :ivar resources_path: Folder holding the plugin's unpacked interface files, set by
+        :meth:`initialize` for plugins loaded from a ZIP.
     """
 
     resources_path = None
@@ -44,17 +63,11 @@ class CatalogPluginBase(Plugin):
 
     def _field_sorter(self, key: str) -> str:
         """
-        Custom fields sort after standard fields.
-
-        Example:
-            Exercise CatalogPlugin. field sorter through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return a sort key that places custom fields after standard ones.
 
 
-        :param key: Metadata, identifier or local-variable key.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param key: Field name; custom fields start with ``#``.
+        :return: The key to sort by.
         """
         if key.startswith("#"):
             return "~%s" % key[1:]
@@ -63,18 +76,15 @@ class CatalogPluginBase(Plugin):
 
     def search_sort_db(self, db, opts):
         """
-        Generate a catalog off a db search.
+        Return the books a catalogue should list, searched and sorted as requested.
 
-        Example:
-            Exercise CatalogPlugin.search sort db through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        This applies the search and sort to ``db`` itself, so its current view changes.
 
 
-        :param db: Value supplied for db under the utility contract.
-        :param opts: Value supplied for opts under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param db: Library database.
+        :param opts: Options supplying ``search_text``, ``sort_by`` and ``ids``.
+        :return: Book data, one mapping per book.
+        :raises PluginHostUnavailable: If the plugin has no host.
         """
         return self._require_runtime().native_families_CatalogPlugin_search_sort_db(
             self, db, opts
@@ -82,18 +92,18 @@ class CatalogPluginBase(Plugin):
 
     def get_output_fields(self, db, opts) -> list[str]:
         """
-        Returns a list of the requested fields.
+        Return the fields to include, checked against those the library has.
 
-        Example:
-            Exercise CatalogPlugin.get output fields through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        ``ondevice`` is dropped when no device is connected.
 
 
-        :param db: Value supplied for db under the utility contract.
-        :param opts: Value supplied for opts under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param db: Library database, which supplies the custom fields.
+        :param opts: Options supplying ``fields`` (``"all"`` or a comma-separated list)
+            and ``connected_device``.
+        :return: Field names: in the requested order, or sorted with custom fields last
+            for ``"all"``.
+        :raises ValueError: If a requested field does not exist.
+        :raises PluginHostUnavailable: If the plugin has no host.
         """
         return self._require_runtime().native_families_CatalogPlugin_get_output_fields(
             self, db, opts
@@ -101,16 +111,14 @@ class CatalogPluginBase(Plugin):
 
     def initialize(self) -> None:
         """
-        If plugin is not a built-in, copy the plugin's .ui and .py files from the zip file to $TMPDIR.
+        Unpack the plugin's ``.ui`` and ``.py`` interface files into a temporary folder.
 
-        Example:
-            Exercise CatalogPlugin.initialize through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        The files are named after the plugin in lower case. The host skips this for
+        plugins supplied with the application, and for disabled ones.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: None; the folder is stored in ``resources_path``.
+        :raises PluginHostUnavailable: If the plugin has no host.
         """
         return self._require_runtime().native_families_CatalogPlugin_initialize(self)
 
@@ -123,21 +131,19 @@ class CatalogPluginBase(Plugin):
         notification=None,
     ) -> None:
         """
-        Run the plugin. Must be implemented in subclasses. It should generate the catalog in the format specified in file_types, returning the absolute path to the generated catalog file. If an error is encountered it should raise an Exception.
+        Write the catalogue.
 
-        Example:
-            Exercise CatalogPlugin.run through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Subclasses must override this, and should raise an exception if the catalogue
+        cannot be produced.
 
 
-        :param path_to_output: Value supplied for path to output under the utility contract.
-        :param opts: Value supplied for opts under the utility contract.
-        :param db: Value supplied for db under the utility contract.
-        :param ids: Value supplied for ids under the utility contract.
-        :param notification: Value supplied for notification under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param path_to_output: File to write; its extension selects the format.
+        :param opts: Catalogue options.
+        :param db: Library database.
+        :param ids: IDs of the books to include.
+        :param notification: Progress function taking a fraction and a message, or None.
+        :return: None.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError(
             "CatalogPluginBase.generate_catalog() default method, should be overridden in subclass"
@@ -146,12 +152,14 @@ class CatalogPluginBase(Plugin):
 
 class InterfaceActionBase(Plugin):
     """
-    Slots into the GUI.
+    Describe an action for the main window without importing its interface code.
 
-    Example:
-        Exercise InterfaceActionBase through a consuming regression::
+    Command-line programs can then list the plugin without loading a GUI toolkit. The
+    real action is a separate class that is imported on demand.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar actual_plugin: Where to find the real action, as
+        ``"package.module:ClassName"``.
     """
 
     supported_platforms = ["windows", "osx", "linux"]
@@ -162,34 +170,24 @@ class InterfaceActionBase(Plugin):
 
     def __init__(self, *args, **kwargs):
         """
-        Initialize and validate the interfaceactionbase state.
-
-        Example:
-            Exercise InterfaceActionBase.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Create the description, with the real action not yet loaded.
 
 
-        :param args: Positional values forwarded to the compatibility implementation.
-        :param kwargs: Keyword values forwarded to the compatibility implementation.
-        :return: None; validated state is stored on the receiving object.
+        :param args: The plugin's ZIP path, or None, as for ``PluginBase``.
+        :param kwargs: The same argument by keyword.
+        :return: None.
         """
         Plugin.__init__(self, *args, **kwargs)
         self.actual_plugin_ = None
 
     def load_actual_plugin(self, gui):
         """
-        This method must return the actual interface action plugin object.
-
-        Example:
-            Exercise InterfaceActionBase.load actual plugin through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Import and create the real action, or return the one created earlier.
 
 
-        :param gui: Value supplied for gui under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param gui: Main window of the application.
+        :return: The action object.
+        :raises PluginHostUnavailable: If the plugin has no host.
         """
         return self._require_runtime().native_families_InterfaceActionBase_load_actual_plugin(
             self, gui
@@ -198,12 +196,19 @@ class InterfaceActionBase(Plugin):
 
 class PreferencesPluginBase(Plugin):
     """
-    A plugin representing a widget displayed in the Preferences dialog.
+    Describe a page in the preferences dialog.
 
-    Example:
-        Exercise PreferencesPlugin through a consuming regression::
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+    :ivar config_widget: Where to find the page, as ``"package.module:ClassName"``. The
+        class name defaults to ``ConfigWidget``. This replaces the ``config_widget``
+        *method* of other plugins.
+    :ivar category: Internal name of the category the page belongs to.
+    :ivar category_order: Position of the category; lower comes first.
+    :ivar name_order: Position of the page within its category; lower comes first.
+    :ivar gui_category: Category name shown to users.
+    :ivar gui_name: Page name shown to users.
+    :ivar icon: Icon for the page.
+    :ivar description: Short description shown to users.
     """
 
     supported_platforms = ["windows", "osx", "linux"]
@@ -221,17 +226,12 @@ class PreferencesPluginBase(Plugin):
 
     def create_widget(self, parent=None):
         """
-        Create and return the actual Qt widget used for setting this group of preferences. The widget must implement the
-
-        Example:
-            Exercise PreferencesPlugin.create widget through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Import and create the preferences page.
 
 
-        :param parent: Value supplied for parent under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param parent: Parent widget, or None.
+        :return: A new widget each time.
+        :raises PluginHostUnavailable: If the plugin has no host.
         """
         return self._require_runtime().native_families_PreferencesPlugin_create_widget(
             self, parent
@@ -239,8 +239,26 @@ class PreferencesPluginBase(Plugin):
 
 
 class EbookStoreBase(Plugin):
+    """
+    Describe an online shop that sells or gives away ebooks.
+
+    This has nothing to do with file storage; for that see
+    ``LiuXin_alpha_plugins.storage``. As with :class:`InterfaceActionBase`, the real
+    implementation is a separate class that is loaded on demand.
+
+
+    :ivar actual_plugin: Where to find the implementation, as
+        ``"package.module:ClassName"``.
+    :ivar actual_plugin_object: The loaded implementation. It does not exist until
+        :meth:`load_actual_plugin` has run.
+    :ivar drm_free_only: Whether everything the shop offers is free of DRM.
+    :ivar headquarters: Two-letter code of the country the shop is based in.
+    :ivar formats: Ebook formats the shop offers, in upper case.
+    :ivar affiliate: Whether purchases earn a commission for the plugin's author or
+        project.
+    """
+
     actual_plugin_object: Any
-    "\n    Interface to an ebook store to allow buying books from within calibre.\n\n    Example:\n        Exercise StoreBase through a consuming regression::\n\n            python -m pytest -q tests/plugins/test_plugin_base.py\n    "
     supported_platforms = ["windows", "osx", "linux"]
     author = "John Schember"
     plugin_type = _("Store")
@@ -255,17 +273,12 @@ class EbookStoreBase(Plugin):
 
     def load_actual_plugin(self, gui):
         """
-        This method must return the actual interface action plugin object.
-
-        Example:
-            Exercise StoreBase.load actual plugin through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Import and create the shop's implementation.
 
 
-        :param gui: Value supplied for gui under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param gui: Main window of the application.
+        :return: The new object, also kept as ``actual_plugin_object``.
+        :raises PluginHostUnavailable: If the plugin has no host.
         """
         return self._require_runtime().native_families_StoreBase_load_actual_plugin(
             self, gui
@@ -273,17 +286,12 @@ class EbookStoreBase(Plugin):
 
     def customization_help(self, gui: bool = False) -> None:
         """
-        Help with customizing the store.
-
-        Example:
-            Exercise StoreBase.customization help through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return the implementation's help on customizing the shop.
 
 
-        :param gui: Value supplied for gui under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param gui: Whether the text is for the graphical interface.
+        :return: The implementation's help text, despite the None annotation.
+        :raises NotImplementedError: If the implementation has not been loaded.
         """
         if getattr(self, "actual_plugin_object", None) is not None:
             return self.actual_plugin_object.customization_help(gui)
@@ -291,16 +299,11 @@ class EbookStoreBase(Plugin):
 
     def config_widget(self) -> Any:
         """
-        Provides a config widget to config the store plugin.
-
-        Example:
-            Exercise StoreBase.config widget through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Create the implementation's settings widget.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: The widget.
+        :raises NotImplementedError: If the implementation has not been loaded.
         """
         if getattr(self, "actual_plugin_object", None) is not None:
             return self.actual_plugin_object.config_widget()
@@ -308,17 +311,12 @@ class EbookStoreBase(Plugin):
 
     def save_settings(self, config_widget: Any) -> None:
         """
-        Save setting changes made with the config_widget.
-
-        Example:
-            Exercise StoreBase.save settings through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Pass a settings widget to the implementation to be saved.
 
 
-        :param config_widget: Value supplied for config widget under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param config_widget: Widget returned by :meth:`config_widget`.
+        :return: None.
+        :raises NotImplementedError: If the implementation has not been loaded.
         """
         if getattr(self, "actual_plugin_object", None) is not None:
             return self.actual_plugin_object.save_settings(config_widget)
@@ -327,107 +325,72 @@ class EbookStoreBase(Plugin):
 
 class ViewerPluginBase(Plugin):
     """
-    These plugins are used to add functionality to the calibre viewer.
+    Add features to calibre's ebook viewer.
 
-    Example:
-        Exercise ViewerPlugin through a consuming regression::
-
-            python -m pytest -q tests/plugins/test_plugin_base.py
+    Every hook does nothing by default. ``evaljs`` is a function that takes JavaScript
+    source and runs it in the page.
     """
 
     plugin_type = _("Viewer")
 
     def load_fonts(self) -> None:
         """
-        This method is called once at viewer startup. It should load any fonts it wants to make available. See the example below.
-
-        Example:
-            Exercise ViewerPlugin.load fonts through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Load extra fonts, once, when the viewer starts.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: None.
         """
         pass
 
     def load_javascript(self, evaljs):
         """
-        This method is called every time a new HTML document is loaded in the viewer. Use it to load javascript libraries into the viewer. See the example below.
-
-        Example:
-            Exercise ViewerPlugin.load javascript through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Load JavaScript libraries into each new HTML document.
 
 
-        :param evaljs: Value supplied for evaljs under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param evaljs: Function that runs JavaScript source in the page.
+        :return: None.
         """
         pass
 
     def run_javascript(self, evaljs):
         """
-        This method is called every time a document has finished loading. Use it in the same way as load_javascript().
-
-        Example:
-            Exercise ViewerPlugin.run javascript through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Run JavaScript each time a document has finished loading.
 
 
-        :param evaljs: Value supplied for evaljs under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param evaljs: Function that runs JavaScript source in the page.
+        :return: None.
         """
         pass
 
     def customize_ui(self, ui):
         """
-        This method is called once when the viewer is created. Use it to make any customizations you want to the viewer's user interface. For example, you can modify the toolbars via ui.tool_bar and ui.tool_bar2.
-
-        Example:
-            Exercise ViewerPlugin.customize ui through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Change the viewer's interface, once, when the viewer is created.
 
 
-        :param ui: Value supplied for ui under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param ui: The viewer window; ``tool_bar`` and ``tool_bar2`` are its toolbars.
+        :return: None.
         """
         pass
 
     def customize_context_menu(self, menu, event, hit_test_result):
         """
-        This method is called every time the context (right-click) menu is shown. You can use it to customize the context menu. ``event`` is the context menu event and hit_test_result is the QWebHitTestResult for this event in the currently loaded document.
-
-        Example:
-            Exercise ViewerPlugin.customize context menu through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Change the right-click menu each time it is about to open.
 
 
-        :param menu: Value supplied for menu under the utility contract.
-        :param event: Value supplied for event under the utility contract.
-        :param hit_test_result: Value supplied for hit test result under the utility
-            contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param menu: Menu to change.
+        :param event: Qt event that opened the menu.
+        :param hit_test_result: Qt description of what was clicked in the page.
+        :return: None.
         """
         pass
 
 
 class LibraryClosedPluginBase(Plugin):
     """
-    LibraryClosedPlugins are run when a library is closed, either at shutdown, when the library is changed, or when a library is used in some other way. At the moment these plugins won't be called by the CLI functions.
+    Do something when a library is closed.
 
-    Example:
-        Exercise LibraryClosedPlugin through a consuming regression::
-
-            python -m pytest -q tests/plugins/test_plugin_base.py
+    This happens when the application exits or switches library. Command-line programs
+    do not run these plugins.
     """
 
     plugin_type = _("Library Closed")
@@ -435,17 +398,14 @@ class LibraryClosedPluginBase(Plugin):
 
     def run(self, db) -> None:
         """
-        The db will be a reference to the new_api (db.cache.py).
+        Act on a library that is about to close.
 
-        Example:
-            Exercise LibraryClosedPlugin.run through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Subclasses must override this.
 
 
-        :param db: Value supplied for db under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param db: The library, through calibre's newer database interface.
+        :return: None.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError(
             "LibraryClosedPluginBase run method must be overridden in subclass"
@@ -454,12 +414,10 @@ class LibraryClosedPluginBase(Plugin):
 
 class EditBookToolPluginBase(Plugin):
     """
-    Tool to edit a book.
+    Add a tool to calibre's book editor.
 
-    Example:
-        Exercise EditBookToolPlugin through a consuming regression::
-
-            python -m pytest -q tests/plugins/test_plugin_base.py
+    This only marks the plugin's family. In calibre, the editor looks for ``Tool``
+    classes in the plugin's ``main`` module.
     """
 
     plugin_type = _("Edit Book Tool")
@@ -468,12 +426,10 @@ class EditBookToolPluginBase(Plugin):
 
 class LiuXinPluginBase(Plugin):
     """
-    Base class for all LiuXin specific plugins.
+    Mark a plugin written for LiuXin, not for calibre.
 
-    Example:
-        Exercise LiuXinPlugin through a consuming regression::
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+    :ivar minimum_liuxin_version: Oldest LiuXin version supported.
     """
 
     minimum_liuxin_version = (1, 0, 0)
@@ -481,30 +437,27 @@ class LiuXinPluginBase(Plugin):
 
 class MetadataTransformBase(LiuXinPluginBase):
     """
-    Base class for the MetaData Input Transformation plugins.
+    Rewrite or combine metadata records.
 
-    Example:
-        Exercise MDInputTransform through a consuming regression::
+    Subclasses implement :meth:`_true_transform_metadata`. Callers
+    use :meth:`transform_metadata`, which checks the arguments first.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar target_classes: Metadata classes the transform applies to.
     """
 
     target_classes = []
 
     def transform_metadata(self, first: T, /, *rest: T) -> T:
         """
-        Takes a collection of MetaData objects. Uses them to preform a transform. Returns the transformed MetaData.
-
-        Example:
-            Exercise MDInputTransform.transform metadata through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Transform one or more metadata objects into a single result.
 
 
-        :param first: Value supplied for first under the utility contract.
-        :param rest: Value supplied for rest under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param first: First metadata object.
+        :param rest: Further objects, of exactly the same class as ``first``.
+        :return: The transformed metadata, in the same class.
+        :raises TypeError: If the objects are not all of the same class; a subclass does
+            not count as the same.
         """
         if any((type(x) is not type(first) for x in rest)):
             raise TypeError("All args must be the same concrete class")
@@ -512,30 +465,28 @@ class MetadataTransformBase(LiuXinPluginBase):
 
     def _true_transform_metadata(self, first: T, /, *rest: T) -> T:
         """
-        Mostly needed for typing.
-
-        Example:
-            Exercise MDInputTransform. true transform metadata through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Do the transformation. Subclasses must override this.
 
 
-        :param first: Value supplied for first under the utility contract.
-        :param rest: Value supplied for rest under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param first: First metadata object.
+        :param rest: Further objects, already checked to be of the same class.
+        :return: The transformed metadata.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError("You need to actually work out how to do this.")
 
 
-class LXMetadataReaderPluginBase(LiuXinPluginBase, _MetadataReaderPlugin):
+class LXMetadataReaderPluginBase(_MetadataReaderPlugin, LiuXinPluginBase):
     """
-    To distinguish the calibre metadata readers from the ones which have been re-written for LiuXin.
+    Read a book's metadata, using LiuXin's own reader conventions.
 
-    Example:
-        Exercise LXMetadataReaderPlugin through a consuming regression::
+    A separate base class lets the host tell these apart from readers that come from
+    calibre.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar valid_for: File types the reader can handle, or None if not declared.
+    :ivar priority_for: File types for which this reader should be preferred, or None.
+    :ivar run_cost: How expensive the reader is, ``"high"`` by default.
     """
 
     valid_for = None
@@ -544,17 +495,12 @@ class LXMetadataReaderPluginBase(LiuXinPluginBase, _MetadataReaderPlugin):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         """
-        Startup the plugin.
-
-        Example:
-            Exercise LXMetadataReaderPlugin.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Create the reader in thorough mode.
 
 
-        :param args: Positional values forwarded to the compatibility implementation.
-        :param kwargs: Keyword values forwarded to the compatibility implementation.
-        :return: None; validated state is stored on the receiving object.
+        :param args: The plugin's ZIP path, or None, as for ``PluginBase``.
+        :param kwargs: The same argument by keyword.
+        :return: None.
         """
         super().__init__(*args, **kwargs)
         self.quick = False
@@ -562,17 +508,18 @@ class LXMetadataReaderPluginBase(LiuXinPluginBase, _MetadataReaderPlugin):
     @staticmethod
     def standardize_type(file_type: str) -> str:
         """
-        Standardizes a plugin_type so that it can be compared against the known types that the plugin can be run for.
+        Return a file type in upper case without its leading dot.
+
+        This is LiuXin's form for these readers. Format providers use lower case
+        instead.
 
         Example:
-            Exercise LXMetadataReaderPlugin.standardize type through a consuming regression::
+            >>> LXMetadataReaderPluginBase.standardize_type(".epub")
+            'EPUB'
 
-                python -m pytest -q tests/plugins/test_plugin_base.py
 
-
-        :param file_type: Value supplied for file type under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param file_type: File type or extension.
+        :return: The standard form.
         """
         file_type = deepcopy(file_type)
         if file_type.startswith("."):
@@ -587,31 +534,32 @@ class LXMetadataReaderPluginBase(LiuXinPluginBase, _MetadataReaderPlugin):
         file_type: str | None = None,
     ):
         """
-        Return metadata for the file represented by stream or path.
+        Read a book's metadata from an open file or a path.
 
-        Example:
-            Exercise LXMetadataReaderPlugin.get metadata through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Subclasses must override this. Unlike calibre's reader, the default does not
+        raise; it returns None.
 
 
-        :param stream: Input or output stream wrapped by the terminal or compatibility
-            layer.
-        :param file_type: Value supplied for file type under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param stream: Open binary file, or the path of the book.
+        :param ftype: Type of the book.
+        :param file_type: Older name for ``ftype``, still accepted.
+        :return: Metadata object, or None if nothing was read.
         """
         return None
 
 
 class ArchiveBase(LiuXinPluginBase):
     """
-    Provides a zipfile like read interface to a compressed file format.
+    Present an archive file through an interface like :class:`zipfile.ZipFile`.
 
-    Example:
-        Exercise Archive through a consuming regression::
+    Subclasses implement the methods for one archive format. All of them
+    raise :class:`NotImplementedError` here.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar read_formats: Archive types the class can read.
+    :ivar write_formats: Archive types the class can write.
+    :ivar default_write_type: Type to use when the caller does not choose one. Declared
+        only; the base neither sets nor uses it.
     """
 
     read_formats: frozenset[str] = frozenset()
@@ -628,25 +576,26 @@ class ArchiveBase(LiuXinPluginBase):
         password: str,
     ) -> None:
         """
-        Initialize an object representing the compressed file.
+        Record how the archive should be opened, without opening it.
 
-        Example:
-            Exercise Archive.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        ``self.file_name`` and ``self.file_ext`` hold the two parts of the file's name;
+        the extension has no leading dot and is empty if there is none.
 
 
-        :param file_path: Value supplied for file path under the utility contract.
-        :param mode: Open or adapter mode controlling read/write behavior.
-        :param compression_flags: Value supplied for compression flags under the utility
-            contract.
-        :param write_type: Value supplied for write type under the utility contract.
-        :param password: Value supplied for password under the utility contract.
-        :return: None; validated state is stored on the receiving object.
+        :param file_path: Archive to open or create.
+        :param mode: ``"r"`` to read, ``"w"`` to create or replace, ``"a"`` to add to.
+        :param compression_flags: Format-specific compression settings.
+        :param write_type: Archive type to write, one of ``write_formats``, or None to
+            leave the choice to the subclass or when only reading.
+        :param password: Password for the archive. It is required, so pass an empty
+            string if there is none.
+        :return: None.
+        :raises NotImplementedError: If ``write_type`` is given but is not in
+            ``write_formats``.
         """
         super().__init__(plugin_path="builtin")
         self.file_path = file_path
-        file_ext = os.path.splitext(file_path)[0]
+        file_ext = os.path.splitext(file_path)[1]
         if file_ext.startswith("."):
             file_ext = file_ext[1:]
         self.file_ext = file_ext
@@ -654,11 +603,7 @@ class ArchiveBase(LiuXinPluginBase):
         self.mode = mode
         self.compression_flags = compression_flags
         self.write_type = write_type
-        if (
-            write_type is not None
-            and (not self.write_formats)
-            or write_type not in self.write_formats
-        ):
+        if write_type is not None and write_type not in self.write_formats:
             err_str = "This class has been called with an invalid write plugin_type - valid write types: {}".format(
                 self.write_formats
             )
@@ -672,33 +617,22 @@ class ArchiveBase(LiuXinPluginBase):
 
     def __str__(self) -> str:
         """
-        Returns a string representation of the object
-
-        Example:
-            Exercise Archive.  str   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Describe the archive in aligned lines of text: name, sizes, then its files.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: Text for people to read.
+        :raises NotImplementedError: If the subclass does not provide ``files``.
         """
         ans = []
 
         def format(x: Any, y: Any) -> None:
             """
-            Perform the format operation under explicit file-format and conversion rules.
-
-            Example:
-                Exercise Archive.  str  .format through a consuming regression::
-
-                    python -m pytest -q tests/plugins/test_plugin_base.py
+            Add one ``label: value`` line.
 
 
-            :param x: Value supplied for x under the utility contract.
-            :param y: Value supplied for y under the utility contract.
-            :return: None; the operation mutates state, writes output or performs cleanup in
-                place.
+            :param x: Label.
+            :param y: Value.
+            :return: None.
             """
             candidate = None
             try:
@@ -716,18 +650,12 @@ class ArchiveBase(LiuXinPluginBase):
 
         def set_format(x, y):
             """
-            Set format under the format's safety and compatibility rules.
-
-            Example:
-                Exercise Archive.  str  .set format through a consuming regression::
-
-                    python -m pytest -q tests/plugins/test_plugin_base.py
+            Add a label line followed by one line per item.
 
 
-            :param x: Value supplied for x under the utility contract.
-            :param y: Value supplied for y under the utility contract.
-            :return: None; the operation mutates state, writes output or performs cleanup in
-                place.
+            :param x: Label.
+            :param y: Items to list.
+            :return: None.
             """
             assert hasattr(y, "__iter__")
             try:
@@ -759,111 +687,76 @@ class ArchiveBase(LiuXinPluginBase):
 
     def printdir(self) -> None:
         """
-        Prints a contents of the archive to sys.stdout.
-
-        Example:
-            Exercise Archive.printdir through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Print a table of the archive's contents to standard output.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: None.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     @classmethod
     def is_valid(cls, path: Union[str, pathlib.Path]) -> bool:
         """
-        Takes a local path - determines if the file can be read by this class.
-
-        Example:
-            Exercise Archive.is valid through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return whether a file is an archive this class can read.
 
 
-        :param path: Filesystem path read, written, normalized or validated by the
-            operation.
-        :return: True when the documented condition holds; otherwise False.
+        :param path: File to check.
+        :return: True if the file can be read.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     def getinfo(self, name: str) -> ZipInfoLike:
         """
-        Return info on an element in the archive.
-
-        Example:
-            Exercise Archive.getinfo through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return the details of one member.
 
 
-        :param name: Field, file, function or resource name addressed by the operation.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param name: Path of the member inside the archive.
+        :return: Information about the member.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     def infolist(self) -> list[ZipInfoLike]:
         """
-        Returns a list containing an info object for every element.
-
-        Example:
-            Exercise Archive.infolist through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return the details of every member.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: One information object per member, in archive order.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     def namelist(self) -> list[str]:
         """
-        Returns a list of all members of the archive by name.
-
-        Example:
-            Exercise Archive.namelist through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return the path of every member.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: Paths inside the archive, in archive order.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     @property
     def files(self) -> Iterable[str]:
         """
-        Returns all the files in the archive.
-
-        Example:
-            Exercise Archive.files through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return the paths of the members that are files.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: Paths inside the archive.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     @property
     def folders(self) -> Iterable[str]:
         """
-        Returns all the folders in the archive.
-
-        Example:
-            Exercise Archive.folders through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return the paths of the members that are folders.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: Paths inside the archive.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
@@ -871,156 +764,114 @@ class ArchiveBase(LiuXinPluginBase):
         self, path: Union[str, pathlib.Path], pwd: str, member: Union[str, ZipInfoLike]
     ) -> pathlib.Path:
         """
-        Extract a member of the archive.
+        Extract one member into a folder.
 
-        Example:
-            Exercise Archive.extract through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        The argument order differs from :meth:`zipfile.ZipFile.extract`, so pass the
+        arguments by name.
 
 
-        :param path: Filesystem path read, written, normalized or validated by the
-            operation.
-        :param pwd: Value supplied for pwd under the utility contract.
-        :param member: Value supplied for member under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param path: Folder to extract into.
+        :param pwd: Password for the member.
+        :param member: Path of the member, or its information object.
+        :return: Path of the extracted file.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     def extractall(self, path, pwd, members):
         """
-        Extract all members from the archive to the current working directory.
+        Extract several members into a folder.
 
-        Example:
-            Exercise Archive.extractall through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        An implementation should refuse members whose paths lead outside ``path``.
 
 
-        :param path: Filesystem path read, written, normalized or validated by the
-            operation.
-        :param pwd: Value supplied for pwd under the utility contract.
-        :param members: Value supplied for members under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param path: Folder to extract into.
+        :param pwd: Password for the archive.
+        :param members: Members to extract.
+        :return: Defined by the subclass.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     def get_file(self, path, member, pwd):
         """
-        Extract the file and write it out to a pre-prepared file path.
-
-        Example:
-            Exercise Archive.get file through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Extract one member to an exact file path, not into a folder.
 
 
-        :param path: Filesystem path read, written, normalized or validated by the
-            operation.
-        :param member: Value supplied for member under the utility contract.
-        :param pwd: Value supplied for pwd under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param path: File to write.
+        :param member: Path of the member, or its information object.
+        :param pwd: Password for the member.
+        :return: Defined by the subclass.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     def write(self, filename, arcname, compress_type):
         """
-        Write the file named filename to the archive, giving it the archive name arcname (by default, this will be the same as filename, but without a drive letter and with leading path separators removed). If given, compress_type overrides the value given for the compression parameter to the constructor for the new entry. The archive must be open with mode ’w’ or ’a’ – calling write() on a ZipFile created with mode ’r’ will raise a RuntimeError.
-
-        Example:
-            Exercise Archive.write through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Add a file from disk to an archive opened for writing.
 
 
-        :param filename: Filename used for type inference or archive output.
-        :param arcname: Value supplied for arcname under the utility contract.
-        :param compress_type: Value supplied for compress type under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param filename: File to add.
+        :param arcname: Path to give it inside the archive.
+        :param compress_type: Compression for this member.
+        :return: Defined by the subclass.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     def writestr(self, arcname, bytes_str, compress_type):
         """
-        Method for writing bytes directly to the archive.
-
-        Example:
-            Exercise Archive.writestr through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Add bytes to an archive opened for writing, as a new member.
 
 
-        :param arcname: Value supplied for arcname under the utility contract.
-        :param bytes_str: Value supplied for bytes str under the utility contract.
-        :param compress_type: Value supplied for compress type under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param arcname: Path of the new member inside the archive.
+        :param bytes_str: Content of the new member.
+        :param compress_type: Compression for this member.
+        :return: Defined by the subclass.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     def testarc(self):
         """
-        Tests the archive to check that it's valid. Ideally reads all the files and checks them. Returns the name of the first bad file, or None.
-
-        Example:
-            Exercise Archive.testarc through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Read every member and check it for damage.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: Path of the first damaged member, or None if all are sound.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     def close(self):
         """
-        Write anything in memory to file and close up. You must call this method when you've finished working with a file to ensure that everything is written and the file can safely be finalized.
+        Finish writing and close the archive.
 
-        Example:
-            Exercise Archive.close through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        An archive opened for writing may be incomplete until this is called.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: None.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
-    def __enter__(self):
+    def __enter__(self) -> Self:  # pyright: ignore[reportIncompatibleMethodOverride]
         """
-        Allows use of this class as a context manager. Functions to ensure a call to close at the end of operations.
-
-        Example:
-            Exercise Archive.  enter   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Begin a ``with`` block that closes the archive at the end.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: This archive, for ``with Archive(...) as archive``.
         """
-        pass
+        return self
 
     def __exit__(self, exc_type=None, exc_val=None, exc_tb=None, *args):
         """
-        Ensures that self.close() is called at the end of operations.
-
-        Example:
-            Exercise Archive.  exit   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Close the archive at the end of a ``with`` block.
 
 
-        :param exc_type: Value supplied for exc type under the utility contract.
-        :param exc_val: Value supplied for exc val under the utility contract.
-        :param exc_tb: Value supplied for exc tb under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param exc_type: Exception type, or None.
+        :param exc_val: Exception, or None.
+        :param exc_tb: Traceback, or None.
+        :param args: Further arguments, ignored.
+        :return: None, so an exception raised in the block continues.
         """
         self.close()

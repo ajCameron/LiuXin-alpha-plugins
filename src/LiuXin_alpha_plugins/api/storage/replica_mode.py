@@ -1,4 +1,6 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Name the purposes that a copy of a file can have.
+"""
 
 __stability__ = "stable"
 

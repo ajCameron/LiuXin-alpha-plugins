@@ -1,9 +1,8 @@
 """
-Passive, versioned extension points that contributions can themselves expose.
+Find the extensions that installed packages offer, and match them to extension points.
 
-Hosts own the meaning of a contract and all execution. This module only reads
-distribution-owned JSON, retains deferred implementation references and resolves
-point ownership. Discovering or binding an extension never imports its package.
+An extension is declared in a JSON file inside its package. Everything here works from
+those files, so no plugin code is imported.
 """
 
 __stability__ = "stable"
@@ -27,7 +26,15 @@ from LiuXin_alpha_plugins.registry.resources import PackageResources
 
 @dataclass(frozen=True, slots=True)
 class ExtensionBinding:
-    """A declaration's owning contribution, or a reason it cannot be admitted."""
+    """
+    Report whether an extension can be used, and what it is attached to.
+
+
+    :ivar registration: The extension.
+    :ivar owner_id: ID of the extension that provides the point it attaches to, or None
+        if the host does.
+    :ivar reason: Why it cannot be used, or None if it can.
+    """
 
     registration: PluginRegistration
     owner_id: str | None = None
@@ -41,10 +48,26 @@ _OBJECT = re.compile(
 
 
 def _name(value: object) -> bool:
+    """
+    Return whether a value is an acceptable name for an extension or point.
+
+
+    :param value: Value to check.
+    :return: True for lower-case words and digits joined by ``.`` or ``-``, up to 160
+        characters and starting with a letter.
+    """
     return isinstance(value, str) and len(value) <= 160 and bool(_NAME.fullmatch(value))
 
 
 def _spec(value: object) -> dict:
+    """
+    Check one entry of an extension manifest.
+
+
+    :param value: The entry.
+    :return: The same entry.
+    :raises ValueError: If a part is missing, unknown or not valid.
+    """
     if not isinstance(value, dict) or set(value) - {
         "id",
         "point",
@@ -82,12 +105,37 @@ def _spec(value: object) -> dict:
 
 
 def _manifest(entry, resources: PackageResources) -> list[dict]:
+    """
+    Read and check a package's extension manifest.
+
+
+    :param entry: Entry point whose value is the location of the JSON file.
+    :param resources: Files of the package.
+    :return: The entries.
+    :raises ValueError: If the file is not a valid version 1 manifest.
+    """
     raw = resources.read_text(entry.value, suffix=".json", max_bytes=65536)
 
     def invalid_constant(value):
+        """
+        Refuse NaN and infinity, which are not valid JSON.
+
+
+        :param value: The text found.
+        :return: Never returns.
+        :raises ValueError: Always.
+        """
         raise ValueError("Extension manifests require finite JSON numbers")
 
     def object_pairs(pairs):
+        """
+        Build a dictionary, refusing repeated names.
+
+
+        :param pairs: Names and values in file order.
+        :return: The dictionary.
+        :raises ValueError: If a name appears twice.
+        """
         value = dict(pairs)
         if len(value) != len(pairs):
             raise ValueError("Duplicate extension manifest field")
@@ -111,7 +159,15 @@ def _manifest(entry, resources: PackageResources) -> list[dict]:
 
 
 def discover_extensions() -> tuple[PluginRegistration, ...]:
-    """Capture every declaration, isolating malformed manifests as diagnostic rows."""
+    """
+    Find every extension offered by installed packages.
+
+    A package whose manifest is not valid is listed as unavailable, with the reason. It
+    does not stop the others from being found.
+
+
+    :return: One registration for each package, then one for each extension.
+    """
     rows = []
     distributions = {}
     for entry in metadata.entry_points(group=GROUP):
@@ -193,11 +249,18 @@ def bind_extensions(
     snapshot: RegistrySnapshot, points: tuple[ExtensionPoint, ...]
 ) -> tuple[ExtensionBinding, ...]:
     """
-    Resolve ownership in parent-first order, failing closed on ambiguity/cycles.
+    Match extensions to the points they attach to.
 
-    A disabled or unavailable owner blocks its descendants. Contract identifiers
-    must match exactly; there is no implicit adapter or version negotiation. The
-    host can first mark invalid domain-specific declarations unavailable.
+    An extension can itself provide points for others. It is usable only if exactly one
+    owner provides its point, the contracts are the same text, and that owner is usable
+    too. Disabled extensions, duplicated IDs, loops and chains longer than 64 are
+    reported as unusable.
+
+
+    :param snapshot: Registered plugins; only extensions are looked at.
+    :param points: Points that the host provides.
+    :return: One result for each extension, owners before the extensions attached to
+        them.
     """
     registrations = [
         row for row in snapshot.registrations if row.description.family == "extension"

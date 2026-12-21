@@ -1,4 +1,10 @@
-"""Public authoring contracts. Importing performs no discovery or assembly."""
+"""
+Define how files are stored.
+
+A *driver* reads and writes objects at one place, such as a folder or a bucket. A
+*Store* adds an identity and rules on top of a driver. A *Digital Asset* is a sequence
+of bytes that LiuXin keeps, and a *Replica* is one copy of it in a Store.
+"""
 
 __stability__ = "stable"
 

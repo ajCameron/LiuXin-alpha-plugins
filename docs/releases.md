@@ -9,7 +9,7 @@
 
 ## Current publication status
 
-The current checkout is `0.2.0`, unreleased, with imports under `LiuXin_alpha_plugins`.
+The current checkout is `0.2.1`, unreleased, with imports under `LiuXin_alpha_plugins`.
 Version `0.1.0`, using `liuxin_alpha_plugins`, is published and verified on
 [TestPyPI](https://test.pypi.org/project/liuxin-alpha-plugins/0.1.0/). Its artifacts
 and tag are unchanged; the rename has not been published to either index.
@@ -31,7 +31,7 @@ GitHub release jobs run only when a maintainer dispatches with `target=pypi`.
 
 ## Release contract
 
-The next distribution version is `0.2.0`, with the PyPI classifier
+The next distribution version is `0.2.1`, with the PyPI classifier
 `Development Status :: 2 - Pre-Alpha`. Its version is not a production-readiness
 claim. The import rename from 0.1.x requires migration as described in the
 changelog. Preserve supported public contracts within `0.2.x`; later breaking

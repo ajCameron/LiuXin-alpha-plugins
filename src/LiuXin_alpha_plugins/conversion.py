@@ -1,4 +1,15 @@
-"""Inherited conversion defaults; workspace execution is supplied by the host."""
+"""
+Provide the calibre-style base classes for ebook conversion plugins.
+
+A conversion has two halves. An :class:`InputFormatPluginBase` turns a book into a
+folder of HTML, CSS and images described by an OPF file.
+An :class:`OutputFormatPluginBase` turns that into a book in another format. The host
+supplies the working folder, the transforms in between and the choice of plugins.
+
+For new code, consider the provider classes in
+``LiuXin_alpha_plugins.formats.conversion`` first; these bases are for plugins that
+follow calibre's design.
+"""
 
 from __future__ import annotations
 
@@ -23,54 +34,55 @@ six_unicode = unicode = str
 
 class DummyReporter:
     """
-    When we don't want to define a reporter.
+    Stand in for a progress reporter by ignoring every report.
 
-    Example:
-        Exercise DummyReporter through a consuming regression::
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+    :ivar cancel_requested: Always False here. A real reporter sets this when the user
+        cancels.
     """
 
     def __init__(self: _typing.Self) -> None:
         """
-        Initialize and validate the dummyreporter state.
-
-        Example:
-            Exercise DummyReporter.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Start with no cancellation requested.
 
 
-        :return: None; validated state is stored on the receiving object.
+        :return: None.
         """
         self.cancel_requested = False
 
     def __call__(self: _typing.Self, percent: _typing.Any, msg: str = "") -> None:
         """
-        Perform the call operation under explicit file-format and conversion rules.
-
-        Example:
-            Exercise DummyReporter.  call   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Accept a progress report and discard it.
 
 
-        :param percent: Value supplied for percent under the utility contract.
-        :param msg: Value supplied for msg under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param percent: Progress as a fraction from 0 to 1.
+        :param msg: Text describing the current activity.
+        :return: None.
         """
         pass
 
 
 class InputFormatPluginBase(Plugin):
     """
-    InputFormatPlugins are responsible for converting a document into HTML+OPF+CSS+etc. T he results of the conversion *must* be encoded in UTF-8. The main action happens in :meth:`convert`.
+    Unpack one or more ebook formats into HTML, CSS, images and an OPF file.
 
-    Example:
-        Exercise InputFormatPlugin through a consuming regression::
+    Subclasses set ``file_types`` and implement :meth:`convert`. The text they write
+    must be UTF-8 unless ``output_encoding`` says otherwise. The host runs the plugin by
+    calling the instance, which prepares the working folder first.
 
-            python -m pytest -q tests/plugins/test_plugin_base.py
+
+    :ivar file_types: Extensions this plugin reads, lower case and without dots.
+    :ivar is_image_collection: True for formats that are only a series of pictures, such
+        as comics. Such a plugin must also implement :meth:`get_images`.
+    :ivar core_usage: Number of CPU cores the plugin uses; -1 means all of them.
+    :ivar for_viewer: Set to True by an ebook viewer that is preparing a book for
+        display, not for conversion.
+    :ivar output_encoding: Encoding of the files :meth:`convert` creates, or None if the
+        plugin leaves the encoding as it found it.
+    :ivar common_options: Options shared by every input plugin. Do not override.
+    :ivar options: This plugin's own options, as :class:`OptionRecommendation` objects.
+    :ivar recommendations: Values this plugin suggests for options that belong to other
+        parts of the conversion, as ``(name, value, level)`` tuples.
     """
 
     type = _("Conversion Input")
@@ -96,32 +108,26 @@ class InputFormatPluginBase(Plugin):
 
     def __init__(self: _typing.Self, *args: _typing.Any) -> None:
         """
-        Initialize and validate the inputformatplugin state.
-
-        Example:
-            Exercise InputFormatPlugin.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Create the plugin with a progress reporter that ignores reports.
 
 
-        :param args: Positional values forwarded to the compatibility implementation.
-        :return: None; validated state is stored on the receiving object.
+        :param args: The plugin's ZIP path, or None, as for ``PluginBase``.
+        :return: None.
         """
         Plugin.__init__(self, *args)
         self.report_progress = DummyReporter()
 
     def get_images(self: _typing.Self) -> None:
         """
-        Return a list of absolute paths to the images, if this input plugin represents an image collection.
+        List the pictures in an image collection, in reading order.
 
-        Example:
-            Exercise InputFormatPlugin.get images through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Implement this when ``is_image_collection`` is true. It is called
+        after :meth:`convert`.
 
 
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :return: Absolute paths of the images. The None annotation describes only this
+            placeholder.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError()
 
@@ -134,22 +140,21 @@ class InputFormatPluginBase(Plugin):
         accelerators: _typing.Any,
     ) -> None:
         """
-        This method must be implemented in sub-classes - returning a path to a created OPF file or an :class:`OEBBook`.
+        Unpack a book into the current working directory.
 
-        Example:
-            Exercise InputFormatPlugin.convert through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Subclasses must override this. Write files relative to the current directory,
+        which the host has already emptied. Do not close ``stream``.
 
 
-        :param stream: Input or output stream wrapped by the terminal or compatibility
-            layer.
-        :param options: Value supplied for options under the utility contract.
-        :param file_ext: Value supplied for file ext under the utility contract.
-        :param log: Value supplied for log under the utility contract.
-        :param accelerators: Value supplied for accelerators under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param stream: Open binary file holding the book.
+        :param options: Conversion options as attributes. Assigning to them affects the
+            rest of the conversion.
+        :param file_ext: Extension of the book, always one of ``file_types``.
+        :param log: Conversion log.
+        :param accelerators: Optional faster helpers offered by the host, keyed by name.
+        :return: Path of the OPF file created, or an already parsed OEB book. The None
+            annotation describes only this placeholder.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
@@ -163,23 +168,20 @@ class InputFormatPluginBase(Plugin):
         output_dir: _typing.Any,
     ) -> _typing.Any:
         """
-        Calls convert with the stream after changing the current working dir to the output_dir.
+        Convert a book into a folder, deleting the folder's current contents first.
 
-        Example:
-            Exercise InputFormatPlugin.  call   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        The host makes ``output_dir`` the current directory, empties it and
+        calls :meth:`convert`.
 
 
-        :param stream: Input or output stream wrapped by the terminal or compatibility
-            layer.
-        :param options: Value supplied for options under the utility contract.
-        :param file_ext: Value supplied for file ext under the utility contract.
-        :param log: Value supplied for log under the utility contract.
-        :param accelerators: Value supplied for accelerators under the utility contract.
-        :param output_dir: Value supplied for output dir under the utility contract.
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :param stream: Open binary file holding the book.
+        :param options: Conversion options.
+        :param file_ext: Extension of the book, without a dot.
+        :param log: Conversion log.
+        :param accelerators: Optional faster helpers offered by the host.
+        :param output_dir: Folder to convert into. Everything already in it is deleted.
+        :return: The result of :meth:`convert`.
+        :raises PluginHostUnavailable: If the plugin has no host.
         """
         return self._require_runtime().conversion_InputFormatPlugin_call(
             self, stream, options, file_ext, log, accelerators, output_dir
@@ -189,19 +191,15 @@ class InputFormatPluginBase(Plugin):
         self: _typing.Self, oeb: _typing.Any, opts: _typing.Any, log: _typing.Any
     ) -> None:
         """
-        Called to allow the input plugin to perform postprocessing after the book has been parsed.
+        Adjust the book after it has been parsed, before the shared transforms run.
 
-        Example:
-            Exercise InputFormatPlugin.postprocess book through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        The default does nothing.
 
 
-        :param oeb: Value supplied for oeb under the utility contract.
-        :param opts: Value supplied for opts under the utility contract.
-        :param log: Value supplied for log under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param oeb: Parsed OEB book, changed in place.
+        :param opts: Conversion options.
+        :param log: Conversion log.
+        :return: None.
         """
         pass
 
@@ -213,20 +211,17 @@ class InputFormatPluginBase(Plugin):
         output_fmt: _typing.Any,
     ) -> None:
         """
-        Called to allow the input plugin to specialize the parsed book for a particular output format.
+        Adjust the parsed book for the format it is about to become.
 
-        Example:
-            Exercise InputFormatPlugin.specialize through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Use this when the input format holds something that only certain outputs can
+        use. The default does nothing.
 
 
-        :param oeb: Value supplied for oeb under the utility contract.
-        :param opts: Value supplied for opts under the utility contract.
-        :param log: Value supplied for log under the utility contract.
-        :param output_fmt: Value supplied for output fmt under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param oeb: Parsed OEB book, changed in place.
+        :param opts: Conversion options.
+        :param log: Conversion log.
+        :param output_fmt: Extension of the output format.
+        :return: None.
         """
         pass
 
@@ -239,23 +234,20 @@ class InputFormatPluginBase(Plugin):
         book_id: _typing.Any = None,
     ) -> None:
         """
-        Called to create the widget used for configuring this plugin in the calibre GUI.
+        Create the plugin's page in a graphical conversion dialog.
 
-        Example:
-            Exercise InputFormatPlugin.gui configuration widget through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        No implementation is available: calibre's version was moved out of the plugin
+        class, and its replacement is not part of this SDK.
 
 
-        :param parent: Value supplied for parent under the utility contract.
-        :param get_option_by_name: Value supplied for get option by name under the utility
-            contract.
-        :param get_option_help: Value supplied for get option help under the utility
-            contract.
-        :param db: Value supplied for db under the utility contract.
-        :param book_id: Value supplied for book id under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param parent: Parent widget.
+        :param get_option_by_name: Function returning the recommendation for an option
+            name.
+        :param get_option_help: Function returning the help text for an option name.
+        :param db: Library database, used to load saved settings.
+        :param book_id: Book being converted, or None for a batch or for defaults.
+        :return: A widget, in a subclass that implements this.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError(
             "This is a interface problem. The code for this has been moved to LiuXin.interfaces.gui_common.customize"
@@ -263,8 +255,22 @@ class InputFormatPluginBase(Plugin):
 
 
 class OutputFormatPluginBase(Plugin):
+    """
+    Write an OEB book out as one ebook format.
+
+    Subclasses set ``file_type`` and implement :meth:`convert`.
+
+
+    :ivar oeb: The book being written. :meth:`convert` must assign this before
+        :meth:`is_periodical` can be used.
+    :ivar file_type: Extension this plugin writes, lower case and without a dot.
+    :ivar common_options: Options shared by every output plugin. Do not override.
+    :ivar options: This plugin's own options, as :class:`OptionRecommendation` objects.
+    :ivar recommendations: Values this plugin suggests for options that belong to other
+        parts of the conversion, as ``(name, value, level)`` tuples.
+    """
+
     oeb: Any
-    "\n    OutputFormatPlugins are responsible for converting an OEB document (OPF+HTML) into an output ebook.\n\n    Example:\n        Exercise OutputFormatPlugin through a consuming regression::\n\n            python -m pytest -q tests/plugins/test_plugin_base.py\n    "
     type = _("Conversion Output")
     can_be_disabled = False
     supported_platforms = ["windows", "osx", "linux"]
@@ -285,31 +291,20 @@ class OutputFormatPluginBase(Plugin):
     @property
     def description(self: _typing.Self) -> _typing.Any:
         """
-        Description for the plugin.
-
-        Example:
-            Exercise OutputFormatPlugin.description through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Describe the plugin by the format it writes.
 
 
-        :return: The normalized value, metadata record, path, stream result or collection
-            described above.
+        :return: Text such as ``"Convert ebooks to the epub format"``.
         """
         return _("Convert ebooks to the %s format") % self.file_type
 
     def __init__(self: _typing.Self, *args: _typing.Any) -> None:
         """
-        Initialize and validate the outputformatplugin state.
-
-        Example:
-            Exercise OutputFormatPlugin.  init   through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Create the plugin with a progress reporter that ignores reports.
 
 
-        :param args: Positional values forwarded to the compatibility implementation.
-        :return: None; validated state is stored on the receiving object.
+        :param args: The plugin's ZIP path, or None, as for ``PluginBase``.
+        :return: None.
         """
         Plugin.__init__(self, *args)
         self.report_progress = DummyReporter()
@@ -323,36 +318,33 @@ class OutputFormatPluginBase(Plugin):
         log: _typing.Any,
     ) -> None:
         """
-        Render the contents of `oeb_book` (an instance of :class:`LiuXin.file_formats.oeb.OEBBook`) to the output.
+        Write the book to a file.
 
-        Example:
-            Exercise OutputFormatPlugin.convert through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Subclasses must override this.
 
 
-        :param oeb_book: Value supplied for oeb book under the utility contract.
-        :param output: Value supplied for output under the utility contract.
-        :param input_plugin: Value supplied for input plugin under the utility contract.
-        :param opts: Value supplied for opts under the utility contract.
-        :param log: Value supplied for log under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param oeb_book: Parsed OEB book to write.
+        :param output: Path to write to, or an open binary file. Leave a file that was
+            passed in open.
+        :param input_plugin: Input plugin that read the source, for outputs that depend
+            on it.
+        :param opts: Conversion options as attributes.
+        :param log: Conversion log.
+        :return: None.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError
 
     @property
     def is_periodical(self: _typing.Self) -> bool:
         """
-        Is the file registered as a periodical?
-
-        Example:
-            Exercise OutputFormatPlugin.is periodical through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        Return whether the book in ``self.oeb`` is a newspaper or magazine.
 
 
-        :return: True when the documented condition holds; otherwise False.
+        :return: A true value if the first publication type starts with ``periodical:``.
+            Without a publication type the result is that empty value, which is false
+            but not necessarily ``False``.
+        :raises AttributeError: If ``self.oeb`` has not been set.
         """
         return self.oeb.metadata.publication_type and six_unicode(
             self.oeb.metadata.publication_type[0]
@@ -366,20 +358,16 @@ class OutputFormatPluginBase(Plugin):
         stylizer: _typing.Any,
     ) -> None:
         """
-        Can be used to make changes to the css during the CSS flattening process.
+        Adjust the styles of one HTML file while CSS is being flattened.
 
-        Example:
-            Exercise OutputFormatPlugin.specialize css for output through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        The default does nothing.
 
 
-        :param log: Value supplied for log under the utility contract.
-        :param opts: Value supplied for opts under the utility contract.
-        :param item: Value supplied for item under the utility contract.
-        :param stylizer: Value supplied for stylizer under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param log: Conversion log.
+        :param opts: Conversion options.
+        :param item: Manifest item for the HTML file.
+        :param stylizer: Object that resolves the item's styles.
+        :return: None.
         """
         pass
 
@@ -392,23 +380,20 @@ class OutputFormatPluginBase(Plugin):
         book_id: _typing.Any = None,
     ) -> None:
         """
-        Called to create the widget used for configuring this plugin in the calibre GUI.
+        Create the plugin's page in a graphical conversion dialog.
 
-        Example:
-            Exercise OutputFormatPlugin.gui configuration widget through a consuming regression::
-
-                python -m pytest -q tests/plugins/test_plugin_base.py
+        No implementation is available;
+        see :meth:`InputFormatPluginBase.gui_configuration_widget`.
 
 
-        :param parent: Value supplied for parent under the utility contract.
-        :param get_option_by_name: Value supplied for get option by name under the utility
-            contract.
-        :param get_option_help: Value supplied for get option help under the utility
-            contract.
-        :param db: Value supplied for db under the utility contract.
-        :param book_id: Value supplied for book id under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param parent: Parent widget.
+        :param get_option_by_name: Function returning the recommendation for an option
+            name.
+        :param get_option_help: Function returning the help text for an option name.
+        :param db: Library database, used to load saved settings.
+        :param book_id: Book being converted, or None for a batch or for defaults.
+        :return: A widget, in a subclass that implements this.
+        :raises NotImplementedError: Unless a subclass overrides this.
         """
         raise NotImplementedError(
             "Method logic has been moved to LiuXin.interface.gui_common.customize"

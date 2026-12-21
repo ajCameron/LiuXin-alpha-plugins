@@ -1,10 +1,5 @@
 """
-Define mutable endpoint, property and destination-replacement payloads.
-
-Dataclass mixins compose association identities, optional metadata and
-destination-value intentions. They preserve supplied objects without
-validation or copying; concrete field setters interpret supported properties
-and decide whether None means no update or an explicit clear.
+Re-export the link property records from ``api.cache_backends``.
 """
 
 from __future__ import annotations

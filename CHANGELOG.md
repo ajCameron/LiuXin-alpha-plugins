@@ -7,7 +7,33 @@
 > with disposable copies. Bugs and incomplete functionality are expected. Public
 > interfaces may change between minor releases.
 
-## 0.2.0 — unreleased
+## 0.2.1 — unreleased
+
+Replaces 0.2.0, which was never published; its changes are listed below.
+
+### Fixed
+
+- `CreatorStandardizerBase.standardize_creator` no longer cuts a name at the first
+  character other than an ASCII letter, digit, space or full stop. "Gabriel García
+  Márquez" and "Flann O'Brien" are now kept whole. Names made only of those
+  characters give the same result as before.
+- `ArchiveBase` can be opened without a `write_type`, `file_ext` holds the extension,
+  and `with Archive(...) as archive` gives the archive.
+- `NameGeneratorBase.make_file_name` and `make_file_name_meta` accept `ascii_filename`
+  results as text or bytes, name every creator, and shorten long names without raising
+  `KeyError`.
+- `TitleFingerprintBase.make_cand_phashes` tries a single surname order for six or more
+  authors. The number of keys previously grew factorially.
+- `MetadataReaderPluginBase` and `LXMetadataReaderPluginBase` use the reader's default
+  `author`, `version`, `plugin_type` and `supported_platforms`, not those of
+  `PluginBase`.
+
+### Documentation
+
+- Rewrite about 1,670 docstrings that were generated filler, described code that has
+  since moved, or were missing. The tests now reject the generated phrases.
+
+## 0.2.0 — not published
 
 - Added experimental complete Database facade and provider factory contracts, including optional public maintenance hooks.
 

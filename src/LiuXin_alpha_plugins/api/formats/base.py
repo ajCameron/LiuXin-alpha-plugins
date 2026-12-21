@@ -4,7 +4,8 @@ Shared record, availability and call context for file-format providers.
 Every capability base class derives from :class:`Provider`. The record a
 provider declares is a set of class attributes, so it can be read without
 creating an instance. Declaring a provider has no side effects; a declaration
-is checked when the class is registered, by :func:`validate_provider_class`.
+is checked when the class is registered, by
+:func:`LiuXin_alpha_plugins.formats.base.validate_provider_class`.
 """
 
 from __future__ import annotations
@@ -205,11 +206,12 @@ class Provider(ABC):
     @abc.abstractmethod
     def availability(cls: type[Self]) -> ProviderAvailability:
         """
-        Report whether this provider can run in the current environment.
+        Report whether this provider can run on this computer.
 
-        The default says it can. A provider that depends on something optional
-        overrides this to look for it and to name what is missing. The check
-        should be cheap and must not raise for an ordinary absence.
+        A provider that needs an optional library or program looks for it here, and
+        names what is missing. The check should be quick and should not raise just
+        because something is not installed. ``ProviderBase`` always answers that the
+        provider can run.
 
         Example:
             >>> from LiuXin_alpha_plugins.formats.base import ProviderBase
@@ -221,7 +223,7 @@ class Provider(ABC):
             ProviderAvailability(available=True, reason=None)
 
 
-        :return: Whether the provider is usable, with a reason when it is not.
+        :return: Whether the provider can be used, with the reason if it cannot.
         """
         ...
 

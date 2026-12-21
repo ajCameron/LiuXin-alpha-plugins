@@ -1,4 +1,6 @@
-"""Public authoring contracts. Importing performs no discovery or assembly."""
+"""
+Define how plugins add commands and session hooks to the terminal browser.
+"""
 
 __stability__ = "stable"
 

@@ -1,10 +1,5 @@
 """
-Specify database identity, schema versions and metadata fields.
-
-Application user_version, schema_version and the stored component-version string
-have separate meanings. Metadata reads may initialize a placeholder row in shared
-SQL implementations. File modification times are filesystem observations, not
-transaction clocks.
+Define how a driver reads and writes facts about the database.
 """
 
 from __future__ import annotations
@@ -19,197 +14,137 @@ from typing import Any, Literal
 
 class DriverMetadataMixinAPI(abc.ABC):
     """
-    Specify database identity, schema versions and metadata fields.
+    Read and write the database's own identity, versions and notes.
 
-    Application user_version, schema_version and the stored component-version string
-    have separate meanings. Metadata reads may initialize a placeholder row in shared
-    SQL implementations. File modification times are filesystem observations, not
-    transaction clocks. Abstract members must be implemented by a backend; their empty
-    bodies return None when called directly.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DriverMetadataMixinAPI)
-        True
+    There are three different versions here: ``user_version`` is set by the application,
+    the schema version changes whenever a table does, and ``database_version`` is a
+    stored text. The method notes describe how LiuXin's SQL drivers behave; where SQLite
+    and PostgreSQL differ, they say so.
     """
 
     @abc.abstractmethod
     def direct_get_relation_type(self, name: str) -> str | None:
-        """Inspect a table/view without completing any caller-owned transaction."""
+        """
+        Return whether a name belongs to a table or a view.
+
+
+        :param name: Name to look up.
+        :return: The kind of object, such as ``"table"`` or ``"view"``, or None if there
+            is none.
+        """
 
     # Toodo: not clear how different to database version.
     @property
     @abc.abstractmethod
     def user_version(self) -> int | str | None:
         """
-        Read the first PRAGMA user_version value from the primary connection.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Example:
-            >>> driver.user_version  # doctest: +SKIP
+        Return the application's version number for this database.
 
 
-        :return: The raw PRAGMA value, normally an integer, or ``None`` if no row is
-            returned.
+        :return: The number, or None if it cannot be read.
         """
 
     @abc.abstractmethod
     def set_database_version(self) -> None:
         """
-        Upsert row 1 of database_version using the APSW driver master-version string.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Commit, then assert that the value reads back. OperationalError on the write is
-        translated to an assertion suggesting that metadata tables are missing.
-
-        Example:
-            >>> driver.set_database_version()  # doctest: +SKIP
+        Store the driver's own version text in the database and commit.
 
 
-        :return: None; changes the host connection and checks the stored version.
+        :return: None.
+        :raises AssertionError: If the version cannot be written or read back.
         """
 
     @abc.abstractmethod
     def _initialize_md(self) -> Literal[True]:
         """
-        Ensure the metadata table contains one row, inserting a placeholder if empty.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        More than one row raises DatabaseIntegrityError; the inserted scratch value is
-        the literal string ``None``.
-
-        Example:
-            >>> driver._initialize_md()  # doctest: +SKIP
+        Make sure the metadata table has its single row.
 
 
-        :return: ``True`` when exactly one row exists or was inserted.
+        :return: True.
+        :raises DatabaseIntegrityError: If there is more than one row.
         """
 
     @abc.abstractmethod
     def direct_get_schema_version(self) -> int | str | None:
         """
-        Read the schema counter without completing or replacing a borrowed handle.
+        Return a value that changes whenever the schema changes.
 
-        SQLite exposes an integer schema counter; PostgreSQL uses a textual
-        schema fingerprint. None represents unavailable metadata. Query errors
-        propagate. Only a connection acquired for this inspection is closed;
-        callers explicitly reconnect an unusable primary connection.
+        Compare two results only for equality: SQLite gives a number and PostgreSQL a
+        text fingerprint.
+
+
+        :return: The version, or None if it is not available.
         """
 
     @abc.abstractmethod
     def schema_read_scope(self) -> AbstractContextManager[None]:
         """
-        Bound reuse of discovery metadata to one complete schema read.
+        Let several schema lookups share one check of the schema version.
 
-        The shared SQL default leaves backend lookups unchanged. Backends may
-        reuse version probes inside this scope, provided they validate freshness before a
-        successful exit and discard scoped state on failure. Nested scopes may
-        join their enclosing read. No implementation may complete or replace a
-        caller-owned transaction; this is not a database transaction boundary.
+        Use this around code that reads many facts about the schema. It is an
+        optimization: it does not start a transaction. Drivers that gain nothing from it
+        do nothing.
+
+
+        :return: Context manager.
         """
 
     @abc.abstractmethod
     def direct_last_modified(self) -> datetime.datetime:
         """
-        Read the database file mtime and convert it to a UTC datetime.
+        Return when the database file was last changed.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Filesystem errors propagate; no database connection is opened.
-
-        Example:
-            >>> driver.direct_last_modified()  # doctest: +SKIP
+        Recent SQLite changes can still be in a separate WAL file, which this does not
+        look at.
 
 
-        :return: The UTC datetime produced by ``utcfromtimestamp``.
+        :return: Time in UTC.
         """
 
     @abc.abstractmethod
     def direct_read_metadata(self, md_field_name: str) -> Any:
         """
-        Read a validated metadata field, creating the placeholder row if needed.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        SQL null and values whose lowercase string is ``none`` return None. Other values
-        are deep-copied. Unknown fields raise ValueError.
-
-        Example:
-            >>> driver.direct_read_metadata("scratch")  # doctest: +SKIP
+        Read one entry from the database's metadata.
 
 
-        :param md_field_name: Metadata column name, with or without the
+        :param md_field_name: Name of the entry, with or without its
             ``database_metadata_`` prefix.
-        :return: The copied field value, or ``None`` for null/none sentinels.
+        :return: The value, or None if it is empty or is the text "none".
+        :raises ValueError: If there is no such entry.
         """
 
     @abc.abstractmethod
     def direct_set_db_unique_id(self, force_value: str | None = None) -> bool:
         """
-        Write a supplied identity or new UUID4, commit, and verify it by rereading.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        A non-null current identity updates row ID 1 without prompting. A null/missing
-        identity takes the insert branch, so a pre-existing null-valued row can produce
-        duplicate metadata rows. Verification failures raise DatabaseIntegrityError
-        after the write commits.
-
-        Example:
-            >>> driver.direct_set_db_unique_id()  # doctest: +SKIP
+        Set the ID that identifies this catalogue, and commit.
 
 
-        :param force_value: Identity value to write; ``None`` generates a UUID4 string.
-        :return: ``True`` when rereading matches the requested value.
+        :param force_value: ID to store, or None to generate a UUID.
+        :return: True when the ID has been stored.
+        :raises DatabaseIntegrityError: If the ID does not read back correctly.
         """
 
     @abc.abstractmethod
     def direct_write_metadata(self, md_field_name: str, md_field_value: Any) -> None:
         """
-        Validate a metadata field, initialize the sole row and update its value.
-
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Unknown fields raise ValueError; multiple metadata rows raise
-        DatabaseIntegrityError. Persistence is delegated to the row update helper.
-
-        Example:
-            >>> driver.direct_write_metadata("scratch", "reviewed")  # doctest: +SKIP
+        Write one entry in the database's metadata.
 
 
-        :param md_field_name: Metadata column name, with or without the
+        :param md_field_name: Name of the entry, with or without its
             ``database_metadata_`` prefix.
-        :param md_field_value: Value assigned to the validated metadata column.
-        :return: ``None``.
+        :param md_field_value: Value to store.
+        :return: None.
+        :raises ValueError: If there is no such entry.
+        :raises DatabaseIntegrityError: If the metadata table has more than one row.
         """
 
     @abc.abstractmethod
     def last_modified(self) -> datetime.datetime:
         """
-        Read the configured database file modification time in UTC.
+        Return when the database file was last changed.
 
-        Abstract backend hook. The behavior below describes the shared SQL/SQLite
-        implementation; this declaration itself has no operational body.
-
-        Stat database_path on each call and convert st_mtime with utcfromtimestamp. This
-        is the main file timestamp, so it may not reflect changes still held in a WAL or
-        an uncommitted transaction. The result is a timezone-aware datetime.
-        Missing-file and other stat errors propagate; no connection is opened.
-
-        Example:
-            >>> driver.last_modified()  # doctest: +SKIP
+        This is the same as :meth:`direct_last_modified`.
 
 
-        :return: UTC datetime derived from the current file mtime, using the shared
-            timestamp converter.
+        :return: Time in UTC.
         """

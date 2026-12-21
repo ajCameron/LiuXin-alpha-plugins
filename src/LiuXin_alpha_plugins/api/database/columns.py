@@ -1,5 +1,5 @@
 """
-Shared plugin contract values; no host assembly.
+Define the rules that can be stored for a database column.
 """
 
 from __future__ import annotations

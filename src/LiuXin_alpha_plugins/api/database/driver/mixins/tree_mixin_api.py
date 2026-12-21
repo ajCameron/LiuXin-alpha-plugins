@@ -1,9 +1,5 @@
 """
-Specify ancestor traversal and persisted tree-derived values.
-
-The shared SQL implementation validates parent chains and discovers physical
-identity/display columns. Tree updates commit per row rather
-than promising atomic rebuilding.
+Define how a driver handles tables whose rows form trees.
 """
 
 from __future__ import annotations
@@ -16,17 +12,10 @@ from typing import Any
 
 class DriverTreeMixinAPI(abc.ABC):
     """
-    Specify ancestor traversal and persisted tree-derived values.
+    Work with tables in which each row can have a parent, such as series.
 
-    The shared SQL implementation validates parent chains and discovers physical
-    identity/display columns. Tree updates commit per row rather
-    than promising atomic rebuilding. Abstract members must be implemented by a backend;
-    their empty bodies return None when called directly.
-
-    Example:
-        >>> import inspect
-        >>> inspect.isabstract(DriverTreeMixinAPI)
-        True
+    The method notes describe how LiuXin's SQL drivers behave; where SQLite and
+    PostgreSQL differ, they say so.
     """
 
     @abc.abstractmethod
@@ -34,49 +23,40 @@ class DriverTreeMixinAPI(abc.ABC):
         self, start_row: dict[str, Any], display_column: str
     ) -> list[Any]:
         """
-        Extract display values from a root-to-start ancestor chain.
+        Return one column's value for each row from the root down to a given row.
 
 
-        Require the display key on the start and every ancestor; missing keys raise
-        InputIntegrityError. Values are returned without string conversion.
-
-        Example:
-            ``driver.direct_get_linear_index_of_columns(row, "series")`` reads display
-            values along the chain.
-
-
-        :param start_row: Starting row dictionary; table inference may remove its
-            ``table`` key.
-        :param display_column: Column key required on every row in the ancestor chain.
-        :return: A list of raw display-column values in root-to-start order.
+        :param start_row: The last row, as a dictionary.
+        :param display_column: Column to read.
+        :return: Values, root first.
+        :raises InputIntegrityError: If a row does not have the column.
         """
 
     # Todo: should just be the above
     @abc.abstractmethod
     def direct_get_root_series(self, start_row: dict[str, Any]) -> dict[str, Any]:
         """
-        Return the first row in the starting row's ancestor chain.
+        Return the root of the tree that a row belongs to.
+
+        Despite its name, this works for any table that forms trees.
 
 
-        Example:
-            ``driver.direct_get_root_series(row)`` returns the row itself when it has no
-            parent.
-
-
-        :param start_row: Starting row dictionary; table inference may remove its
-            ``table`` key.
-        :return: The root row dictionary.
+        :param start_row: The row, as a dictionary.
+        :return: The root row, which is the same row if it has no parent.
         """
 
     @abc.abstractmethod
     def direct_set_full_column(self, target_table: str) -> bool:
         """
-        Write root-to-row display paths, committing each positive-ID row.
+        Fill in the column that holds each row's full path, such as ``Dune: Dune
+        Messiah``.
+
+        Each row is committed separately, so a failure leaves the earlier ones updated.
 
 
-        Resolve physical full/display columns before opening the write connection.
-        Missing full columns raise InputIntegrityError. Close the owned handle on
-        every exit; earlier row commits remain if a later path fails.
+        :param target_table: Name of an existing table with a ``_full`` column.
+        :return: True.
+        :raises InputIntegrityError: If the table has no such column.
         """
         ...
 
@@ -84,20 +64,15 @@ class DriverTreeMixinAPI(abc.ABC):
     @abc.abstractmethod
     def direct_set_tree_ids(self, table: str) -> bool:
         """
-        Write each positive-ID row's root ID and display value as a tree identifier.
+        Fill in the column that says which tree each row belongs to.
+
+        The value is the root's ID and name joined by an underscore. Each row is
+        committed separately, so a failure leaves the earlier ones updated.
 
 
-        Use ``<root_id>_<root_display>``; an existing ID-zero sentinel receives
-        ``0_<display>`` separately. Commit each update, with no atomic batch; close
-        the owned connection on every exit. Missing tree-ID columns raise InputIntegrityError.
-
-        Example:
-            ``driver.direct_set_tree_ids("series")`` groups descendants under their
-            root-derived text ID.
-
-
-        :param table: Existing table name used for schema lookup.
-        :return: ``True`` after the updates complete.
+        :param table: Name of an existing table with a ``_tree_id`` column.
+        :return: True.
+        :raises InputIntegrityError: If the table has no such column.
         """
 
     # Todo: Make sure all methods are exposed via the driver wrapper.
@@ -106,23 +81,27 @@ class DriverTreeMixinAPI(abc.ABC):
         self, start_row: dict[str, Any]
     ) -> list[dict[str, Any]]:
         """
-        Collect the root and descendants using the table's physical ID column.
+        Return every row of the tree that a row belongs to.
 
 
-        Tables without a parent column contain just the starting row. Each identity
-        is visited once; broken/cyclic ancestor chains raise DatabaseIntegrityError.
-        Sibling order follows the backend's search results and stack traversal.
+        :param start_row: Any row of the tree, as a dictionary.
+        :return: The root and all rows below it. In a table without parents, only the
+            row itself.
+        :raises DatabaseIntegrityError: If a parent is missing or the tree loops back on
+            itself.
         """
 
     @abc.abstractmethod
     def get_linear_row_index(self, start_row: dict[str, Any]) -> list[dict[str, Any]]:
         """
-        Read a root-first ancestor chain, rejecting missing parents and cycles.
+        Return the rows from the root down to a given row.
 
 
-        A missing parent column/key, SQL NULL or case-insensitive None text ends
-        the chain. Table inference may remove a table hint from the starting
-        mapping. No rows are written and fetched values retain backend types.
+        :param start_row: The last row, as a dictionary. A ``table`` entry may be
+            removed from it.
+        :return: The rows, root first.
+        :raises DatabaseIntegrityError: If a parent is missing or the tree loops back on
+            itself.
         """
 
     @abc.abstractmethod
@@ -130,9 +109,14 @@ class DriverTreeMixinAPI(abc.ABC):
         self, table: str, table_display_column: str, table_row_id: int
     ) -> str:
         """
-        Join raw ancestor display values as root-to-row text with colon-space.
+        Return the path from the root to a row as text, such as ``Dune: Dune Messiah``.
 
 
-        Missing starting rows raise InputIntegrityError; broken ancestor chains
-        raise DatabaseIntegrityError. The physical chain helper supplies values.
+        :param table: Name of an existing table.
+        :param table_display_column: Column to show for each row.
+        :param table_row_id: ID of the last row.
+        :return: The values, root first, joined by ``": "``.
+        :raises InputIntegrityError: If the row does not exist.
+        :raises DatabaseIntegrityError: If a parent is missing or the tree loops back on
+            itself.
         """

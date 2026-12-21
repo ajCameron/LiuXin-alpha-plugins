@@ -304,9 +304,9 @@ class OEBTransform[OEBBookT = object](Transform):
         """
         Decide whether this transform has anything to do for this call.
 
-        The default says yes. A transform that an option switches on, or that
-        only matters for some books, overrides this so that the runner can
-        skip it and record that it was skipped.
+        A transform that depends on an option, or that only matters for some books,
+        returns False when it is not needed. The runner then skips it and records that.
+        ``OEBTransformBase`` always returns True.
 
         Example:
             A runner asks before calling the transform::
@@ -317,7 +317,7 @@ class OEBTransform[OEBBookT = object](Transform):
 
         :param book: The book as it stands when this transform's turn comes.
         :param context: Options, log, report and scratch folder for this call.
-        :return: ``True`` if :meth:`transform_oeb` should be called.
+        :return: True if :meth:`transform_oeb` should be called.
         """
         ...
 
@@ -371,9 +371,9 @@ class HTMLTransform(Transform):
         """
         Decide whether this transform has anything to do for this call.
 
-        The default says yes. A transform that an option switches on, or that
-        only matters for some books, overrides this so that the runner can
-        skip it and record that it was skipped.
+        A transform that depends on an option, or that only matters for some books,
+        returns False when it is not needed. The runner then skips it and records that.
+        ``HTMLTransformBase`` always returns True.
 
         Example:
             A runner asks before calling the transform::
@@ -384,7 +384,7 @@ class HTMLTransform(Transform):
 
         :param book: The book as it stands when this transform's turn comes.
         :param context: Options, log, report and scratch folder for this call.
-        :return: ``True`` if :meth:`transform_html` should be called.
+        :return: True if :meth:`transform_html` should be called.
         """
         ...
 

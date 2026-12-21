@@ -1,9 +1,5 @@
 """
-Export canonical scalar and relation field contracts for storage backends.
-
-The package exposes the common field hierarchy, cardinality-specific APIs,
-unique-value specializations and the one-to-one relation update record.
-Constructing caches and performing field writes remain backend operations.
+Define the interfaces for cache fields, one per kind of link.
 """
 
 __stability__ = "experimental"

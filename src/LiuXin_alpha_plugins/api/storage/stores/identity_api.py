@@ -217,13 +217,9 @@ class StoreIdentityAPI(abc.ABC):
     @abc.abstractmethod
     def location_from_uri(self, uri: str) -> Location:
         """
-        Resolve an external URI owned by this Store when supported.
+        Turn a URI into a location in this Store, if the Store supports it.
 
-        The Store validates that the URI belongs to its configured endpoint; callers must not strip
-        roots or parse backend address syntax themselves.
-
-        The default performs no parsing or endpoint access. Unsupported URI handling remains
-        distinct from a missing object.
+        The Store checks that the URI belongs to it. Do not take URIs apart yourself.
 
         Example:
             >>> location = store.location_from_uri(  # doctest: +SKIP
@@ -231,25 +227,24 @@ class StoreIdentityAPI(abc.ABC):
             ... )
 
 
-        :param uri: External object URI whose endpoint ownership a supporting Store must validate.
-        :return: Owned Location in an override; this default always raises StoreUnsupportedOperation.
+        :param uri: URI to turn into a location.
+        :return: The location.
+        :raises StoreUnsupportedOperation: If the Store does not support this, as in the
+            default class.
         """
         ...
 
     @abc.abstractmethod
     def location_uri(self, location: Location) -> str | None:
         """
-        Return a credential-free external URI for an owned Location, if any.
+        Return a URI for a location, for use outside LiuXin.
 
-        ``None`` means that the Store cannot safely or canonically render one. Generic code should
-        preserve the opaque Location regardless.
-
-        Example:
-            >>> uri = store.location_uri(location)  # doctest: +SKIP
+        The URI must not contain passwords or keys. Keep the location itself as well,
+        because not every Store can give a URI.
 
 
-        :param location: Owned Location whose external representation is requested.
-        :return: None after ownership validation in this default; supporting overrides may return a credential-free URI.
+        :param location: Location in this Store.
+        :return: The URI, or None if the Store cannot give one, as in the default class.
         """
         ...
 
@@ -263,16 +258,10 @@ class StoreIdentityAPI(abc.ABC):
         placement_hints: StoragePlacementHints | None = None,
     ) -> Location:
         """
-        Allocate a driver-selected location when inherently supported.
+        Choose a location for a new object, if the Store does that.
 
-        Writable store implementations override this method by delegating to
-        ``ObjectAddressAllocatorStorageDriverAPI.allocate_object_address``. This replaces unsafe
-        legacy writes whose implicit destination was hidden inside ``write_bytes``.
-        ``placement_hints`` is advisory library metadata. Rich Stores may use it to choose a
-        meaningful layout; ordinary Stores may ignore it.
-
-        Allocation selects a target, not a completed write. Reservation or exclusivity requires a
-        concrete implementation contract; this default performs no validation or allocation.
+        This only chooses a place. It does not write anything, and does not reserve the
+        place unless the Store says so.
 
         Example:
             >>> location = store.allocate_location(  # doctest: +SKIP
@@ -281,11 +270,14 @@ class StoreIdentityAPI(abc.ABC):
             ... )
 
 
-        :param expected_size: Optional expected object length in bytes supplied to allocation policy.
-        :param expected_digest: Optional expected content digest supplied to allocation policy.
-        :param name_hint: Optional suggested object name rather than an explicit destination key.
-        :param placement_hints: Optional advisory library metadata; ordinary Stores may ignore it.
-        :return: Driver-selected Location in a supporting override; this default raises StoreUnsupportedOperation.
+        :param expected_size: Size of the object in bytes, if known.
+        :param expected_digest: Digest of the object, if known.
+        :param name_hint: Suggested file name.
+        :param placement_hints: Facts about the item, which a Store may use to choose a
+            meaningful place.
+        :return: The location.
+        :raises StoreUnsupportedOperation: If the Store does not choose locations, as in
+            the default class.
         """
         ...
 

@@ -1,9 +1,8 @@
 """
-Extension declarations: the entry-point group and extension point identifiers.
+Name the parts of an extension declaration.
 
-Discovery and binding (``discover_extensions``, ``bind_extensions`` and their
-``ExtensionBinding`` results) are in ``LiuXin_alpha_plugins.registry.extensions``; ``extension_declaration`` is in
-``LiuXin_alpha_plugins.preferences.extensions``.
+An installed package can offer *extensions*, each attached to a named *extension point*.
+Finding them is done by ``LiuXin_alpha_plugins.registry.extensions``.
 """
 
 from __future__ import annotations
@@ -18,7 +17,14 @@ GROUP = "liuxin.extensions"
 
 @dataclass(frozen=True, slots=True)
 class ExtensionPoint:
-    """An exact contract identifier, including its version, at a named point."""
+    """
+    Name a place where extensions can attach, and the contract they must meet.
+
+
+    :ivar id: Name of the point, such as ``liuxin.cli.commands``.
+    :ivar contract: Exact contract name with its version. An extension must give the
+        same text.
+    """
 
     id: str
     contract: str

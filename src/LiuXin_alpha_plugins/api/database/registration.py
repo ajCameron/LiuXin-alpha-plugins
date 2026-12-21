@@ -1,4 +1,6 @@
-"""Shared plugin contract values; no host assembly."""
+"""
+Define how a database driver is offered to the host.
+"""
 
 from __future__ import annotations
 

@@ -1,15 +1,11 @@
 # -*- coding: utf-8 -*-
 
 """
-Define the shared Palm database format-reader interface.
+Define the reader interface for the formats stored in Palm databases.
 
-The module keeps compatibility policy, normalization and resource ownership explicit
-for callers.
-
-Example:
-    Exercise formatreader through a consuming regression::
-
-        python -m pytest -q tests/file_formats/pdb/test_pdb_modernized.py
+A ``.pdb`` file is a container: its header identifies which ebook format is inside, such
+as eReader, Plucker or PalmDOC. The host reads the header and picks the
+matching :class:`FormatReader`.
 """
 
 from __future__ import annotations
@@ -28,12 +24,7 @@ __docformat__ = "restructuredtext en"
 
 class FormatReader(ABC):
     """
-    Parse formatreader data into normalized ebook structures.
-
-    Example:
-        Exercise FormatReader through a consuming regression::
-
-            python -m pytest -q tests/file_formats/pdb/test_pdb_modernized.py
+    Read one ebook format out of a Palm database.
     """
 
     @abstractmethod
@@ -45,20 +36,15 @@ class FormatReader(ABC):
         options: object,
     ) -> None:
         """
-        Initialize and validate the formatreader state.
-
-        Example:
-            Exercise FormatReader.  init   through a consuming regression::
-
-                python -m pytest -q tests/file_formats/pdb/test_pdb_modernized.py
+        Prepare to read a Palm database whose header is already parsed.
 
 
-        :param header: Value supplied for header under the utility contract.
-        :param stream: Input or output stream wrapped by the terminal or compatibility
-            layer.
-        :param log: Value supplied for log under the utility contract.
-        :param options: Value supplied for options under the utility contract.
-        :return: None; validated state is stored on the receiving object.
+        :param header: Parsed Palm database header, giving access to the records.
+        :param stream: Open binary stream over the whole database, borrowed from the
+            caller.
+        :param log: Conversion log to write to.
+        :param options: Input options for this conversion.
+        :return: None.
         """
         ...
 
@@ -68,16 +54,10 @@ class FormatReader(ABC):
         output_dir: str | PathLike[str],
     ) -> object:
         """
-        Extract content under the format's safety and compatibility rules.
-
-        Example:
-            Exercise FormatReader.extract content through a consuming regression::
-
-                python -m pytest -q tests/file_formats/pdb/test_pdb_modernized.py
+        Unpack the book into a folder as HTML, images and an OPF package file.
 
 
-        :param output_dir: Value supplied for output dir under the utility contract.
-        :return: None; the operation mutates state, writes output or performs cleanup in
-            place.
+        :param output_dir: Existing folder to write into.
+        :return: Path of the OPF file, which the conversion reads next.
         """
         ...
