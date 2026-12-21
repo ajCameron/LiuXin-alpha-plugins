@@ -63,7 +63,7 @@ class ConversionEdgeRegistry:
 
     def extend(self: _typing.Self, edges: Iterable[ConversionEdge]) -> None:
         """
-        Add every edge from an iterable to the registry.
+        Add all edges in an iterable to the registry - extending it with them.
 
 
         :param edges: Edges to register, in any order.
@@ -92,8 +92,10 @@ class ConversionEdgeRegistry:
             ['epub', 'txt']
 
 
-        :param source_format: Format to convert from, or None for any source.
-        :param target_format: Format to convert to, or None for any target.
+        :param source_format: src format - this format will be converted. None matches
+            any source.
+        :param target_format: dst format - this format will be converted to. None
+            matches any target.
         :param kind: Route to allow, as a :class:`ConversionEdgeKind` or its string
             value, or None for any route.
         :return: A new list of matching edges, preferred first.
@@ -118,7 +120,7 @@ class ConversionEdgeRegistry:
         self: _typing.Self, source_format: str, target_format: str
     ) -> ConversionEdge | None:
         """
-        Get the preferred edge for converting the source format to the target format.
+        Get the preferred edge for conversion from the source format to the target format.
 
 
         :param source_format: Format to convert from.
