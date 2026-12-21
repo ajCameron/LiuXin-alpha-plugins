@@ -21,6 +21,25 @@ NON_RST_SECTIONS = re.compile(
     r"|^\s*(?:Parameters|Returns|Raises|Attributes|Yields)\n\s*-+\s*$"
 )
 
+# Phrases from generated docstrings that satisfied the other checks but said nothing.
+FILLER = re.compile(
+    r"Perform the .{0,60}? operation"
+    r"|operation under explicit"
+    r"|Value supplied for .{0,60}? under"
+    r"|Abstract (?:contract\b|backend hook|declarations? describe)"
+    r"|isabstract\("
+    r"|The normalized value, metadata record"
+    r"|result of the documented operation"
+    r"|the operation mutates state, writes output"
+    r"|Exercise .{0,120}? through a"
+    r"|python -m pytest"
+)
+
+
+def filler(doc):
+    """Return the generated phrases in a docstring, ignoring how lines are wrapped."""
+    return FILLER.findall(re.sub(r"\s+", " ", doc))
+
 
 @pytest.fixture(autouse=True)
 def sphinx_roles(monkeypatch):
@@ -90,6 +109,43 @@ def test_existing_docstrings_use_restructuredtext(directory):
                         )
     assert count, f"No docstrings found under {directory}"
     assert errors == []
+
+
+@pytest.mark.parametrize("directory", [SDK, EXAMPLES], ids=["sdk", "examples"])
+def test_docstrings_describe_their_own_definition(directory):
+    """Reject generated text; say what the definition does, or show a real example."""
+    errors = []
+    for source in sorted(directory.rglob("*.py")):
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+            if isinstance(node, DEFINITIONS) and (doc := ast.get_docstring(node)):
+                location = f"{source.relative_to(directory)}:{node.body[0].lineno}"
+                errors.extend(f"{location}: {phrase!r}" for phrase in filler(doc))
+    assert errors == []
+
+
+@pytest.mark.parametrize(
+    "doc",
+    [
+        "Perform the extend operation under explicit file-format and conversion rules.",
+        ":param edge: Value supplied for edge under the utility contract.",
+        "Return the row.\n\nAbstract contract; the backend supplies this operation.",
+        ":return: The normalized value, metadata record, path, stream result or\n"
+        "    collection described above.",
+        ":return: None; the operation mutates state, writes output or performs cleanup.",
+        "Example:\n    Exercise Plugin.run through a regression in the host::\n\n"
+        "        python -m pytest -q tests/plugins",
+    ],
+)
+def test_filler_check_rejects_generated_text(doc):
+    assert filler(doc)
+
+
+def test_filler_check_accepts_specific_text():
+    doc = (
+        "Add every edge from an iterable to the registry.\n\n"
+        ":param edges: Edges to register, in any order.\n:return: None."
+    )
+    assert filler(doc) == []
 
 
 def test_contract_fields_match_signatures_and_declaration_attributes():
