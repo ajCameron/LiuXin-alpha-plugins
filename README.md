@@ -52,6 +52,9 @@ from LiuXin_alpha_plugins.databases import DatabaseDriverBase
 from LiuXin_alpha_plugins.storage import StorageDriverBase, StoreBase
 ```
 
+**To write a plugin, start with the [plugin guides](docs/guides/README.md).** They help
+you choose a type, and each has complete, tested code.
+
 See [authoring](https://github.com/ajCameron/LiuXin-alpha-plugins/blob/main/docs/authoring.md)
 for the package boundary and migration policy. The SDK provides contracts and
 helpers; the application supplies execution, configuration, persistence and

@@ -7,6 +7,9 @@
 > with disposable copies. Bugs and incomplete functionality are expected. Public
 > interfaces may change between minor releases.
 
+This page covers the SDK's own rules. To write a plugin, start with the
+[plugin guides](guides/README.md).
+
 ## What belongs in the SDK
 
 Contracts and plugin-agnostic helpers that the host and a plugin repository, or two
