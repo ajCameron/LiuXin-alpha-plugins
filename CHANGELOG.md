@@ -30,6 +30,8 @@ Replaces 0.2.0, which was never published; its changes are listed below.
 
 ### Documentation
 
+- Add [plugin guides](docs/guides/README.md): a first-plugin tutorial, a guide to each
+  kind of plugin and one on packaging and installing. The tests run their code.
 - Rewrite about 1,670 docstrings that were generated filler, described code that has
   since moved, or were missing. The tests now reject the generated phrases.
 

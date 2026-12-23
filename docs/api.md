@@ -7,6 +7,9 @@
 > Interfaces may change between minor releases. SDK 0.2.0 is unreleased;
 > production PyPI publication remains deferred.
 
+This is the reference. The [plugin guides](guides/README.md) show how to write each
+kind of plugin.
+
 Import the domain you implement from `LiuXin_alpha_plugins.api`. The package
 requires Python 3.14 and the standard library only. Imports do not discover or
 activate plugins, open connections, or construct an application. Concrete plugin
