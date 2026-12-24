@@ -11,14 +11,15 @@ your plugin.
 **Status:** stable contract, but you must [attach the plugin in code](#connect-it-to-liuxin).
 The normal LiuXin programs don't load extra maintenance plugins yet.
 
-> **Installing one changes the catalogue, and there is no way to uninstall it yet.** If
-> LiuXin later opens that catalogue without your plugin:
+> **Installing one changes the catalogue.** If LiuXin later opens that catalogue without
+> your plugin:
 >
 > - *lazy* work piles up, waiting for the plugin to return;
 > - with a *prompt* plugin, **every change to the tables it watches is refused**.
 >   Disabling the plugin does not help.
 >
-> Use lazy mode unless you are certain, and test on a copy.
+> To recover, [uninstall the plugin](#uninstalling). Use lazy mode unless you are
+> certain, and test on a copy.
 
 ## A complete plugin
 
@@ -179,6 +180,20 @@ store `event.change_id` with it, as the example does.
 - `priority` orders plugins that don't depend on each other; the highest goes first.
 - `wants_event` drops events you don't need. It must be quick and return a real `bool`.
 - `coalesce_key` marks events as duplicates; only the last one with each key is kept.
+
+## Uninstalling
+
+This needs a LiuXin built after 24 December 2026, but not your plugin's code. The first
+command only shows what would be removed; the second removes it:
+
+```console
+liuxin maintenance uninstall example.title-words --database /path/catalog.sqlite
+liuxin maintenance uninstall example.title-words --database /path/catalog.sqlite --yes
+```
+
+It permanently deletes the plugin's registration, waiting work and
+`maintenance_projections` rows. Anything your plugin wrote to other tables stays. If
+another installed plugin depends on this one, uninstall that one first.
 
 ## Changing an installed plugin
 
