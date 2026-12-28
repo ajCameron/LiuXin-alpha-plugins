@@ -1,6 +1,7 @@
 # Two faults on Windows
 
-> **PRE-ALPHA — EXPERIMENTAL SOFTWARE.** These are notes, not API guarantees.
+> **PRE-ALPHA — EXPERIMENTAL SOFTWARE.** These are notes, not API guarantees. The SDK is
+> not suitable for production use or irreplaceable data. Use disposable data.
 
 Found while running LiuXin-alpha's end-to-end script on Windows
 ([host PR 267](https://github.com/ajCameron/LiuXin-alpha/pull/267)). Both are still in the
