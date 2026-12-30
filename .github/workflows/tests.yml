@@ -22,7 +22,7 @@ jobs:
       - name: Install pinned test ownership helper
         uses: ./.github/actions/testing-helper
         with:
-          revision: 9b57712581d7380a94ab42cbdd8f4569fec5ea04
+          revision: c2b1d5b3b25c6ba933f702d50c696f86a7f8d070
       - run: python -m pip install '.[test,quality,release]'
       - run: python -m ruff check . && python -m ruff format --check .
       - run: python -m basedpyright
