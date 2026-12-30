@@ -35,7 +35,7 @@ jobs:
       - name: Install pinned test ownership helper
         uses: ./.github/actions/testing-helper
         with:
-          revision: 16af19d3514fa6bf4826200d1c326a512edb267a
+          revision: 9b57712581d7380a94ab42cbdd8f4569fec5ea04
       - run: python scripts/release_checks.py guard --target "$RELEASE_TARGET"
         env:
           RELEASE_TARGET: ${{ inputs.target }}
@@ -63,7 +63,7 @@ jobs:
       - name: Install pinned test ownership helper
         uses: ./.github/actions/testing-helper
         with:
-          revision: 16af19d3514fa6bf4826200d1c326a512edb267a
+          revision: 9b57712581d7380a94ab42cbdd8f4569fec5ea04
       - uses: actions/download-artifact@v6
         with:
           name: sdk-distributions
@@ -91,7 +91,7 @@ jobs:
       - name: Install pinned test ownership helper
         uses: ./.github/actions/testing-helper
         with:
-          revision: 16af19d3514fa6bf4826200d1c326a512edb267a
+          revision: 9b57712581d7380a94ab42cbdd8f4569fec5ea04
       - uses: actions/download-artifact@v6
         with:
           name: sdk-distributions
@@ -120,7 +120,7 @@ jobs:
       - name: Install pinned test ownership helper
         uses: ./.github/actions/testing-helper
         with:
-          revision: 16af19d3514fa6bf4826200d1c326a512edb267a
+          revision: 9b57712581d7380a94ab42cbdd8f4569fec5ea04
       - uses: actions/download-artifact@v6
         with:
           name: sdk-distributions
@@ -148,7 +148,7 @@ jobs:
       - name: Install pinned test ownership helper
         uses: ./.github/actions/testing-helper
         with:
-          revision: 16af19d3514fa6bf4826200d1c326a512edb267a
+          revision: 9b57712581d7380a94ab42cbdd8f4569fec5ea04
       - uses: actions/download-artifact@v6
         with:
           name: sdk-distributions
