@@ -40,6 +40,10 @@ LiuXin_alpha_plugins = ["py.typed", "api/coverage.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+addopts = "-p liuxin_testing.pytest_plugin"
+tmp_path_retention_policy = "none"
+tmp_path_retention_count = 0
+
 [tool.ruff]
 target-version = "py314"
 line-length = 88
